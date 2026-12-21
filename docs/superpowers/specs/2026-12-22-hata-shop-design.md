@@ -220,6 +220,4 @@ also ru).
 **Public** (owner, 2026-12-22). So it holds no client's name, texts, prices, addresses, photos or orders, in code, tests,
 fixtures, docs or commit messages: a site's data lives in the site. Examples and test data are invented.
 
-## Open
-
-- The licence: MIT, as Hata, is proposed; until the owner confirms it there is no licence file.
+Licence: MIT, as Hata (owner, 2026-12-22).
