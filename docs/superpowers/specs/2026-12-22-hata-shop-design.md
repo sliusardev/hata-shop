@@ -215,6 +215,11 @@ default, MySQL and PostgreSQL before a release. The cart in the browser suite.
 Class and file layout, index choice, the exact look of built-in views, wording of language lines (en, uk; public lines
 also ru).
 
+## The repository
+
+**Public** (owner, 2026-12-22). So it holds no client's name, texts, prices, addresses, photos or orders, in code, tests,
+fixtures, docs or commit messages: a site's data lives in the site. Examples and test data are invented.
+
 ## Open
 
-- Whether the repository is public (MIT, as Hata) or private. Local only until the owner says.
+- The licence: MIT, as Hata, is proposed; until the owner confirms it there is no licence file.
