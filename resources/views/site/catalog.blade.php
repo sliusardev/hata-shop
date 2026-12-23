@@ -6,11 +6,12 @@
 @extends('hata::layouts.site')
 
 @push('head')
-    <link rel="stylesheet" href="{{ HataShop\Shop::stylesheet() }}">
+    @include('hata-shop::site.partials.head')
 @endpush
 
 @section('page')
     <div class="shop">
+        @include('hata-shop::site.partials.cart-link')
         <h1 class="shop-title">{{ $resource->pluralModelLabel() }}</h1>
 
         @if ($records->isEmpty())

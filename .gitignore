@@ -3,6 +3,8 @@
 /node_modules
 .env
 /composer.lock
+/package-lock.json
+/tests/Browser/Screenshots
 /composer.local.json
 /composer.local.lock
 /.phpunit.result.cache

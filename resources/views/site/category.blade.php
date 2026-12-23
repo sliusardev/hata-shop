@@ -6,7 +6,7 @@
 @extends('hata::layouts.site')
 
 @push('head')
-    <link rel="stylesheet" href="{{ HataShop\Shop::stylesheet() }}">
+    @include('hata-shop::site.partials.head')
 @endpush
 
 @section('strip')
@@ -15,6 +15,7 @@
 
 @section('page')
     <div class="shop">
+        @include('hata-shop::site.partials.cart-link')
         @include('hata::partials.site.breadcrumbs')
 
         <div class="shop-head">

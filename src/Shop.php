@@ -10,6 +10,7 @@ use HataShop\Resources\CategoryResource;
 use HataShop\Resources\ProductResource;
 use HataShop\Support\Catalogue;
 use HataShop\Support\ShopPages;
+use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
 /**
@@ -114,7 +115,44 @@ final class Shop
      */
     public static function stylesheet(): string
     {
-        return asset('vendor/hata-shop/shop.css').'?v='.hash_file('xxh32', __DIR__.'/../resources/css/shop.css');
+        return self::asset('css/shop.css');
+    }
+
+    /**
+     * @param  string  $file  below `resources/`; a site has it in `public/vendor/hata-shop`
+     */
+    private static function asset(string $file): string
+    {
+        return asset('vendor/hata-shop/'.basename($file)).'?v='.hash_file('xxh32', __DIR__."/../resources/{$file}");
+    }
+
+    /**
+     * The shop's script with what it needs to know of the page's language, for a layout's head; nothing in a language where
+     * nothing can be ordered. A theme prints it once: `{{ HataShop\Shop::scripts() }}`.
+     */
+    public static function scripts(): HtmlString
+    {
+        $locale = app()->getLocale();
+
+        if (! self::sells() || app(ShopPages::class)->cartUrl($locale) === null) {
+            return new HtmlString('');
+        }
+
+        $config = [
+            'quote' => route('hata-shop.quote', ['locale' => $locale]),
+            'orders' => route('hata-shop.orders', ['locale' => $locale]),
+            'delivery' => url("/_shop/{$locale}/delivery"),
+            'text' => [
+                'added' => __('hata-shop::shop.add.added'),
+                'full' => __('hata-shop::shop.add.full'),
+                'sending' => __('hata-shop::shop.checkout.sending'),
+                'failed' => __('hata-shop::shop.errors.failed'),
+                'quote' => __('hata-shop::shop.errors.quote'),
+                'gone' => __('hata-shop::shop.errors.gone'),
+            ],
+        ];
+
+        return new HtmlString('<script src="'.e(self::asset('js/shop.js')).'" defer data-hata-shop="'.e(json_encode($config, JSON_THROW_ON_ERROR)).'"></script>');
     }
 
     /**

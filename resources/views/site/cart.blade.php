@@ -2,7 +2,7 @@
 @extends('hata::layouts.site')
 
 @push('head')
-    <link rel="stylesheet" href="{{ HataShop\Shop::stylesheet() }}">
+    @include('hata-shop::site.partials.head')
 @endpush
 
 @section('page')

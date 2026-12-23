@@ -6,7 +6,7 @@
 @extends('hata::layouts.site')
 
 @push('head')
-    <link rel="stylesheet" href="{{ HataShop\Shop::stylesheet() }}">
+    @include('hata-shop::site.partials.head')
 @endpush
 
 @section('strip')
@@ -15,6 +15,7 @@
 
 @section('page')
     <article class="shop">
+        @include('hata-shop::site.partials.cart-link')
         @include('hata::partials.site.breadcrumbs')
 
         <div @class(['shop-product', 'shop-product-plain' => $pictures === []])>
@@ -73,6 +74,8 @@
                     @endif
                 @endif
 
+                @include('hata-shop::site.partials.buy')
+
                 @if ($record->weight_g !== null)
                     <p class="shop-muted">{{ __('hata-shop::shop.weight', ['grams' => $record->weight_g]) }}</p>
                 @endif
@@ -92,4 +95,8 @@
             </section>
         @endforeach
     </article>
+
+    @if ($variant !== null && hata_feature('quick-order'))
+        @include(app(Hata\Themes\ThemeViews::class)->page('shop.quick-order', 'hata-shop::site.quick-order'))
+    @endif
 @endsection

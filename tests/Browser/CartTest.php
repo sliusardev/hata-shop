@@ -1,0 +1,82 @@
+<?php
+
+use HataShop\Models\Order;
+
+const CART_ITEMS = '(JSON.parse(localStorage.getItem("hata-shop") || "{}").items || []).map((item) => item.id + "x" + item.qty).join()';
+
+beforeEach(function () {
+    useLanguages('en', 'uk');
+    $this->product = product('Oats', category('Food'), [], [['price' => '120.50', 'units' => 10], ['price' => '99.99', 'units' => 25]]);
+    [$this->small, $this->large] = $this->product->variants->all();
+    $this->path = parse_url($this->product->publicUrl(), PHP_URL_PATH);
+});
+
+it('adds a variant, counts it in every tab and orders it', function () {
+    $page = visit($this->path)->assertNoJavaScriptErrors();
+    // another document of the same browser hears of the change as another tab does
+    $page->script('(() => { const frame = document.createElement("iframe"); frame.id = "tab"; frame.src = location.pathname; document.body.append(frame); })()');
+    $this->waitUntil($page, 'document.querySelector("#tab").contentDocument?.querySelector("[data-shop-count]")?.textContent === "0"');
+
+    $page->click('.shop-buy [data-shop-step="1"]')->click('[data-shop-add]');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "2"');
+    $this->waitUntil($page, 'document.querySelector("#tab").contentDocument.querySelector("[data-shop-count]").textContent === "2"');
+    expect($page->script(CART_ITEMS))->toBe("{$this->small->id}x2");
+
+    $page->navigate('/cart/checkout');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-total]").textContent.includes("241")');
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '067 123 45 67')->click('[data-shop-form] [type=submit]');
+    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+
+    expect($page->script(CART_ITEMS))->toBe('')
+        ->and(Order::query()->with('items')->sole()->items[0]->quantity)->toBe(2);
+});
+
+it('changes and removes lines, and keeps the focus where it was', function () {
+    $page = visit('/cart')->assertNoJavaScriptErrors();
+    $this->waitUntil($page, '!document.querySelector("[data-shop-empty]").hidden');
+    $this->withCart($page, [$this->small->id => 1, $this->large->id => 1], '/cart');
+    $this->waitUntil($page, 'document.querySelectorAll("[data-shop-line]").length === 2');
+
+    $line = "[data-shop-line=\"{$this->small->id}\"]";
+    $page->click("{$line} [data-shop-step=\"1\"]");
+    $this->waitUntil($page, 'document.querySelector("[data-shop-total]").textContent.includes("340.99")');
+    expect($page->script("document.activeElement.matches('{$line} [data-shop-step=\"1\"]')"))->toBeTrue();
+
+    $page->click("{$line} [data-shop-remove]");
+    $this->waitUntil($page, 'document.querySelectorAll("[data-shop-line]").length === 1');
+    expect($page->script(CART_ITEMS))->toBe("{$this->large->id}x1");
+});
+
+it('drops what is no longer sold and says so', function () {
+    $page = visit('/cart')->assertNoJavaScriptErrors();
+    $this->large->update(['is_active' => false]);
+    $this->withCart($page, [$this->small->id => 1, $this->large->id => 3], '/cart');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-status]").textContent.includes("no longer sold")');
+
+    expect($page->script(CART_ITEMS))->toBe("{$this->small->id}x1")
+        ->and($page->script('document.querySelectorAll("[data-shop-line]").length'))->toBe(1);
+});
+
+it('takes a storage with garbage for an empty cart', function (string $stored) {
+    $page = visit('/cart')->assertNoJavaScriptErrors();
+    $page->script('localStorage.setItem("hata-shop", '.json_encode($stored).')');
+    $page->navigate($this->path);
+    $page->click('[data-shop-add]');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "1"');
+    $page->assertNoJavaScriptErrors();
+})->with(['x{', 'null', '{"items":5}', '{"items":[null,1,{"id":"a","qty":1},{"id":1,"qty":-2},{"id":[1],"qty":{}}]}']);
+
+it('works while the storage is blocked', function () {
+    $page = visit($this->path)->assertNoJavaScriptErrors();
+    $this->withInitScript($page, 'for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(window, name, { get() { throw new DOMException("blocked", "SecurityError"); } });');
+    $page->click('[data-shop-add]');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "1"');
+    $page->assertNoJavaScriptErrors();
+});
+
+it('has no accessibility issues in the cart', function () {
+    $page = visit('/cart')->assertNoJavaScriptErrors();
+    $this->withCart($page, [$this->small->id => 1], '/cart');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-line]") !== null');
+    $page->assertNoAccessibilityIssues();
+});

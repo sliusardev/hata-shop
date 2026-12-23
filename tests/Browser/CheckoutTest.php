@@ -1,0 +1,106 @@
+<?php
+
+use HataShop\Models\Order;
+use Illuminate\Support\Facades\Http;
+use Pest\Browser\Api\AwaitableWebpage;
+
+const SUBMIT = '[data-shop-form] [type=submit]';
+const STATUS = 'document.querySelector("[data-shop-form] [data-shop-status]").textContent';
+
+beforeEach(function () {
+    useLanguages('en', 'uk');
+    $this->product = product('Oats', category('Food'), [], [['price' => '120.50', 'units' => 10], ['price' => '99.99', 'units' => 25]]);
+    [$this->small, $this->large] = $this->product->variants->all();
+    $this->path = parse_url($this->product->publicUrl(), PHP_URL_PATH);
+});
+
+function checkout(): AwaitableWebpage
+{
+    $page = visit('/cart/checkout')->assertNoJavaScriptErrors();
+    test()->withCart($page, [test()->small->id => 1], '/cart/checkout');
+    test()->waitUntil($page, 'document.querySelector("[data-shop-total]").textContent.includes("120.5")');
+
+    return $page;
+}
+
+it('buys one at once and leaves the cart alone', function () {
+    $page = visit('/cart')->assertNoJavaScriptErrors();
+    $this->withCart($page, [$this->large->id => 4], $this->path);
+    $page->click('.shop-buy [data-shop-step="1"]')->click('[data-shop-buy]');
+    $this->waitUntil($page, 'document.querySelector("dialog[open] [data-shop-total]")?.textContent.includes("241")');
+    $page->assertNoAccessibilityIssues();
+    $page->fill('#shop-quick-name', 'Ann Buyer')->fill('#shop-quick-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+
+    expect($page->script('JSON.parse(localStorage.getItem("hata-shop")).items'))->toBe([['id' => $this->large->id, 'qty' => 4]])
+        ->and(Order::query()->sole()->source)->toBe('quick');
+});
+
+it('shows the new price and waits for a second press', function () {
+    $page = checkout();
+    $this->small->update(['price' => '130']);
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, STATUS.'.includes("have changed") && document.querySelector("[data-shop-total]").textContent.includes("130")');
+    expect(Order::query()->count())->toBe(0);
+
+    $page->click(SUBMIT);
+    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+    expect(Order::query()->sole()->total)->toBe('130.00');
+});
+
+it('makes one order of a double click', function () {
+    $page = checkout();
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567');
+    $page->script('(() => { const button = document.querySelector("[data-shop-form] [type=submit]"); button.click(); button.click(); })()');
+    $this->waitUntil($page, 'document.body.textContent.includes("is placed")');
+
+    expect(Order::query()->count())->toBe(1);
+});
+
+it('sends the same key after an answer that was lost', function () {
+    $page = checkout();
+    // the first order is stored, but its answer never arrives
+    $page->script('(() => { const send = window.fetch; let lost = false; window.fetch = async (url, options) => { const answer = await send(url, options); if (!lost && String(url).includes("/orders")) { lost = true; throw new TypeError("lost"); } return answer; }; })()');
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, STATUS.'.includes("was not sent")');
+    $page->click(SUBMIT);
+    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+
+    expect(Order::query()->count())->toBe(1);
+});
+
+it('keeps what the buyer typed and goes to the first wrong field', function () {
+    $page = checkout();
+    $page->fill('#shop-cart-phone', '12')->fill('#shop-cart-comment', 'Ring twice')->click(SUBMIT);
+    $this->waitUntil($page, 'document.activeElement.id === "shop-cart-name"');
+
+    expect($page->script('[...document.querySelectorAll("[aria-invalid]")].map((field) => field.name + ": " + document.getElementById(field.getAttribute("aria-describedby")).textContent).join("; ")'))
+        ->toBe('name: Enter your name; phone: Enter a phone number so that we can call you')
+        ->and($page->script('document.querySelector("#shop-cart-comment").value'))->toBe('Ring twice');
+    $page->assertNoAccessibilityIssues();
+});
+
+it('chooses a city and a branch by the keyboard, or takes what is typed', function () {
+    $city = '8d5a980d-391c-11dd-90d9-001a92567626';
+    Http::fake(fn ($request) => Http::response(['success' => true, 'data' => $request['calledMethod'] === 'getWarehouses'
+        ? [['Number' => '5', 'Description' => 'Branch 5'], ['Number' => '6', 'Description' => 'Branch 6']]
+        : [['Addresses' => [['Present' => 'Kyiv', 'DeliveryCity' => $city, 'Warehouses' => 9]]]]]));
+    $page = checkout();
+    $list = fn (string $field): string => "document.querySelector('#shop-cart-nova-poshta-{$field}-options:not([hidden]) li') !== null";
+
+    $page->typeSlowly('#shop-cart-nova-poshta-city', 'ky');
+    $this->waitUntil($page, $list('city'));
+    $page->keys('#shop-cart-nova-poshta-city', ['ArrowDown', 'Enter']);
+    $page->click('#shop-cart-nova-poshta-branch');
+    $this->waitUntil($page, $list('branch'));
+    $page->keys('#shop-cart-nova-poshta-branch', ['ArrowDown', 'ArrowDown', 'Enter']);
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, 'document.body.textContent.includes("is placed")');
+    expect(Order::query()->sole()->delivery)->toBe(['city' => 'Kyiv', 'branch' => 'Branch 6']);
+
+    $page = checkout();
+    $page->click('input[value="ukrposhta"]')->fill('#shop-cart-ukrposhta-city', 'Lviv')->fill('#shop-cart-ukrposhta-address', '79000');
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 2 is placed")');
+    expect(Order::query()->latest('id')->first()->delivery)->toBe(['city' => 'Lviv', 'address' => '79000']);
+});

@@ -1,8 +1,10 @@
 <?php
 
+use Hata\Hata;
 use Hata\Models\Media;
 use Hata\Support\Settings\SiteSettings;
 use HataShop\Models\Product;
+use HataShop\Shop;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
@@ -128,4 +130,33 @@ it('publishes its stylesheet with Hata\'s assets', function () {
 
     expect(File::exists(public_path('vendor/hata-shop/shop.css')))->toBeTrue();
     $this->get(flakes()->publicUrl())->assertSee('vendor/hata-shop/shop.css?v=', false);
+});
+
+it('offers to buy what is sold, by the entrances that are on', function () {
+    $flakes = flakes();
+    $id = $flakes->variants[0]->id;
+    $page = fn () => $this->get($flakes->publicUrl())->assertOk();
+
+    $page()->assertSee("data-shop-add=\"{$id}\"", false)->assertSee("data-shop-buy=\"{$id}\"", false)->assertSee('data-shop-dialog', false)->assertSee('vendor/hata-shop/shop.js', false);
+
+    Hata::features()->switch(['quick-order' => false]);
+    $page()->assertSee('data-shop-add', false)->assertDontSee('data-shop-buy', false)->assertDontSee('data-shop-dialog', false);
+
+    Hata::features()->switch(['cart' => false]);
+    $page()->assertDontSee('data-shop-add', false)->assertDontSee('shop.js', false)->assertDontSee('data-shop-count', false);
+
+    Hata::features()->switch(['cart' => true, 'quick-order' => true]);
+    $flakes->variants()->update(['is_active' => false]);
+    $page()->assertDontSee('data-shop-add', false)->assertDontSee('data-shop-dialog', false);
+});
+
+it('gives the script the addresses and the words of the page\'s language, once per language with a cart', function () {
+    app()->setLocale('uk');
+    preg_match('/data-hata-shop="([^"]+)"/', (string) Shop::scripts(), $found);
+    $config = json_decode(html_entity_decode($found[1], ENT_QUOTES), true);
+
+    expect($config['orders'])->toEndWith('/_shop/uk/orders')->and($config['text']['added'])->toBe('Додано в кошик');
+
+    config(['hata-shop.cart_bases' => ['en' => 'cart']]);
+    expect((string) Shop::scripts())->toBe('');
 });

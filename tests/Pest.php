@@ -14,9 +14,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Tests\BrowserTestCase;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
+// a real browser, outside the default run: `vendor/bin/pest --testsuite=Browser`
+pest()->extend(BrowserTestCase::class)->use(RefreshDatabase::class)->in('Browser');
 
 /**
  * The site's content languages, the first one the default.

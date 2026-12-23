@@ -1,0 +1,7 @@
+{
+    "private": true,
+    "description": "Only for the browser suite: the package's script and stylesheet have no build.",
+    "devDependencies": {
+        "playwright": "~1.63.0"
+    }
+}

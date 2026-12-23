@@ -1,0 +1,483 @@
+/*
+ * The browser's half of the shop: the cart (ids and quantities in localStorage, nothing else), its counter, the lines the
+ * server draws with current prices, the order forms and the delivery suggestions. No dependencies, no build. A theme uses
+ * the same attributes in its own markup; they are listed in docs/setup.md.
+ */
+(() => {
+    const tag = document.currentScript;
+    const config = JSON.parse(tag.dataset.hataShop);
+    const text = config.text;
+    const KEY = 'hata-shop';
+    const MAX_LINES = 50;
+    const MAX_QUANTITY = 999;
+
+    /* Storage that may be blocked, full or hold garbage: then the cart lives as long as the page. */
+
+    const memory = {};
+    const storage = (kind) => ({
+        get(key) {
+            try { return window[kind].getItem(key) ?? memory[kind + key] ?? null; } catch { return memory[kind + key] ?? null; }
+        },
+        set(key, value) {
+            memory[kind + key] = value;
+            try {
+                window[kind].setItem(key, value);
+                delete memory[kind + key];
+            } catch { /* kept in memory */ }
+        },
+        remove(key) {
+            delete memory[kind + key];
+            try { window[kind].removeItem(key); } catch { /* nothing was stored */ }
+        },
+    });
+    const local = storage('localStorage');
+    const session = storage('sessionStorage');
+
+    const whole = (value) => (/^\s*\d{1,15}\s*$/.test(String(value)) ? Number(value) : 0);
+    const amount = (value) => Math.min(MAX_QUANTITY, Math.max(1, whole(value) || 1));
+
+    function readCart() {
+        let stored = null;
+        try { stored = JSON.parse(local.get(KEY)); } catch { /* garbage is an empty cart */ }
+        const lines = new Map();
+        for (const item of Array.isArray(stored?.items) ? stored.items : []) {
+            const id = whole(item?.id);
+            const qty = whole(item?.qty);
+            if (id > 0 && qty > 0 && (lines.has(id) || lines.size < MAX_LINES)) lines.set(id, amount((lines.get(id) ?? 0) + qty));
+        }
+        return [...lines].map(([id, qty]) => ({ id, qty }));
+    }
+
+    /* Two baskets with one look: the cart, and the one variant of "Buy now", which never touches the cart. */
+
+    const cart = {
+        source: 'cart',
+        read: readCart,
+        write(items) {
+            local.set(KEY, JSON.stringify({ v: 1, items }));
+            count();
+        },
+    };
+    const quick = {
+        source: 'quick',
+        items: [],
+        read() { return this.items; },
+        write(items) { this.items = items; },
+    };
+    const dialog = () => document.querySelector('[data-shop-dialog]');
+    const basketOf = (element) => (element.closest('[data-shop-dialog]') ? quick : cart);
+    const parts = (basket, selector) => [...document.querySelectorAll(selector)].filter((element) => basketOf(element) === basket);
+
+    function count() {
+        const total = readCart().reduce((sum, item) => sum + item.qty, 0);
+        document.querySelectorAll('[data-shop-count]').forEach((element) => {
+            element.textContent = total;
+            element.hidden = total === 0;
+        });
+        document.dispatchEvent(new CustomEvent('shop:changed', { detail: { count: total } }));
+    }
+
+    let live;
+    function say(message, basket = null) {
+        const places = basket ? parts(basket, '[data-shop-status]') : [];
+        if (places.length) {
+            places.forEach((place) => { place.textContent = message; });
+            return;
+        }
+        if (!live) {
+            live = document.createElement('div');
+            live.setAttribute('role', 'status');
+            live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+            document.body.append(live);
+        }
+        live.textContent = '';
+        setTimeout(() => { live.textContent = message; }, 50);
+    }
+
+    async function send(url, data) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(data),
+        });
+        return { status: response.status, body: await response.json().catch(() => ({})) };
+    }
+
+    /* The lines and the total, as the server counts them. */
+
+    async function refresh(basket) {
+        if (!parts(basket, '[data-shop-cart]').length) return;
+        const items = basket.read();
+        const turn = basket.turn = (basket.turn ?? 0) + 1;
+        basket.quote = null;
+        if (!items.length) {
+            show(basket, { items: [], gone: [], total_text: '', html: '' });
+            return;
+        }
+        parts(basket, '[data-shop-cart]').forEach((place) => place.setAttribute('aria-busy', 'true'));
+        const answer = await send(config.quote, { items }).catch(() => null);
+        if (turn !== basket.turn) return;
+        if (answer?.status === 200) {
+            say('', basket);
+            show(basket, answer.body);
+        } else {
+            parts(basket, '[data-shop-cart]').forEach((place) => place.removeAttribute('aria-busy'));
+            say(text.quote, basket);
+        }
+    }
+
+    function show(basket, quote) {
+        basket.quote = quote;
+        if (quote.gone.length) {
+            basket.write(basket.read().filter((item) => !quote.gone.includes(item.id)));
+            say(text.gone, basket);
+        }
+        parts(basket, '[data-shop-cart]').forEach((place) => {
+            const focus = focused(place);
+            place.innerHTML = quote.html;
+            place.removeAttribute('aria-busy');
+            if (focus) {
+                const again = place.querySelector(focus);
+                if (!again) place.tabIndex = -1;
+                (again ?? place).focus();
+            }
+        });
+        parts(basket, '[data-shop-total]').forEach((place) => { place.textContent = quote.total_text; });
+        parts(basket, '[data-shop-filled]').forEach((place) => { place.hidden = !quote.items.length; });
+        parts(basket, '[data-shop-empty]').forEach((place) => { place.hidden = quote.items.length > 0; });
+    }
+
+    /* Where the focus is among the lines, so it stays there when they are drawn again. */
+    function focused(place) {
+        const element = document.activeElement;
+        const line = element && place.contains(element) ? element.closest('[data-shop-line]') : null;
+        if (!line) return null;
+        const control = 'shopStep' in element.dataset ? `[data-shop-step="${element.dataset.shopStep}"]` : 'shopQuantity' in element.dataset ? '[data-shop-quantity]' : '[data-shop-remove]';
+        return `[data-shop-line="${line.dataset.shopLine}"] ${control}`;
+    }
+
+    function setQuantity(basket, id, qty) {
+        basket.write(basket.read().map((item) => (item.id === id ? { id, qty } : item)));
+        // the total on the page is no longer that of the lines
+        basket.quote = null;
+        clearTimeout(basket.timer);
+        basket.timer = setTimeout(() => refresh(basket), 250);
+    }
+
+    /* Adding and buying. */
+
+    const chosen = (button) => amount(button.dataset.shopQty ? document.querySelector(button.dataset.shopQty)?.value : 1);
+
+    function add(button) {
+        const id = whole(button.dataset.shopAdd);
+        const items = readCart();
+        const line = items.find((item) => item.id === id);
+        if (!id) return;
+        if (!line && items.length >= MAX_LINES) {
+            say(text.full);
+            return;
+        }
+        if (line) line.qty = amount(line.qty + chosen(button));
+        else items.push({ id, qty: chosen(button) });
+        cart.write(items);
+        say(text.added);
+        refresh(cart);
+        if (button.dataset.shopAddedText && !button.dataset.shopLabel) {
+            button.dataset.shopLabel = button.textContent;
+            button.textContent = button.dataset.shopAddedText;
+            setTimeout(() => {
+                button.textContent = button.dataset.shopLabel;
+                delete button.dataset.shopLabel;
+            }, 2000);
+        }
+    }
+
+    function buy(button) {
+        const id = whole(button.dataset.shopBuy);
+        if (!id || !dialog()) return;
+        quick.write([{ id, qty: chosen(button) }]);
+        say('', quick);
+        dialog().showModal();
+        refresh(quick);
+    }
+
+    document.addEventListener('click', (event) => {
+        const at = (selector) => event.target.closest?.(selector);
+        const button = at('[data-shop-add], [data-shop-buy], [data-shop-step], [data-shop-remove], [data-shop-close]');
+        if (!button) return;
+        event.preventDefault();
+        const line = button.closest('[data-shop-line]');
+        const basket = basketOf(button);
+        if ('shopAdd' in button.dataset) add(button);
+        else if ('shopBuy' in button.dataset) buy(button);
+        else if ('shopClose' in button.dataset) dialog()?.close();
+        else if ('shopStep' in button.dataset) {
+            const input = button.parentElement.querySelector('input');
+            input.value = amount((whole(input.value) || 0) + Number(button.dataset.shopStep));
+            if (line) setQuantity(basket, whole(line.dataset.shopLine), whole(input.value));
+        } else if (line) {
+            basket.write(basket.read().filter((item) => item.id !== whole(line.dataset.shopLine)));
+            if (basket === quick) dialog().close();
+            else refresh(basket);
+        }
+    });
+
+    document.addEventListener('change', (event) => {
+        const input = event.target;
+        if (input.matches('[data-shop-quantity]')) {
+            input.value = amount(input.value);
+            const line = input.closest('[data-shop-line]');
+            if (line) setQuantity(basketOf(input), whole(line.dataset.shopLine), whole(input.value));
+        }
+        if (input.name === 'delivery_method' && input.form?.matches('[data-shop-form]')) chooseMethod(input.form);
+    });
+
+    /* The order form. */
+
+    const methodOf = (form) => form.querySelector('[name="delivery_method"]:checked, [name="delivery_method"][type="hidden"]')?.value ?? null;
+
+    function chooseMethod(form) {
+        const method = methodOf(form);
+        form.querySelectorAll('[data-shop-method]').forEach((group) => { group.hidden = group.dataset.shopMethod !== method; });
+    }
+
+    function uuid() {
+        // randomUUID() exists on https only
+        if (crypto.randomUUID) return crypto.randomUUID();
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+        return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+    }
+
+    /* One key for the same goods until they are ordered, so an answer lost on the way never makes a second order. */
+    function keyFor(basket, items) {
+        const goods = JSON.stringify(items);
+        let kept = null;
+        try { kept = JSON.parse(session.get(`${KEY}-${basket.source}`)); } catch { /* a new one */ }
+        if (kept?.goods === goods && typeof kept.key === 'string') return kept.key;
+        const key = uuid();
+        session.set(`${KEY}-${basket.source}`, JSON.stringify({ key, goods }));
+        return key;
+    }
+
+    function clearErrors(form) {
+        form.querySelectorAll('[data-shop-error]').forEach((place) => { place.textContent = ''; });
+        form.querySelectorAll('[aria-invalid]').forEach((field) => field.removeAttribute('aria-invalid'));
+    }
+
+    function showErrors(form, basket, errors) {
+        let first = null;
+        const rest = [];
+        for (const [name, message] of Object.entries(errors)) {
+            const place = [...form.querySelectorAll(`[data-shop-error="${CSS.escape(name)}"]`)].find((element) => !element.closest('[hidden]'));
+            if (!place) {
+                rest.push(message);
+                continue;
+            }
+            place.textContent = message;
+            const field = form.querySelector(`[aria-describedby~="${CSS.escape(place.id)}"]`);
+            field?.setAttribute('aria-invalid', 'true');
+            if (field && (!first || field.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING)) first = field;
+        }
+        say(rest.join(' '), basket);
+        first?.focus();
+    }
+
+    async function order(form) {
+        const basket = form.dataset.shopForm === 'quick' ? quick : cart;
+        const button = form.querySelector('[type="submit"]');
+        if (form.dataset.shopBusy) return;
+        form.dataset.shopBusy = '1';
+        const label = button.textContent;
+        button.textContent = text.sending;
+        button.setAttribute('aria-disabled', 'true');
+        const done = () => {
+            delete form.dataset.shopBusy;
+            button.textContent = label;
+            button.removeAttribute('aria-disabled');
+        };
+        clearErrors(form);
+        clearTimeout(basket.timer);
+        if (!basket.quote) await refresh(basket);
+        const items = basket.read();
+        if (!basket.quote || !items.length) {
+            done();
+            return;
+        }
+        say('', basket);
+        const method = methodOf(form);
+        const group = [...form.querySelectorAll('[data-shop-method]')].find((element) => element.dataset.shopMethod === method);
+        const value = (name) => form.elements.namedItem(name)?.value ?? '';
+        const answer = await send(config.orders, {
+            key: keyFor(basket, items),
+            source: basket.source,
+            items,
+            total: basket.quote.total,
+            name: value('name'),
+            phone: value('phone'),
+            email: value('email'),
+            comment: value('comment'),
+            _gotcha: value('_gotcha'),
+            delivery_method: method,
+            delivery: Object.fromEntries([...(group?.querySelectorAll('input[name], select[name], textarea[name]') ?? [])].map((field) => [field.name, field.value])),
+        }).catch(() => null);
+        done();
+
+        if (answer?.status === 201) {
+            session.remove(`${KEY}-${basket.source}`);
+            basket.write([]);
+            document.dispatchEvent(new CustomEvent('shop:placed', { detail: { source: basket.source, url: answer.body.url } }));
+            location.assign(answer.body.url);
+        } else if (answer?.status === 409) {
+            show(basket, answer.body.quote);
+            say(answer.body.message, basket);
+        } else if (answer?.status === 422) {
+            showErrors(form, basket, answer.body.errors ?? {});
+        } else {
+            say(answer?.body.message && answer.status === 429 ? answer.body.message : text.failed, basket);
+        }
+    }
+
+    document.addEventListener('submit', (event) => {
+        if (event.target.matches('[data-shop-form]')) {
+            event.preventDefault();
+            order(event.target);
+        }
+    });
+
+    document.addEventListener('input', (event) => {
+        const field = event.target;
+        if (!field.form?.matches('[data-shop-form]') || !field.hasAttribute('aria-invalid')) return;
+        field.removeAttribute('aria-invalid');
+        const error = document.getElementById(field.getAttribute('aria-describedby'));
+        if (error) error.textContent = '';
+    });
+
+    /* Suggestions while the buyer types: arrows move, Enter picks, Escape closes; anything may be typed instead. */
+
+    function combobox(input) {
+        const group = input.closest('[data-shop-method]') ?? input.form;
+        const list = document.createElement('ul');
+        let options = [];
+        let active = -1;
+        let turn = 0;
+        let timer;
+        list.className = 'shop-options';
+        list.id = `${input.id}-options`;
+        list.setAttribute('role', 'listbox');
+        list.setAttribute('aria-label', input.labels?.[0]?.textContent.trim() ?? '');
+        list.hidden = true;
+        input.after(list);
+        for (const [name, value] of [['role', 'combobox'], ['aria-autocomplete', 'list'], ['aria-expanded', 'false'], ['aria-controls', list.id]]) input.setAttribute(name, value);
+
+        const fields = () => [...group.querySelectorAll('[data-shop-suggest]')];
+        const toggle = (open) => {
+            list.hidden = !open;
+            input.setAttribute('aria-expanded', String(open));
+            if (!open) {
+                active = -1;
+                input.removeAttribute('aria-activedescendant');
+            }
+        };
+        const mark = (index) => {
+            active = (index + options.length) % options.length;
+            [...list.children].forEach((item, place) => item.setAttribute('aria-selected', String(place === active)));
+            input.setAttribute('aria-activedescendant', list.children[active].id);
+            list.children[active].scrollIntoView({ block: 'nearest' });
+        };
+        // a branch chosen from the list of another city is no longer right; one typed by hand is the buyer's own
+        const forget = () => {
+            if (!input.dataset.shopRef) return;
+            delete input.dataset.shopRef;
+            fields().slice(fields().indexOf(input) + 1).forEach((field) => {
+                if ('shopPicked' in field.dataset) field.value = '';
+                delete field.dataset.shopPicked;
+                delete field.dataset.shopRef;
+            });
+        };
+        const pick = (index) => {
+            forget();
+            input.value = options[index].label;
+            input.dataset.shopPicked = '';
+            if (options[index].ref) input.dataset.shopRef = options[index].ref;
+            turn++;
+            toggle(false);
+        };
+        const search = async () => {
+            const mine = ++turn;
+            const query = new URLSearchParams({ q: input.value.trim() });
+            fields().forEach((field) => { if (field !== input && field.dataset.shopRef) query.append(`refs[${field.name}]`, field.dataset.shopRef); });
+            const answer = await fetch(`${config.delivery}/${input.dataset.shopSuggest}?${query}`, { headers: { Accept: 'application/json' } }).then((response) => response.json()).catch(() => ({}));
+            if (mine !== turn || document.activeElement !== input) return;
+            options = answer.options ?? [];
+            list.replaceChildren(...options.map((option, index) => {
+                const item = document.createElement('li');
+                item.id = `${list.id}-${index}`;
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', 'false');
+                item.textContent = option.label;
+                return item;
+            }));
+            active = -1;
+            input.removeAttribute('aria-activedescendant');
+            toggle(options.length > 0);
+        };
+
+        input.addEventListener('input', () => {
+            forget();
+            delete input.dataset.shopPicked;
+            clearTimeout(timer);
+            timer = setTimeout(search, 250);
+        });
+        // a city is chosen: its branches are shown before anything is typed
+        input.addEventListener('focus', () => { if (!input.value && fields().some((field) => field !== input && field.dataset.shopRef)) search(); });
+        input.addEventListener('blur', () => {
+            clearTimeout(timer);
+            turn++;
+            toggle(false);
+        });
+        input.addEventListener('keydown', (event) => {
+            if (list.hidden) return;
+            if (event.key === 'ArrowDown') mark(active + 1);
+            else if (event.key === 'ArrowUp') mark(active < 0 ? options.length - 1 : active - 1);
+            else if (event.key === 'Enter' && active >= 0) pick(active);
+            else if (event.key === 'Escape') toggle(false);
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        // before the blur that a click makes
+        list.addEventListener('pointerdown', (event) => event.preventDefault());
+        list.addEventListener('mousedown', (event) => event.preventDefault());
+        list.addEventListener('click', (event) => {
+            const index = [...list.children].indexOf(event.target.closest('li'));
+            if (index >= 0) pick(index);
+        });
+    }
+
+    function start() {
+        document.querySelectorAll('[data-shop-form]').forEach(chooseMethod);
+        document.querySelectorAll('[data-shop-suggest]').forEach(combobox);
+        count();
+        refresh(cart);
+    }
+
+    window.addEventListener('storage', (event) => {
+        if (event.key === KEY || event.key === null) {
+            count();
+            refresh(cart);
+        }
+    });
+    // back from the thank-you page: the page is as it was left, the cart is not
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            count();
+            refresh(cart);
+        }
+    });
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+})();

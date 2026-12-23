@@ -75,6 +75,29 @@ text. A method of one's own extends `HataShop\Delivery\DeliveryMethod`:
 Shop::deliveryMethods()->add(new Courier('courier')); // then 'courier' in the config's `delivery`
 ```
 
+### In a theme
+
+Print the script once in the layout's head: `{{ HataShop\Shop::scripts() }}`. It needs no build and no library. In a language
+without a cart, or with both features off, it prints nothing. What it looks for in the markup:
+
+| Attribute | Meaning |
+|---|---|
+| `data-shop-add="<variant id>"`, `data-shop-buy="<variant id>"` | "Add to cart", "Buy now"; `data-shop-qty="<selector>"` names the input with the quantity, `data-shop-added-text` the words shown for two seconds after adding |
+| `data-shop-count` | the number of things in the cart; `hidden` while it is empty |
+| `data-shop-cart`, `data-shop-total`, `data-shop-status` | where the lines, the total and messages go |
+| `data-shop-filled`, `data-shop-empty` | shown while there is, or is not, anything in it |
+| `data-shop-line="<variant id>"` around `data-shop-quantity`, `data-shop-remove` | one line, in the `lines` view |
+| `data-shop-step="1"`, `"-1"` | a button beside an input with a quantity |
+| `data-shop-dialog`, `data-shop-close` | the `<dialog>` of "Buy now" and its close button |
+| `data-shop-form="cart"`, `"quick"` | the order form; `data-shop-error="<field>"` takes the error of a field |
+
+The parts are ready to include: `hata-shop::site.partials.order-form` (`source`, `methods`) and
+`hata-shop::site.quick-order`. The list of suggestions the script makes has the class `shop-options`; the wrapper of its
+field needs `position: relative`.
+
+On `document` it tells of `shop:changed` (`detail.count`) and `shop:placed` (`detail.source`, `detail.url`), for a notice or an
+analytics counter.
+
 ### What the script asks
 
 Under `/_shop/<language code>/`, JSON, only from the site's own pages, with no session:
