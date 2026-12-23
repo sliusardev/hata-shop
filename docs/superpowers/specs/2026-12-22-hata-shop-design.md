@@ -252,3 +252,6 @@ Licence: MIT, as Hata (owner, 2026-12-22).
   change would ask to confirm an order already made; the payment methods come with the settings page, which holds their texts.
 - **2026-12-23, the owner's wish:** the admin has a section of templates of the messages sent to customers, for email and for the other
   channels. It is designed together with the letters (step 4).
+- **2026-12-24, after the review of the cart:** a press on "Place the order" right after a change of quantity sends the new total at once
+  only when the prices and the goods are those the buyer saw; else it shows them and waits for a second press. A query the
+  carrier refuses for its letters or its city is an empty list, not an outage. A language without a cart takes no orders.

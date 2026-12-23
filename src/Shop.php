@@ -149,6 +149,7 @@ final class Shop
                 'failed' => __('hata-shop::shop.errors.failed'),
                 'quote' => __('hata-shop::shop.errors.quote'),
                 'gone' => __('hata-shop::shop.errors.gone'),
+                'changed' => __('hata-shop::shop.errors.changed'),
             ],
         ];
 

@@ -84,7 +84,7 @@ without a cart, or with both features off, it prints nothing. What it looks for 
 |---|---|
 | `data-shop-add="<variant id>"`, `data-shop-buy="<variant id>"` | "Add to cart", "Buy now"; `data-shop-qty="<selector>"` names the input with the quantity, `data-shop-added-text` the words shown for two seconds after adding |
 | `data-shop-count` | the number of things in the cart; `hidden` while it is empty |
-| `data-shop-cart`, `data-shop-total`, `data-shop-status` | where the lines, the total and messages go |
+| `data-shop-cart`, `data-shop-total`, `data-shop-status` | where the lines, the total and messages go; of several places for messages the last one not inside a `hidden` part speaks, so a page keeps one outside `data-shop-filled` |
 | `data-shop-filled`, `data-shop-empty` | shown while there is, or is not, anything in it |
 | `data-shop-line="<variant id>"` around `data-shop-quantity`, `data-shop-remove` | one line, in the `lines` view |
 | `data-shop-step="1"`, `"-1"` | a button beside an input with a quantity |

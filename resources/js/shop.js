@@ -81,7 +81,9 @@
     function say(message, basket = null) {
         const places = basket ? parts(basket, '[data-shop-status]') : [];
         if (places.length) {
-            places.forEach((place) => { place.textContent = message; });
+            // one of them speaks: the last that is not inside a hidden part of the page
+            const heard = places.filter((place) => !place.closest('[hidden]')).pop() ?? places[places.length - 1];
+            places.forEach((place) => { place.textContent = place === heard ? message : ''; });
             return;
         }
         if (!live) {
@@ -128,10 +130,8 @@
 
     function show(basket, quote) {
         basket.quote = quote;
-        if (quote.gone.length) {
-            basket.write(basket.read().filter((item) => !quote.gone.includes(item.id)));
-            say(text.gone, basket);
-        }
+        basket.shown = new Map(quote.items.map((item) => [item.id, item.price]));
+        if (quote.gone.length) basket.write(basket.read().filter((item) => !quote.gone.includes(item.id)));
         parts(basket, '[data-shop-cart]').forEach((place) => {
             const focus = focused(place);
             place.innerHTML = quote.html;
@@ -145,6 +145,7 @@
         parts(basket, '[data-shop-total]').forEach((place) => { place.textContent = quote.total_text; });
         parts(basket, '[data-shop-filled]').forEach((place) => { place.hidden = !quote.items.length; });
         parts(basket, '[data-shop-empty]').forEach((place) => { place.hidden = quote.items.length > 0; });
+        if (quote.gone.length) say(text.gone, basket);
     }
 
     /* Where the focus is among the lines, so it stays there when they are drawn again. */
@@ -160,6 +161,8 @@
         basket.write(basket.read().map((item) => (item.id === id ? { id, qty } : item)));
         // the total on the page is no longer that of the lines
         basket.quote = null;
+        // nor may an answer on its way bring the old quantity back
+        basket.turn = (basket.turn ?? 0) + 1;
         clearTimeout(basket.timer);
         basket.timer = setTimeout(() => refresh(basket), 250);
     }
@@ -300,7 +303,16 @@
         };
         clearErrors(form);
         clearTimeout(basket.timer);
-        if (!basket.quote) await refresh(basket);
+        if (!basket.quote) {
+            const shown = basket.shown;
+            await refresh(basket);
+            // the buyer changed the quantity, but not the prices or the goods: those they see first and press again
+            if (basket.quote?.items.length && (basket.quote.gone.length || basket.quote.items.some((item) => shown?.get(item.id) !== item.price))) {
+                done();
+                say(text.changed, basket);
+                return;
+            }
+        }
         const items = basket.read();
         if (!basket.quote || !items.length) {
             done();
@@ -327,7 +339,9 @@
 
         if (answer?.status === 201) {
             session.remove(`${KEY}-${basket.source}`);
-            basket.write([]);
+            // what was added while the order was on its way stays
+            const ordered = new Map(items.map((item) => [item.id, item.qty]));
+            basket.write(basket.read().map((item) => ({ id: item.id, qty: item.qty - (ordered.get(item.id) ?? 0) })).filter((item) => item.qty > 0));
             document.dispatchEvent(new CustomEvent('shop:placed', { detail: { source: basket.source, url: answer.body.url } }));
             location.assign(answer.body.url);
         } else if (answer?.status === 409) {
@@ -473,6 +487,7 @@
     // back from the thank-you page: the page is as it was left, the cart is not
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
+            dialog()?.close();
             count();
             refresh(cart);
         }

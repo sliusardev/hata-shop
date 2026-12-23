@@ -38,6 +38,9 @@ class OrderController
 
     public function __invoke(Request $request): JsonResponse
     {
+        // no address for the thank-you page: nothing can be ordered in this language
+        abort_if($this->pages->cartUrl(app()->getLocale()) === null, 404);
+
         $data = self::clean($request->json()->all());
 
         // a bot filled in what no person sees: it is answered as a person is, and nothing is stored
@@ -145,11 +148,7 @@ class OrderController
 
     private function thanks(string $token): JsonResponse
     {
-        $url = $this->pages->thanksUrl($token, app()->getLocale());
-
-        abort_if($url === null, 404);
-
-        return response()->json(['ok' => true, 'url' => $url], 201);
+        return response()->json(['ok' => true, 'url' => $this->pages->thanksUrl($token, app()->getLocale())], 201);
     }
 
     /**

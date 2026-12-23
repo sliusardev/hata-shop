@@ -104,3 +104,54 @@ it('chooses a city and a branch by the keyboard, or takes what is typed', functi
     $this->waitUntil($page, 'document.body.textContent.includes("Order No. 2 is placed")');
     expect(Order::query()->latest('id')->first()->delivery)->toBe(['city' => 'Lviv', 'address' => '79000']);
 });
+
+it('sends a new quantity at once, but shows a new price or missing goods first', function () {
+    $page = checkout();
+    $this->withCart($page, [$this->small->id => 1, $this->large->id => 1], '/cart/checkout');
+    $this->waitUntil($page, 'document.querySelectorAll("[data-shop-line]").length === 2');
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567');
+    $press = '(() => { document.querySelector("[data-shop-line=\"'.$this->small->id.'\"] [data-shop-step=\"1\"]").click(); document.querySelector("[data-shop-form] [type=submit]").click(); })()';
+
+    $this->small->update(['price' => '900']);
+    $page->script($press);
+    $this->waitUntil($page, STATUS.'.includes("have changed") && document.querySelector("[data-shop-total]").textContent.replace(/\\D/g, "").includes("189999")');
+
+    $this->large->update(['is_active' => false]);
+    $page->script($press);
+    $this->waitUntil($page, STATUS.'.includes("have changed") && document.querySelectorAll("[data-shop-line]").length === 1');
+    expect(Order::query()->count())->toBe(0);
+
+    $page->script($press);
+    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+    expect(Order::query()->sole()->total)->toBe('3600.00');
+});
+
+it('says what is wrong when there is nothing to show', function () {
+    $outside = '[...document.querySelectorAll("[data-shop-status]")].find((place) => !place.closest("[hidden]")).textContent';
+    $page = checkout();
+    $this->small->update(['is_active' => false]);
+    $page->navigate('/cart/checkout');
+    $this->waitUntil($page, $outside.'.includes("no longer sold")');
+
+    $this->withCart($page, [$this->large->id => 1], '/cart/checkout');
+    $this->withInitScript($page, 'const send = window.fetch; window.fetch = (url, options) => String(url).includes("/quote") ? Promise.reject(new TypeError("down")) : send(url, options);');
+    $this->waitUntil($page, $outside.'.includes("could not be counted")');
+});
+
+it('keeps what was put in the cart while the order was on its way', function () {
+    $page = checkout();
+    $items = json_encode(json_encode(['v' => 1, 'items' => [['id' => $this->small->id, 'qty' => 3], ['id' => $this->large->id, 'qty' => 1]]]));
+    $page->script('(() => { const send = window.fetch; window.fetch = async (url, options) => { const answer = await send(url, options); if (String(url).includes("/orders")) localStorage.setItem("hata-shop", '.$items.'); return answer; }; })()');
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+
+    expect($page->script('JSON.parse(localStorage.getItem("hata-shop")).items'))->toBe([['id' => $this->small->id, 'qty' => 2], ['id' => $this->large->id, 'qty' => 1]]);
+});
+
+it('closes "Buy now" on a page the browser brings back', function () {
+    $page = visit($this->path)->assertNoJavaScriptErrors();
+    $page->click('[data-shop-buy]');
+    $this->waitUntil($page, 'document.querySelector("dialog[open] [data-shop-line]") !== null');
+    $page->script('window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))');
+    $this->waitUntil($page, 'document.querySelector("dialog[open]") === null');
+});

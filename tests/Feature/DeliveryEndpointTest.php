@@ -74,6 +74,17 @@ it('lets the buyer type while the carrier does not answer, and leaves it alone f
     'no JSON' => [fn () => fn () => Http::response('<html>')],
 ]);
 
+it('finds nothing for what the carrier cannot read, and goes on asking it', function (string $code) {
+    Http::fake(['api.novaposhta.ua/*' => Http::sequence()
+        ->push(['success' => false, 'data' => [], 'errors' => ['Refused'], 'errorCodes' => [$code]])
+        ->push(['success' => true, 'data' => [['Addresses' => [['Present' => 'м. Київ', 'DeliveryCity' => CITY, 'Warehouses' => 900]]]]])]);
+
+    suggestions('city', 'kyiv')->assertOk()->assertExactJson(['options' => []]);
+    suggestions('city', 'kyiv')->assertOk()->assertExactJson(['options' => []]);
+    suggestions('city', 'київ')->assertOk()->assertJsonCount(1, 'options');
+    Http::assertSentCount(2);
+})->with(['letters it does not take' => '20000500652', 'a city it does not know' => '20000900768']);
+
 it('limits the questions of one visitor', function () {
     Http::fake();
 

@@ -15,6 +15,8 @@
 
         <noscript>@include('hata-shop::site.partials.phones', ['label' => __('hata-shop::shop.checkout.no_script')])</noscript>
 
+        <p class="shop-status" data-shop-status role="status"></p>
+
         <div data-shop-empty hidden>
             <p class="shop-lead">{{ __('hata-shop::shop.cart.empty') }}</p>
         </div>

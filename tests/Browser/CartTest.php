@@ -47,6 +47,16 @@ it('changes and removes lines, and keeps the focus where it was', function () {
     expect($page->script(CART_ITEMS))->toBe("{$this->large->id}x1");
 });
 
+it('counts every press while the answers are slow', function () {
+    $page = visit('/cart')->assertNoJavaScriptErrors();
+    $this->withCart($page, [$this->small->id => 1], '/cart');
+    $this->waitUntil($page, 'document.querySelectorAll("[data-shop-line]").length === 1');
+    $page->script('(() => { const send = window.fetch; window.fetch = async (...of) => { const answer = await send(...of); await new Promise((done) => setTimeout(done, 400)); return answer; }; const press = () => document.querySelector("[data-shop-line] [data-shop-step=\"1\"]").click(); press(); setTimeout(press, 450); setTimeout(press, 1000); })()');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-total]").textContent.includes("482")');
+
+    expect($page->script(CART_ITEMS))->toBe("{$this->small->id}x4");
+});
+
 it('drops what is no longer sold and says so', function () {
     $page = visit('/cart')->assertNoJavaScriptErrors();
     $this->large->update(['is_active' => false]);

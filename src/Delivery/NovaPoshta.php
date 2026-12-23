@@ -19,6 +19,12 @@ final class NovaPoshta extends DeliveryMethod
 
     private const string DOWN = 'hata-shop:nova-poshta:down';
 
+    /**
+     * Refusals of what was typed, not of the site: "CityName has invalid characters" (Latin letters are) and "City not
+     * found". Nothing is found then, and the carrier is not down.
+     */
+    private const array NOTHING_FOUND = ['20000500652', '20000900768'];
+
     public function __construct()
     {
         parent::__construct('nova-poshta', 10);
@@ -137,6 +143,10 @@ final class NovaPoshta extends DeliveryMethod
             'calledMethod' => $method,
             'methodProperties' => $properties,
         ])->throw()->json();
+
+        if (is_array($answer) && is_array($answer['errorCodes'] ?? null) && array_intersect(array_filter($answer['errorCodes'], is_scalar(...)), self::NOTHING_FOUND) !== []) {
+            return [];
+        }
 
         if (! is_array($answer) || ($answer['success'] ?? false) !== true || ! is_array($answer['data'] ?? null)) {
             throw new RuntimeException('Nova Poshta refused the request.');

@@ -91,6 +91,13 @@ it('takes five orders in ten minutes, refused attempts aside', function () {
     ask('orders', orderForm($this->variant))->assertCreated();
 });
 
+it('stores nothing in a language without a cart', function () {
+    useLanguages('en', 'de');
+
+    ask('orders', orderForm($this->variant), 'de')->assertNotFound();
+    expect(Order::query()->count())->toBe(0);
+});
+
 it('closes each entrance with its feature', function () {
     Hata::features()->switch(['cart' => false]);
     ask('orders', orderForm($this->variant))->assertNotFound();
