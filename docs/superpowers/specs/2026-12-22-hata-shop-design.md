@@ -55,7 +55,7 @@ every language, but
 - a row's id is refused on a record not saved yet.
 
 With the method, a new translation shows the group's rows with their ids, and saving updates them. Spec, tests and guide in Hata, a
-release of its own (v0.40.0).
+release of its own (v0.41.0, after the sign-in pages).
 
 ## Data
 
