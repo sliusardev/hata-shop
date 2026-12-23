@@ -202,8 +202,8 @@ any resource, and the shop's own at `theme::shop.{cart,checkout,thanks,quick-ord
 | Page | On top of Hata |
 |---|---|
 | Any page | none (the counter is the browser's) |
-| Category | one query: the variants of the listed products |
-| Product | one query: its variants |
+| Category | the variants of the listed products; its subcategories; its parents in the trail, when it has some |
+| Product | its variants; its category's parents in the trail, when it has some; the pictures inside its sections, when there are some |
 | Quote | one query for variants, one for their products |
 
 Asserted by tests.
@@ -234,3 +234,13 @@ also ru).
 fixtures, docs or commit messages: a site's data lives in the site. Examples and test data are invented.
 
 Licence: MIT, as Hata (owner, 2026-12-22).
+
+## Changes
+
+- **2026-12-23, while planning the catalogue** (`docs/superpowers/plans/2026-12-23-catalogue.md`): Hata v0.41.0 lacks five general things,
+  built there first (v0.42.0): the fewest rows of a relationship `Repeater`; a resource's own public view behind the
+  theme's; a trail for a tree the address does not show (addresses are flat, so a subcategory's page would not name its
+  parent); ordering a list by drag, which exists for form rows only; a place in the built-in layout's head for a package's styles.
+- The cost table counts the queries for subcategories, parents and the sections' pictures, which it had left out.
+- Categories keep their translation group too (Call): moving one to another language would leave its subcategories behind.
+- Deleting a category for good leaves its products and subcategories in place without a category, with redirects (Call).
