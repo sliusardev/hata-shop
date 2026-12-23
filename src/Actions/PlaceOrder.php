@@ -26,7 +26,8 @@ final class PlaceOrder
 
     /**
      * The numbers are locked first, so two sendings of one key wait for each other: the second finds the first's order
-     * and returns it, whatever has changed since.
+     * and returns it, whatever has changed since. Its contacts and delivery are taken while nobody works on the order: the
+     * buyer who never saw the answer may have corrected the phone.
      *
      * @throws OrderRefused when nothing is stored
      */
@@ -35,7 +36,9 @@ final class PlaceOrder
         $order = DB::transaction(function () use ($request): Order {
             $this->numbers->lock();
 
-            return $this->placed($request->key) ?? $this->store($request);
+            $placed = Order::query()->where('idempotency_key', strtolower($request->key))->lockForUpdate()->first();
+
+            return $placed === null ? $this->store($request) : $this->correct($placed, $request);
         }, attempts: 3);
 
         if ($order->wasRecentlyCreated) {
@@ -51,6 +54,69 @@ final class PlaceOrder
     public function placed(string $key): ?Order
     {
         return Order::query()->where('idempotency_key', strtolower($key))->first();
+    }
+
+    /**
+     * What a repeated sending says otherwise than the order: the new values by column. Empty once the order is in work.
+     *
+     * @return array<string, mixed>
+     */
+    public function corrections(Order $order, OrderRequest $request): array
+    {
+        if ($order->status !== OrderStatus::New) {
+            return [];
+        }
+
+        // the method the order already has stays valid, though the site may have stopped offering it
+        $method = $request->deliveryMethod !== null && $request->deliveryMethod === $order->delivery_method
+            ? Shop::deliveryMethods()->find($request->deliveryMethod)
+            : $this->deliveryMethod($request->deliveryMethod);
+
+        return array_filter(
+            self::contacts($request, $method),
+            fn (mixed $value, string $column): bool => self::sorted($value) !== self::sorted($order->getAttribute($column)),
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
+
+    private function correct(Order $order, OrderRequest $request): Order
+    {
+        $corrections = $this->corrections($order, $request);
+
+        if ($corrections !== []) {
+            $before = $order->only(array_keys($corrections));
+            $order->update($corrections);
+            $order->events()->create(['type' => OrderEvent::CORRECTED, 'data' => $before]);
+        }
+
+        return $order;
+    }
+
+    /**
+     * MySQL keeps the keys of a JSON column in an order of its own.
+     */
+    private static function sorted(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function contacts(OrderRequest $request, ?DeliveryMethod $method): array
+    {
+        return [
+            'name' => $request->name,
+            'phone' => $request->phone,
+            'email' => $request->email,
+            'delivery_method' => $method?->key,
+            'delivery' => $method === null ? null : array_filter(array_intersect_key($request->delivery, array_flip($method->fields())), filled(...)),
+            'comment' => $request->comment,
+        ];
     }
 
     private function store(OrderRequest $request): Order
@@ -70,12 +136,7 @@ final class PlaceOrder
             'status' => OrderStatus::New,
             'source' => $request->source,
             'locale' => $request->locale,
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'delivery_method' => $method?->key,
-            'delivery' => $method === null ? null : array_filter(array_intersect_key($request->delivery, array_flip($method->fields())), filled(...)),
-            'comment' => $request->comment,
+            ...self::contacts($request, $method),
             'currency' => Shop::currency(),
             'total' => $quote->total()->toDecimal(),
             'page_url' => $request->pageUrl,

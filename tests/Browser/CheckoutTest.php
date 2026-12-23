@@ -63,10 +63,10 @@ it('sends the same key after an answer that was lost', function () {
     $page->script('(() => { const send = window.fetch; let lost = false; window.fetch = async (url, options) => { const answer = await send(url, options); if (!lost && String(url).includes("/orders")) { lost = true; throw new TypeError("lost"); } return answer; }; })()');
     $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
     $this->waitUntil($page, STATUS.'.includes("was not sent")');
-    $page->click(SUBMIT);
+    $page->fill('#shop-cart-phone', '0501112233')->click(SUBMIT);
     $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
 
-    expect(Order::query()->count())->toBe(1);
+    expect(Order::query()->sole()->phone)->toBe('+380501112233');
 });
 
 it('keeps what the buyer typed and goes to the first wrong field', function () {

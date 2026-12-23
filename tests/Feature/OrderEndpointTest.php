@@ -74,6 +74,27 @@ it('answers a sending again with the order it made', function () {
     expect(ask('orders', $form)->assertCreated()->json('url'))->toBe($url)->and(Order::query()->count())->toBe(1);
 });
 
+it('takes corrected contacts from a sending again while the order is new', function () {
+    $form = orderForm($this->variant, 1, ['delivery' => ['city' => 'Kyiv', 'branch' => 'No. 5']]);
+    $url = ask('orders', $form)->json('url');
+    ask('orders', $form)->assertCreated();
+    expect(Order::query()->sole()->events()->count())->toBe(1);
+
+    $corrected = [...$form, 'phone' => '0501112233', 'delivery' => ['city' => 'Lviv', 'branch' => 'No. 5']];
+    config(['hata-shop.delivery' => ['ukrposhta']]);
+    expect(ask('orders', $corrected)->assertCreated()->json('url'))->toBe($url);
+    $order = Order::query()->sole();
+    expect($order->phone)->toBe('+380501112233')
+        ->and($order->delivery['city'])->toBe('Lviv')
+        ->and($order->events->pluck('type')->all())->toBe(['placed', 'corrected'])
+        ->and($order->events[1]->data)->toEqual(['phone' => '+380671234567', 'delivery' => ['city' => 'Kyiv', 'branch' => 'No. 5']]);
+
+    ask('orders', [...$form, 'phone' => '12'])->assertUnprocessable()->assertJsonPath('errors.phone', 'Enter a phone number so that we can call you');
+    $order->update(['status' => 'confirmed']);
+    expect(ask('orders', $form)->assertCreated()->json('url'))->toBe($url)
+        ->and($order->fresh()->phone)->toBe('+380501112233');
+});
+
 it('takes five orders in ten minutes, refused attempts aside', function () {
     foreach (range(1, 10) as $attempt) {
         ask('orders', orderForm($this->variant, 1, ['name' => '']))->assertUnprocessable();
@@ -86,6 +107,7 @@ it('takes five orders in ten minutes, refused attempts aside', function () {
     ask('orders', orderForm($this->variant))->assertTooManyRequests();
     // the last answer was lost: sent again it is not a sixth order
     ask('orders', $last)->assertCreated();
+    ask('orders', [...$last, 'name' => 'Bob'])->assertTooManyRequests();
 
     $this->travel(11)->minutes();
     ask('orders', orderForm($this->variant))->assertCreated();

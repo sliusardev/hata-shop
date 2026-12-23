@@ -11,6 +11,7 @@ use HataShop\Cart\InvalidCart;
 use HataShop\Cart\OrderRefused;
 use HataShop\Cart\OrderRequest;
 use HataShop\Cart\QuoteAnswer;
+use HataShop\Enums\OrderStatus;
 use HataShop\Shop;
 use HataShop\Support\Money;
 use HataShop\Support\Phone;
@@ -48,25 +49,34 @@ class OrderController
             return $this->thanks(strtolower((string) Str::ulid()));
         }
 
-        // an answer was lost on the way and the browser sends again: the order is made, whatever has changed since
+        // an answer was lost on the way and the browser sends again: the order is made, whatever has changed since; only
+        // the contacts and the delivery may still be corrected, until somebody works on it
         $key = $data['key'] ?? null;
         $placed = is_string($key) && Str::isUuid($key) ? $this->place->placed($key) : null;
 
-        if ($placed !== null) {
+        if ($placed !== null && $placed->status !== OrderStatus::New) {
             return $this->thanks($placed->token);
         }
 
         $source = ($data['source'] ?? null) === OrderRequest::QUICK ? OrderRequest::QUICK : OrderRequest::CART;
-        abort_if(Hata::features()->inactive($source === OrderRequest::QUICK ? 'quick-order' : 'cart'), 404);
+        abort_if($placed === null && Hata::features()->inactive($source === OrderRequest::QUICK ? 'quick-order' : 'cart'), 404);
 
         $visitor = 'hata-shop-orders:'.hash_hmac('sha256', MaskedIp::visitor($request->ip()), (string) config('app.key'));
 
-        if (rescue(fn (): bool => $this->limiter->tooManyAttempts($visitor, self::LIMIT), false)) {
-            return response()->json(['error' => 'limit', 'message' => __('hata-shop::shop.errors.limit')], 429);
+        $limited = rescue(fn (): bool => $this->limiter->tooManyAttempts($visitor, self::LIMIT), false);
+
+        if ($limited && $placed === null) {
+            return $this->limited();
         }
 
         try {
-            $order = $this->place->handle($this->read($data, $source, $request));
+            $wanted = $this->read($data, $source, $request);
+
+            if ($limited) {
+                return $this->place->corrections($placed, $wanted) === [] ? $this->thanks($placed->token) : $this->limited();
+            }
+
+            $order = $this->place->handle($wanted);
         } catch (ValidationException $exception) {
             return $this->invalid(array_map(fn (array $messages): string => (string) reset($messages), $exception->errors()));
         } catch (InvalidCart) {
@@ -77,7 +87,9 @@ class OrderController
                 : response()->json(['error' => $refused->reason, 'message' => __('hata-shop::shop.errors.changed'), 'quote' => QuoteAnswer::of($refused->quote)], 409);
         }
 
-        rescue(fn () => $this->limiter->hit($visitor, self::LIMIT_SECONDS));
+        if ($order->wasRecentlyCreated || $order->wasChanged()) {
+            rescue(fn () => $this->limiter->hit($visitor, self::LIMIT_SECONDS));
+        }
 
         return $this->thanks($order->token);
     }
@@ -144,6 +156,11 @@ class OrderController
     private function invalid(array $errors): JsonResponse
     {
         return response()->json(['error' => 'invalid', 'errors' => $errors], 422);
+    }
+
+    private function limited(): JsonResponse
+    {
+        return response()->json(['error' => 'limit', 'message' => __('hata-shop::shop.errors.limit')], 429);
     }
 
     private function thanks(string $token): JsonResponse

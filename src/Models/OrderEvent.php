@@ -19,6 +19,11 @@ class OrderEvent extends Model
 {
     public const string PLACED = 'placed';
 
+    /**
+     * The buyer sent the order again with other contacts or delivery; `data` holds what they were.
+     */
+    public const string CORRECTED = 'corrected';
+
     public const null UPDATED_AT = null;
 
     protected $table = 'shop_order_events';

@@ -141,7 +141,8 @@ a quantity and the same form.
 3. Variants are read with their current prices. The form sends the total the buyer saw; **when it differs, or
    something is no longer sold, the answer is 409 with a new quote** and the buyer confirms again.
 4. One transaction: the number, the order, the items, the event. A repeated `idempotency_key` returns the order already
-   made, so a double click or a retry makes one order.
+   made, so a double click or a retry makes one order. While that order is `new`, other contacts or delivery in the retry replace
+   its own (the buyer never saw the answer and corrected the phone); the event `corrected` keeps what they were.
 5. After the commit: `OrderPlaced`, then letters and the bell, all queued. **Mail that fails never fails the order.**
 6. The answer is the thank-you address (`…/<token>`): number, lines, total, what happens next. No name, phone or address
    is printed there, since the link may be shared. The cart is emptied.
@@ -254,4 +255,8 @@ Licence: MIT, as Hata (owner, 2026-12-22).
   channels. It is designed together with the letters (step 4).
 - **2026-12-24, after the review of the cart:** a press on "Place the order" right after a change of quantity sends the new total at once
   only when the prices and the goods are those the buyer saw; else it shows them and waits for a second press. A query the
-  carrier refuses for its letters or its city is an empty list, not an outage. A language without a cart takes no orders.
+  carrier refuses for its letters or its city is an empty list, not an outage. A language without a cart takes no orders. The
+  owner's decision: a retry corrects the contacts and delivery of an order that is still `new`. The manager's letter of step 4 must
+  tell of such a correction.
+- **2026-12-24, the owner's decision:** the templates of messages to customers are a section of Hata itself; the shop adds its events
+  to it (order accepted, confirmed, sent).
