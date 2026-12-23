@@ -6,10 +6,8 @@ return [
         'plural' => 'Categories',
         'fields' => [
             'title' => 'Title',
-            'parent_id' => 'Parent category',
-            'parent' => [
-                'title' => 'Parent category',
-            ],
+            // the relation: the form's select and the list's column
+            'parent' => 'Parent category',
             'description' => 'Description',
             'image_id' => 'Picture',
         ],

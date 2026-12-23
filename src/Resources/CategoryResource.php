@@ -64,8 +64,8 @@ class CategoryResource extends Resource
     public function table(): array
     {
         return [
-            ImageColumn::make('image_id'),
             TextColumn::make('title')->sortable(),
+            ImageColumn::make('image_id'),
             TextColumn::make('parent.title'),
         ];
     }

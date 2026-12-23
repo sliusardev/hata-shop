@@ -137,3 +137,14 @@ it('shares the picture between languages', function () {
 it('keeps a category with its translations', function () {
     expect(shopResource('shop-categories')->allowsTranslationRegrouping())->toBeFalse();
 });
+
+it('names every column and field in the user\'s language', function (string $locale, string $parent) {
+    app()->setLocale($locale);
+    shopUser();
+    $cereals = category('Cereals', category('Food'));
+
+    Livewire::test('hata::admin.resources.index', ['resource' => 'shop-categories'])
+        ->assertSee($parent)->assertDontSee('hata-shop::');
+    Livewire::test('hata::admin.resources.edit', ['resource' => 'shop-categories', 'record' => $cereals->id])
+        ->assertSee($parent)->assertDontSee('hata-shop::');
+})->with([['en', 'Parent category'], ['uk', 'Батьківська категорія']]);

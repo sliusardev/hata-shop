@@ -6,10 +6,8 @@ return [
         'plural' => 'Категорії',
         'fields' => [
             'title' => 'Назва',
-            'parent_id' => 'Батьківська категорія',
-            'parent' => [
-                'title' => 'Батьківська категорія',
-            ],
+            // the relation: the form's select and the list's column
+            'parent' => 'Батьківська категорія',
             'description' => 'Опис',
             'image_id' => 'Зображення',
         ],
