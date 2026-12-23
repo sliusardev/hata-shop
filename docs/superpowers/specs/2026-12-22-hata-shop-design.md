@@ -246,3 +246,7 @@ Licence: MIT, as Hata (owner, 2026-12-22).
 - The cost table counts the queries for subcategories, parents and the sections' pictures, which it had left out.
 - Categories keep their translation group too (Call): moving one to another language would leave its subcategories behind.
 - Deleting a category for good leaves its products and subcategories in place without a category, with redirects (Call).
+- **2026-12-23, while planning the cart** (`docs/superpowers/plans/2026-12-23-cart.md`): an order's totals are `decimal(18,2)`, since
+  the largest cart does not fit in 12 digits; the IP is stored masked, as Hata's form messages store it (Call); a quote costs a third
+  query, for the pictures of its lines; a repeated `idempotency_key` is answered before the price check, or a retry after a price
+  change would ask to confirm an order already made; the payment methods come with the settings page, which holds their texts.
