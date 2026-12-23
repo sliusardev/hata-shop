@@ -107,6 +107,7 @@ it('asks variants to differ when there is more than one', function (array $varia
     'a switched off one without a name' => [[[], ['is_active' => false]], []],
     'the same units' => [[['units' => '10'], ['units' => '10', 'label' => 'Big']], ['children.variants.1.label']],
     'the same label' => [[['label' => 'Big'], ['label' => ' big ']], ['children.variants.1.label']],
+    'a label that reads as another\'s units' => [[['units' => '10'], ['label' => 'box of 10 packs']], ['children.variants.1.label']],
     'different ones' => [[['units' => '10'], ['units' => '25'], ['label' => 'Sample']], []],
 ]);
 

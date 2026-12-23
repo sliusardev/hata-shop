@@ -3,6 +3,8 @@
 namespace HataShop\Rules;
 
 use Closure;
+use Hata\Support\Localization\ContentLocales;
+use HataShop\Models\Variant;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Arr;
@@ -10,7 +12,8 @@ use Illuminate\Support\Str;
 
 /**
  * On the `label` of a variant's row: once a product has more than one active variant, each has a name of its own, or
- * the buyer could not tell them apart. The name is what `Variant::name()` shows: the units, else the label.
+ * the buyer could not tell them apart. The name is what `Variant::name()` shows, in any
+ * content language: a label may read as another's units in one of them.
  */
 final class DistinctVariant implements DataAwareRule, ValidationRule
 {
@@ -44,9 +47,9 @@ final class DistinctVariant implements DataAwareRule, ValidationRule
             return;
         }
 
-        $name = self::nameOf($rows[$index]);
+        $names = self::namesOf($rows[$index]);
 
-        if ($name === '') {
+        if ($names === []) {
             $fail('hata-shop::validation.variant_unnamed')->translate();
 
             return;
@@ -57,7 +60,7 @@ final class DistinctVariant implements DataAwareRule, ValidationRule
                 return;
             }
 
-            if (self::nameOf($row) === $name) {
+            if (array_intersect_assoc(self::namesOf($row), $names) !== []) {
                 $fail('hata-shop::validation.variant_repeated')->translate();
 
                 return;
@@ -66,13 +69,21 @@ final class DistinctVariant implements DataAwareRule, ValidationRule
     }
 
     /**
+     * The row's name in each content language, by its code; none for a row without one.
+     *
      * @param  array<array-key, mixed>  $row
+     * @return array<string, string>
      */
-    private static function nameOf(array $row): string
+    private static function namesOf(array $row): array
     {
         [$units, $label] = array_map(fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '', [$row['units'] ?? null, $row['label'] ?? null]);
+        $variant = new Variant(['units' => $units === '' ? null : (int) $units, 'label' => $label]);
+        $names = [];
 
-        // apart from a label that is a number
-        return $units !== '' ? 'units:'.(int) $units : mb_strtolower($label);
+        foreach (app(ContentLocales::class)->codes() as $code) {
+            $names[$code] = mb_strtolower((string) $variant->name($code));
+        }
+
+        return array_filter($names, fn (string $name): bool => $name !== '');
     }
 }

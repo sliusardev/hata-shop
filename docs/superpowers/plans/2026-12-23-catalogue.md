@@ -181,6 +181,7 @@ Changed while building:
 - The stylesheet is also published under `hata-assets`, which a site publishes on every composer install; its address carries the file's hash.
 - Sections are read by `Support\ProductSections`. Without pictures a product's page costs 6 queries and a category's at most 7, whatever they hold; pictures add one, those inside sections one more.
 - Step 5 runs on a clean Laravel site of the owner's, not in the demo.
+- The review's six findings are fixed: the guide's panel code, the site's description and picture claimed as the product's, Russian headings, the trail under a hidden category (one more query, only there), a label that reads as another variant's units, a malformed section title.
 
 **Interfaces (produces, for themes and for the cart's plan):**
 - Category page: Hata's variables and `subcategories` (public children, with `publicImage`); `records` is the products of its whole subtree, 24 a page, variants loaded.
@@ -207,6 +208,6 @@ it('costs a fixed number of queries', ...);                             // 3 and
 - [x] **Step 2:** they fail.
 - [x] **Step 3: implement.** Views extend `hata::layouts.site`, push `shop.css` to `head`, and choose a variant by plain links (`?variant=<id>`, `aria-current` on the chosen one), so the page works without JavaScript. Buttons to buy come with the cart's plan; nothing on the page promises them.
 - [x] **Step 4:** tests, PHPStan and Pint pass. `docs/setup.md`: require, list the plugin, `hata:permissions-sync`, bases, replacing a resource, the theme's views and variables. Commit.
-- [ ] **Step 5:** the package in `~/Herd/hata-demo` through a path repository, with invented goods in the demo's seeder (committed there only). A browser pass: phone, computer, dark, both languages, dragging the categories.
+- [x] **Step 5:** the package in `~/Herd/hata-demo` through a path repository, with invented goods in the demo's seeder (committed there only). A browser pass: phone, computer, dark, both languages, dragging the categories.
 - [x] **Step 6:** the suite on MySQL and PostgreSQL (`with recursive` and the unique `sku` are where they differ).
 - [ ] **Step 7:** one final review of both branches' diffs. **Stop: the owner looks at the demo; push on their yes.** No tag: `v0.1.0` comes with the whole shop.

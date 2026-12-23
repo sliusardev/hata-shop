@@ -83,6 +83,13 @@ it('describes the product to search engines', function () {
     ]);
 });
 
+it('claims no description or picture of the site\'s as the product\'s', function () {
+    config(['hata.seo.description' => ['en' => 'About the whole site'], 'hata.seo.image' => Media::factory()->create()->id]);
+    $plain = product('Plain', category('Food'), variants: [['price' => '5']]);
+
+    expect(productSchema($this->get($plain->publicUrl())->assertOk()))->not->toHaveKeys(['description', 'image'])->toHaveKey('offers');
+});
+
 it('cleans the sections and reads all their pictures at once', function () {
     [$first, $second] = Media::factory()->count(2)->create()->all();
     $flakes = flakes();
@@ -91,6 +98,7 @@ it('cleans the sections and reads all their pictures at once', function () {
         ['title' => 'Storage', 'text' => '<p>Dry</p><img src="x" data-media-id="'.$second->id.'">'],
         ['title' => 'Empty', 'text' => null],
         'garbage',
+        ['title' => ['garbage'], 'text' => '<p>Loose</p>'],
     ]])->save();
 
     DB::enableQueryLog();
@@ -99,7 +107,7 @@ it('cleans the sections and reads all their pictures at once', function () {
         ->assertSee($first->url())->assertSee($second->url())
         ->assertDontSee('alert(1)', false)->assertDontSee('onerror', false);
 
-    expect(collect($response->viewData('sections'))->pluck('title')->all())->toBe(['Composition', 'Storage'])
+    expect(collect($response->viewData('sections'))->pluck('title')->all())->toBe(['Composition', 'Storage', ''])
         ->and(collect(DB::getQueryLog())->filter(fn (array $query): bool => preg_match('/from ["`]media["`]/', $query['query']) === 1))->toHaveCount(1);
 });
 

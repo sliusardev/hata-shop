@@ -21,7 +21,7 @@ function shopLines(string $locale): array
 
 it('has every line in the other languages with the same placeholders', function (string $locale, ?string $only) {
     $placeholders = fn (string $line): array => collect(preg_match_all('/:[a-z_]+/', $line, $found) ? $found[0] : [])->unique()->sort()->values()->all();
-    $en = array_filter(shopLines('en'), fn (string $key): bool => $only === null || str_starts_with($key, $only), ARRAY_FILTER_USE_KEY);
+    $en = array_filter(shopLines('en'), fn (string $key): bool => $only === null || preg_match($only, $key) === 1, ARRAY_FILTER_USE_KEY);
     $other = shopLines($locale);
 
     expect(array_keys($other))->toBe(array_keys($en))
@@ -30,5 +30,5 @@ it('has every line in the other languages with the same placeholders', function 
 })->with([
     'uk' => ['uk', null],
     // what a visitor reads
-    'ru' => ['ru', 'shop.'],
+    'ru' => ['ru', '/^shop\.|^resources\.[a-z-]+\.(label|plural)$/'],
 ]);

@@ -14,8 +14,10 @@ use Hata\Forms\Components\Tabs;
 use Hata\Forms\Components\Textarea;
 use Hata\Forms\Components\TextInput;
 use Hata\Forms\Components\Toggle;
+use Hata\Models\Media;
 use Hata\Resources\PublicAddress;
 use Hata\Resources\Resource;
+use Hata\Support\Resources\ResourceImages;
 use Hata\Support\Seo\PageMeta;
 use Hata\Tables\Columns\ImageColumn;
 use Hata\Tables\Columns\TextColumn;
@@ -179,7 +181,8 @@ class ProductResource extends Resource
      */
     public function getPublicAncestors(Model $record, Collection $ancestors): Collection
     {
-        $category = $ancestors->last();
+        // a category that is not public is no step itself, but those above it are
+        $category = $ancestors->last() ?? ($record instanceof Product ? Category::withTrashed()->find($record->category_id) : null);
 
         return $category instanceof Category ? app(CategoryTree::class)->parents($category)->concat($ancestors) : $ancestors;
     }
@@ -205,7 +208,8 @@ class ProductResource extends Resource
     }
 
     /**
-     * A schema.org `Product` with an `Offer` for each variant sold.
+     * A schema.org `Product` with an `Offer` for each variant sold. Its text and picture are the product's own: the head's
+     * fall back to the site's, which the page does not show.
      */
     public function publicMeta(Model $record, PageMeta $meta): void
     {
@@ -214,13 +218,13 @@ class ProductResource extends Resource
         }
 
         $url = $record->publicUrl();
-        $image = $meta->image();
+        $image = $record->getRelation(ResourceImages::RELATION);
 
         $meta->schema('product', [
             '@type' => 'Product',
             'name' => $record->title,
-            'description' => $meta->description(),
-            'image' => $image === null ? null : url($image->url()),
+            'description' => PageMeta::normalizeDescription($record->summary),
+            'image' => $image instanceof Media && PageMeta::isShareable($image) ? url($image->url()) : null,
             'url' => $url,
             'offers' => $record->activeVariants()->map(fn (Variant $variant): array => [
                 '@type' => 'Offer',

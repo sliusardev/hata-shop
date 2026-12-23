@@ -34,7 +34,7 @@ final readonly class ProductSections
                 continue;
             }
 
-            $rows[] = ['title' => (string) ($row['title'] ?? ''), 'text' => $text];
+            $rows[] = ['title' => is_string($row['title'] ?? null) ? $row['title'] : '', 'text' => $text];
             array_push($ids, ...$this->sanitizer->mediaIds($text));
         }
 

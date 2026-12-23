@@ -6,9 +6,16 @@
 2. List the plugin in the site's panel, a class named in `config('hata.panels')`:
 
    ```php
-   public function plugins(): array
+   use Hata\Panels\AdminPanelProvider;
+   use Hata\Panels\Panel;
+   use HataShop\ShopPlugin;
+
+   class SiteAdminPanelProvider extends AdminPanelProvider
    {
-       return [ShopPlugin::make()];
+       public function panel(Panel $panel): Panel
+       {
+           return parent::panel($panel)->plugins([ShopPlugin::make()]);
+       }
    }
    ```
 
@@ -31,6 +38,9 @@ The stylesheet is published with Hata's own (`--tag=hata-assets`), or alone with
 
 A category's parents are in the trail, not in the address. The canonical address never carries `?variant=`; a wrong one
 opens the default variant.
+
+Unpublishing a category, or moving it to the trash, takes its products off the lists; their own pages still open. To hide
+a product, unpublish the product.
 
 ## Changing a resource
 

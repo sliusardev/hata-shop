@@ -76,6 +76,21 @@ it('shows the parent category in the trail of a flat address', function () {
     expect($this->get($cereals->publicUrl())->assertOk()->viewData('breadcrumbs'))->toBe(array_slice($trail, 0, 3));
 });
 
+it('keeps the public parents in the trail of a product whose own category is hidden', function () {
+    $food = category('Food');
+    $hidden = category('Hidden', $food);
+    $inside = product('Inside', $hidden);
+    $hidden->update(['status' => 'draft']);
+
+    expect(collect($this->get($inside->publicUrl())->assertOk()->viewData('breadcrumbs'))->pluck('label')->all())->toBe(['Categories', 'Food', 'Inside']);
+});
+
+it('is in Russian too', function () {
+    useLanguages('ru');
+
+    $this->get('/katalog')->assertOk()->assertSee('<h1 class="shop-title">Категории</h1>', false);
+});
+
 it('says that an empty category is empty', function () {
     $this->get(category('Food')->publicUrl())->assertOk()->assertSee(__('hata::content.public.list_empty'));
 });
