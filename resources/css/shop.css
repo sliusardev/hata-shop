@@ -94,7 +94,13 @@
 .shop-error:empty { display: none; }
 .shop-peek { position: absolute; z-index: 20; top: 100%; right: 0; width: min(26rem, 100vw - 2rem); padding: 1rem; border: 1px solid var(--shop-line); border-radius: 1rem; background: var(--color-home-paper, #fff); box-shadow: 0 .75rem 2rem rgb(0 0 0 / .15); text-align: left; }
 .shop-peek-goods:not([hidden]) { display: flex; flex-direction: column; max-height: min(32rem, 70dvh); }
-.shop-peek [data-shop-cart] { overflow-y: auto; }
+.shop-peek [data-shop-cart] {
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    /* no scrollbar over the goods: a shade at an edge says that there are more behind it */
+    background: linear-gradient(var(--color-home-paper, #fff) 40%, transparent) top / 100% 2.5rem local, linear-gradient(transparent, var(--color-home-paper, #fff) 60%) bottom / 100% 2.5rem local, linear-gradient(rgb(0 0 0 / .14), transparent) top / 100% .75rem scroll, linear-gradient(transparent, rgb(0 0 0 / .14)) bottom / 100% .75rem scroll;
+    background-repeat: no-repeat;
+}
+.shop-peek [data-shop-cart]::-webkit-scrollbar { display: none; }
 .shop-peek .shop-lines { margin-top: 0; }
 .shop-peek .shop-line:first-child { padding-top: 0; }
 .shop-peek .shop-price { font-size: 1.25rem; }
