@@ -1,6 +1,6 @@
 # Hata Shop: design
 
-Date: 2026-12-22. Status: written for the owner's review. Package `sliusardev/hata-shop`, namespace `HataShop\`,
+Date: 2026-12-22. Status: written for the owner's review; brought up to Hata v0.39.1 on 2026-12-23. Package `sliusardev/hata-shop`, namespace `HataShop\`,
 folder `~/Herd/hata-shop`. "Call" marks a decision made by the author, open to correction.
 
 ## Intent
@@ -16,7 +16,7 @@ retailer's shop: a catalogue, a cart, an order the manager confirms by phone, le
 - Everything in the admin stands on Hata's Resource/Page/Form/Action/Widget API, extendable through its registries.
 
 **Non-goals of v1** (each has a seam, none is built): online payment, discounts and coupons, stock, customer accounts,
-waybills (TTN), reviews, several currencies, product filters, import/export, migration of another shop's orders.
+waybills (TTN), reviews, several currencies, product filters, product import, migration of another shop's orders.
 
 **Anti-goals:** anything about one client in this package; a price, title or total accepted from the browser; a second
 form or table engine beside Hata's; shop code inside Hata's core.
@@ -28,16 +28,15 @@ form or table engine beside Hata's; shop code inside Hata's core.
 2. The shop inside the first site, extracted later. Faster start, then a rewrite.
 3. The shop in Hata's core. Ruled out earlier by the owner: the shop is a module.
 
-## Part 0: the plugin API in Hata (built first, in the `hata` repository)
+## What stands on Hata (v0.39.1), and what Hata still needs
 
-`Hata\Panels\Plugin` (interface; Filament's names): `getId(): string`, `register(Panel $panel): void`,
-`boot(Panel $panel): void`. `Panel::plugins(array $plugins)`, `plugin(Plugin $plugin)`, `getPlugin($id)`, `hasPlugin($id)`.
-
-- `register()` runs once while the panel is built; `boot()` with the panel's `boot()`, before its provider's.
-- `Panel::resources()`, `pages()` and `widgets()` replace their list today. What a plugin adds must be **merged** with
-  the panel's own, whichever call comes first.
-- Two plugins with one id on a panel are refused, naming both.
-- No plugin: no cost. Own spec section (`panels.md`), a decision, tests, a website guide.
+| Need | From Hata |
+|---|---|
+| Connecting to a panel | `Hata\Panels\Plugin` (v0.34.0); the test package `workbench/packages/reviews` is the pattern |
+| Switches | features `cart` and `quick-order`, category `shop` (v0.35.0). Off is off on the server too: a 404 for the pages and endpoints |
+| `Product` structured data | `PageMeta::schema()` in the product's `publicMeta()` (v0.38.0) |
+| Orders as a file | an `OrderExporter` on the resource (v0.39.0) |
+| Telegram, Slack, webhook for a new order | the shared channels, `Hata::channels()` and `ChannelMessage` (v0.33.0) |
 
 The site connects the shop in its subclass of `AdminPanelProvider`:
 
@@ -45,9 +44,18 @@ The site connects the shop in its subclass of `AdminPanelProvider`:
 return parent::panel($panel)->plugins([ShopPlugin::make()]);
 ```
 
-Split of duties: `HataShopServiceProvider` (auto-discovered) loads config, migrations, translations, views, routes and
-the public source; `ShopPlugin` places resources, pages, widgets and the menu group on a panel. Without the plugin
-listed, nothing of the shop appears in the admin.
+`HataShopServiceProvider` (auto-discovered) loads config, migrations, translations, views, routes, features
+and the public source; `ShopPlugin` places resources, pages, widgets and the menu group on a panel.
+
+**Part 0, a change in Hata, first:** `Repeater::make('variants')->relationship()->sharedByTranslations()`: the rows belong
+to the translation group. Read from Hata's code on 2026-12-23: saving takes the relation's `getParentKey()`, so editing works from
+every language, but
+- the form of a **new translation** is filled without rows, so shared variants are not seen, and "Copy from" brings them
+  without ids, so saving would insert them **a second time** into the group;
+- a row's id is refused on a record not saved yet.
+
+With the method, a new translation shows the group's rows with their ids, and saving updates them. Spec, tests and guide in Hata, a
+release of its own (v0.40.0).
 
 ## Data
 
@@ -63,13 +71,14 @@ Money is `decimal(12,2)`, computed in integer minor units by one `Money` class; 
 **`shop_variants`**: `product_group` (ULID, indexed), `sku` (nullable, unique), `units` (nullable int: packs in a box),
 `label` (nullable, for what `units` cannot say), `price`, `old_price` (nullable), `is_active`, `position`.
 - **Variants belong to the translation group, not to a product row**, so a price is entered once for all languages:
-  `hasMany(Variant::class, 'product_group', 'translation_group')`, edited by a relationship `Repeater`. Hata's row saver
-  uses the relation's `getParentKey()`, so this should work as it is; **the first test of the package proves it**
-  (create, edit from another language, unlink a translation). If it does not hold, the fix goes into Hata.
+  `hasMany(Variant::class, 'product_group', 'translation_group')`, edited by a relationship `Repeater` with `sharedByTranslations()` (Part 0). **The first test of the package proves it**:
+  create, add a translation (empty and copied), edit from another language, replicate.
 - The form says under the rows that they are shared by every language.
 - A product always has at least one variant; the first active one is the default. None active: "not available", no button.
 - The visible name comes from a language line ("Box of :count packs"), else `label`.
-- Unlinking a translation copies the variants to the new group. Deleting the last record of a group for good deletes them.
+- Products do not leave or join a translation group (`allowsTranslationRegrouping()` is false), so variants are never orphaned or
+  mixed (Call: `UnlinkTranslation` writes past the model, so there is no place to copy them). A translation is made from the
+  product's form. Deleting the last record of a group for good deletes them.
 
 **`shop_orders`**: `number` (unique), `token` (ULID, the thank-you address), `idempotency_key` (unique), `status`,
 `source` (`cart`, `quick`), `locale`, `name`, `phone` (normalised), `email` (nullable), `delivery_method`, `delivery`
@@ -94,7 +103,7 @@ Money is `decimal(12,2)`, computed in integer minor units by one `Money` class; 
   (`hata-shop.cart_bases`, a checkout segment per language). `noindex`, not in the sitemap, `no-store`.
 - `?variant=<id>` on a product selects a variant; the canonical address never carries it.
 - A site replaces a resource by its subclass through the config, as with `UserResource`.
-- `Product` JSON-LD with an `Offer` per active variant is added through `Hata::publicMeta()`.
+- `Product` JSON-LD with an `Offer` per active variant is a `schema('product', …)` block of the resource's `publicMeta()`.
 
 ## Cart
 
@@ -144,6 +153,9 @@ Queued, HTML and plain text, table layout with inline styles.
   with number, name and total. New: "Open in the admin". The IP is left out of the letter (it is in the order).
 - **To the buyer**, when there is an email, in the order's language: number, goods, total, delivery, what happens next,
   the shop's phones. Reply-To the shop.
+- **Channels:** in the shop's settings the manager ticks Hata's channels that hear of a new order (Telegram, Slack, webhook). A
+  queued job per channel sends a `ChannelMessage` (`order.placed`: number, name, phone, goods, total, the admin link); its result is an
+  event of the order too, with Send again. Hata's delivery log belongs to form messages, so it is not used here.
 - Views `hata-shop::mail.*`, overridable; brand name, logo and colours from the settings.
 - Each letter's result is an event of the order. After the last retry the order shows "letter not sent", with **Send
   again**. The queue needs a worker; the setup guide says how to run one from cron.
@@ -166,7 +178,7 @@ Both are registries a site or another module adds to.
 
 Menu group "Shop". Every screen meets Hata's bar for client-facing UI.
 
-- **Orders** (`shop-orders`): tabs by status with counts, search by number, name and phone, filters by date, source and
+- **Orders** (`shop-orders`): export to XLSX and CSV, tabs by status with counts, search by number, name and phone, filters by date, source and
   delivery. Not created by hand in v1. The page: summary, goods, buyer, delivery, note, history; Call and Write.
   - Statuses `new`, `confirmed`, `shipped`, `completed`, `cancelled`; any change is allowed and recorded (Call: a small
     shop corrects its own mistakes).
@@ -174,7 +186,8 @@ Menu group "Shop". Every screen meets Hata's bar for client-facing UI.
     counted again and the change is recorded.
 - **Products** (`shop-products`): list with picture, category, price "from", state; form with variants; Replicate.
 - **Categories** (`shop-categories`): ordered by drag.
-- **Shop settings** (a `SettingsPage`): letter recipients, phones, delivery and payment methods, Nova Poshta key
+- **Shop settings** (a `SettingsPage`): letter recipients, channels, phones (hidden when the site gives them in code,
+  `Shop::phonesUsing()`, so a site with phones in its global fields enters them once), delivery and payment methods, Nova Poshta key
   (encrypted), letter branding.
 - **Widgets:** new orders and this month's sum, orders by day, latest orders.
 - Permissions per resource through `PermissionRegistry`; the bell reaches users who may view orders.
@@ -204,10 +217,10 @@ default, MySQL and PostgreSQL before a release. The cart in the browser suite.
 
 ## Order of work
 
-1. Plugin API in Hata, released.
+1. `sharedByTranslations()` in Hata, released.
 2. Package skeleton, categories, products, variants, public pages.
 3. Cart, quote, checkout, `PlaceOrder`, delivery.
-4. Letters, orders in the admin, settings, widgets.
+4. Letters, channels, orders in the admin with export, settings, widgets.
 5. Docs, suites on three databases, final review, `v0.1.0`.
 
 ## Left to the builder
