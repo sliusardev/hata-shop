@@ -22,7 +22,8 @@ final class ShopPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $panel->resources([Shop::resource('categories')]);
+        // a product's address is under its category's, so the categories come first
+        $panel->resources([Shop::resource('categories'), Shop::resource('products')]);
     }
 
     public function boot(Panel $panel): void

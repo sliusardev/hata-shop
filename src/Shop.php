@@ -4,6 +4,7 @@ namespace HataShop;
 
 use Hata\Resources\Resource;
 use HataShop\Resources\CategoryResource;
+use HataShop\Resources\ProductResource;
 use InvalidArgumentException;
 
 /**
@@ -18,6 +19,7 @@ final class Shop
      */
     private const array RESOURCES = [
         'categories' => CategoryResource::class,
+        'products' => ProductResource::class,
     ];
 
     /**
@@ -37,5 +39,13 @@ final class Shop
         }
 
         return $class;
+    }
+
+    /**
+     * The one currency of every price, an ISO 4217 code.
+     */
+    public static function currency(): string
+    {
+        return (string) config('hata-shop.currency', 'UAH');
     }
 }

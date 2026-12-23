@@ -30,9 +30,9 @@ it('adds the group and the categories to a panel that does', function () {
     useLanguages('en', 'uk');
     shopUser();
 
-    $this->get(route('admin.dashboard'))->assertOk()->assertSeeInOrder(['Shop', 'Categories']);
+    $this->get(route('admin.dashboard'))->assertOk()->assertSeeInOrder(['Shop', 'Products', 'Categories']);
     $this->get(shopResource('shop-categories')->getUrl())->assertOk()->assertSee('Categories');
-    expect(app(PermissionRegistry::class)->all())->toContain('shop-categories.view', 'shop-categories.delete');
+    expect(app(PermissionRegistry::class)->all())->toContain('shop-categories.view', 'shop-categories.delete', 'shop-products.view', 'shop-products.delete');
 
     $this->actingAs(User::factory()->withPermissions(['admin.access'])->create());
     $this->get(shopResource('shop-categories')->getUrl())->assertForbidden();

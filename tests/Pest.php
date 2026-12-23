@@ -7,6 +7,7 @@ use Hata\Resources\Resource;
 use Hata\Resources\Resources;
 use Hata\Support\Settings\SiteSettings;
 use HataShop\Models\Category;
+use HataShop\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -78,4 +79,39 @@ function category(string $title, ?Category $parent = null, array $attributes = [
         'published_at' => now()->subDay(),
         ...$attributes,
     ]);
+}
+
+/**
+ * A published product of the category's language, with its variants.
+ *
+ * @param  array<string, mixed>  $attributes
+ * @param  list<array<string, mixed>>  $variants
+ */
+function product(string $title, Category $category, array $attributes = [], array $variants = []): Product
+{
+    $product = Product::query()->create([
+        'title' => $title,
+        'category_id' => $category->id,
+        'locale' => $category->locale,
+        'status' => 'published',
+        'published_at' => now()->subDay(),
+        ...$attributes,
+    ]);
+
+    foreach ($variants as $position => $variant) {
+        $product->variants()->create(['price' => '10', 'position' => $position, ...$variant]);
+    }
+
+    return $product;
+}
+
+/**
+ * A row of the form's variants as the browser sends it.
+ *
+ * @param  array<string, mixed>  $values
+ * @return array<string, mixed>
+ */
+function variantRow(array $values = []): array
+{
+    return ['id' => null, 'units' => '', 'label' => '', 'sku' => '', 'price' => '100', 'old_price' => '', 'is_active' => true, ...$values];
 }

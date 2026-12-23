@@ -1,6 +1,7 @@
 <?php
 
 use HataShop\Resources\CategoryResource;
+use HataShop\Resources\ProductResource;
 
 return [
 
@@ -44,6 +45,7 @@ return [
 
     'resources' => [
         'categories' => CategoryResource::class,
+        'products' => ProductResource::class,
     ],
 
 ];

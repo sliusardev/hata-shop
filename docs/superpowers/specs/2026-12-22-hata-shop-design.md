@@ -76,6 +76,8 @@ Money is `decimal(12,2)`, computed in integer minor units by one `Money` class; 
 - The form says under the rows that they are shared by every language.
 - A product always has at least one variant; the first active one is the default. None active: "not available", no button.
 - The visible name comes from a language line ("Box of :count packs"), else `label`.
+- With more than one active variant each has a visible name, and no two the same: the form refuses the rest. An old price is
+  higher than the price.
 - Products do not leave or join a translation group (`allowsTranslationRegrouping()` is false), so variants are never orphaned or
   mixed (Call: `UnlinkTranslation` writes past the model, so there is no place to copy them). A translation is made from the
   product's form. Deleting the last record of a group for good deletes them.

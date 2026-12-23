@@ -1,0 +1,168 @@
+<?php
+
+namespace HataShop\Resources;
+
+use Hata\Actions\ReplicateAction;
+use Hata\Forms\Components\Gallery;
+use Hata\Forms\Components\MediaFile;
+use Hata\Forms\Components\Relationships\HasManyRepeater;
+use Hata\Forms\Components\Repeater;
+use Hata\Forms\Components\RichEditor;
+use Hata\Forms\Components\Select;
+use Hata\Forms\Components\Tab;
+use Hata\Forms\Components\Tabs;
+use Hata\Forms\Components\Textarea;
+use Hata\Forms\Components\TextInput;
+use Hata\Forms\Components\Toggle;
+use Hata\Resources\PublicAddress;
+use Hata\Resources\Resource;
+use Hata\Tables\Columns\ImageColumn;
+use Hata\Tables\Columns\TextColumn;
+use Hata\Tables\Filters\SelectFilter;
+use Hata\Tables\Filters\TernaryFilter;
+use HataShop\Models\Product;
+use HataShop\Rules\DistinctVariant;
+use HataShop\Shop;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * The catalogue's products. The variants with their prices, the pictures, the weight and the place in the order are one
+ * for all languages; the texts and the category are each language's own.
+ */
+class ProductResource extends Resource
+{
+    public static string $model = Product::class;
+
+    public function key(): string
+    {
+        return 'shop-products';
+    }
+
+    public function translationPrefix(): string
+    {
+        return 'hata-shop::';
+    }
+
+    public function navigationIcon(): string
+    {
+        return 'shopping-bag';
+    }
+
+    public function navigationGroup(): string
+    {
+        return 'shop';
+    }
+
+    public function navigationSort(): int
+    {
+        return 10;
+    }
+
+    public function form(): array
+    {
+        return [
+            Tabs::make()->tabs([
+                Tab::make($this->translationKey('tabs.main'))->id('main')->schema([
+                    TextInput::make('title')->required()->searchable(),
+                    Select::make('category_id')->searchable()->required()->relationship('category', 'title'),
+                    Textarea::make('summary'),
+                    RichEditor::make('body'),
+                ]),
+                Tab::make($this->translationKey('tabs.variants'))->id('variants')->schema([$this->variantsField()]),
+                Tab::make($this->translationKey('tabs.sections'))->id('sections')->schema([
+                    Repeater::make('sections')->schema([
+                        TextInput::make('title')->required(),
+                        RichEditor::make('text'),
+                    ]),
+                ]),
+                Tab::make($this->translationKey('tabs.photos'))->id('photos')->schema([
+                    Gallery::make('gallery')->shared(),
+                ]),
+            ]),
+            MediaFile::make('image_id')->accept('image')->shared()->aside(),
+            Toggle::make('is_featured')->shared()->aside(),
+            TextInput::make('weight_g')->integer()->rules(['min:1', 'max:10000000'])->shared()->aside(),
+        ];
+    }
+
+    /**
+     * The rows of what is sold. A price is a number with a point and at most two decimals: `120,50` is refused, never
+     * read as 12050.
+     */
+    protected function variantsField(): HasManyRepeater
+    {
+        return Repeater::make('variants')->relationship()->sharedByTranslations()->orderColumn('position')->minItems(1)
+            ->helperText($this->translationKey('hints.variants'))
+            ->schema([
+                TextInput::make('units')->integer()->rules(['min:1', 'max:1000000']),
+                TextInput::make('label')->rules([new DistinctVariant]),
+                TextInput::make('sku')->unique(),
+                TextInput::make('price')->numeric()->required()->rules(['decimal:0,2', 'min:0', 'max:9999999999.99']),
+                TextInput::make('old_price')->numeric()->rules(['decimal:0,2', 'max:9999999999.99', 'gt:children.variants.*.price']),
+                Toggle::make('is_active')->default(true),
+            ]);
+    }
+
+    public function table(): array
+    {
+        return [
+            TextColumn::make('title')->sortable(),
+            ImageColumn::make('image_id'),
+            TextColumn::make('category.title'),
+            // named by the relation, so the page's variants are read in one query
+            TextColumn::make('variants.price')->label($this->translationKey('columns.price'))
+                ->formatStateUsing(fn (mixed $state, Model $record): ?string => $record instanceof Product ? $record->priceLine() : null),
+        ];
+    }
+
+    public function filters(): array
+    {
+        return [
+            SelectFilter::make('category')->relationship('category', 'title', fn (Builder $query) => $query->orderBy('position')),
+            TernaryFilter::make('is_featured'),
+        ];
+    }
+
+    public function recordActions(): array
+    {
+        return ['replicate' => $this->replicate(...)];
+    }
+
+    public function getHeaderActions(string $page): array
+    {
+        return $page === 'edit' ? ['replicate' => $this->replicate(...)] : [];
+    }
+
+    /**
+     * A copy goes last, as any new product.
+     */
+    private function replicate(ReplicateAction $action): ReplicateAction
+    {
+        return $action->excludeAttributes(['position']);
+    }
+
+    public function reorderable(): ?string
+    {
+        return 'position';
+    }
+
+    public function defaultSort(): array
+    {
+        return ['position', 'asc'];
+    }
+
+    public function publicAddress(): ?PublicAddress
+    {
+        return PublicAddress::under(Shop::resource('categories'), 'category')
+            ->fields(['body', 'gallery'])->description('summary')->image('image_id');
+    }
+
+    /**
+     * A product keeps its translations: one that left them would lose its variants.
+     */
+    public function allowsTranslationRegrouping(): bool
+    {
+        return false;
+    }
+}

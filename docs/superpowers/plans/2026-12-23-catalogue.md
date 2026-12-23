@@ -134,6 +134,13 @@ it('shares the picture and the place between languages', ...);
 **Files:** `Money`, `Product`, `Variant`, `ProductResource`, migrations `create_shop_products_table`, `create_shop_variants_table`, lang lines
 - Test: `tests/Unit/MoneyTest.php`, `tests/Feature/{VariantsTest,ProductTest}.php`
 
+Changed while building:
+- `ProductResource::publicAddress()` came with this task, so products get their slugs from the first one; the package's views, the trail and the structured data stay in Task 4.
+- Names are held stricter than "two without a name": with more than one active variant each needs units or a label, and no two may have the same visible name (`Rules\DistinctVariant`, the error on the row's `label`). A nameless choice beside a named one would be a blank link.
+- The list's price is `Product::priceLine()`: "from" only when the active prices differ, "Not available" without an active variant.
+- A replicated product goes last (its `position` is not copied).
+- `Shop::currency()`; what a visitor reads is in `lang/<locale>/shop.php` (`en`, `uk`, `ru`).
+
 **Interfaces (produces):**
 - `Money::fromDecimal(string|int $amount): self`, `->minor: int`, `->times(int $quantity): self`, `->plus(self $other): self`, `->toDecimal(): string` (`'120.50'`), `->format(?string $locale = null): string` (`NumberFormatter`; no fraction when it is zero). `fromDecimal()` works on the string and never through a float.
 - `shop_products`: `category_id` (nullable in the table, `nullOnDelete`, required in the form), `title`, `summary` (text), `body` (longText), `sections` (json), `image_id`, `gallery` (json), `weight_g` (nullable unsigned int), `is_featured` (bool), `position`, and the same macros as categories.
@@ -141,7 +148,7 @@ it('shares the picture and the place between languages', ...);
 - `Product::category(): BelongsTo`, `Product::variants(): HasMany` (`product_group` ↔ `translation_group`, ordered by `position`, `id`), `Product::activeVariants(): Collection` and `Product::defaultVariant(): ?Variant` (both from the loaded relation).
 - `Variant::name(?string $locale = null): ?string`: the `units` line, else `label`, else null; `Variant::price(): Money`, `Variant::oldPrice(): ?Money`.
 
-- [ ] **Step 1: failing tests.** The first file proves the spec's first promise:
+- [x] **Step 1: failing tests.** The first file proves the spec's first promise:
 
 ```php
 it('keeps one set of variants for every language', ...);
@@ -157,9 +164,9 @@ it('names a variant by its units in each language', ...);         // 'Box of 25 
 it('counts money without floats', ...);                           // fromDecimal('0.10')->times(3)->minor === 30; '19.99' → 1999
 ```
 
-- [ ] **Step 2:** they fail.
-- [ ] **Step 3: implement.** Form in tabs: Main (title, category, summary, body), Variants (the `Repeater` with `relationship()->sharedByTranslations()->orderColumn('position')->minItems(1)`), Sections (a plain `Repeater`: title and `RichEditor`), Photos (gallery, shared). Aside: picture, featured, weight (all shared). One field a row outside the variants. List: picture, title, category, "from" price, state; filters by category and featured; Replicate in the rows and over the form; `reorderable()` `'position'`. The list reads its variants in one eager load.
-- [ ] **Step 4:** tests, PHPStan and Pint pass. Commit.
+- [x] **Step 2:** they fail.
+- [x] **Step 3: implement.** Form in tabs: Main (title, category, summary, body), Variants (the `Repeater` with `relationship()->sharedByTranslations()->orderColumn('position')->minItems(1)`), Sections (a plain `Repeater`: title and `RichEditor`), Photos (gallery, shared). Aside: picture, featured, weight (all shared). One field a row outside the variants. List: picture, title, category, "from" price, state; filters by category and featured; Replicate in the rows and over the form; `reorderable()` `'position'`. The list reads its variants in one eager load.
+- [x] **Step 4:** tests, PHPStan and Pint pass. Commit.
 
 ---
 
