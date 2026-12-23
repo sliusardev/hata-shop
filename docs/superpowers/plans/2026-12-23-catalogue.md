@@ -175,12 +175,19 @@ it('counts money without floats', ...);                           // fromDecimal
 **Files:** both resources (public methods), the four views, `resources/css/shop.css`, `README.md`, `docs/setup.md`, the spec
 - Test: `tests/Feature/{CataloguePagesTest,ProductPageTest,CatalogueCostTest}.php`
 
+Changed while building:
+- No test for "starts no session": every page Hata finds a record for passes the `web` middleware, so an editor may see the edit link and a draft. The catalogue adds nothing to it: no cart, no Livewire, no query for either.
+- The trail starts with the resource's plural, "Categories", as Hata builds it. A public name apart from the admin's needs a method in Hata.
+- The stylesheet is also published under `hata-assets`, which a site publishes on every composer install; its address carries the file's hash.
+- Sections are read by `Support\ProductSections`. Without pictures a product's page costs 6 queries and a category's at most 7, whatever they hold; pictures add one, those inside sections one more.
+- Step 5 runs on a clean Laravel site of the owner's, not in the demo.
+
 **Interfaces (produces, for themes and for the cart's plan):**
 - Category page: Hata's variables and `subcategories` (public children, with `publicImage`); `records` is the products of its whole subtree, 24 a page, variants loaded.
 - Product page: Hata's variables and `variants` (active ones), `variant` (`?variant=`, else the default, else null), `sections` (`list<array{title: string, html: HtmlString}>`, cleaned as Hata cleans rich text, all their pictures in one query). `body` and `gallery` come through `PublicAddress::fields()`.
 - Views: `theme::resources.shop-categories.{show,list}`, `theme::resources.shop-products.show`, else `hata-shop::site.{category,catalog,product}`.
 
-- [ ] **Step 1: failing tests**
+- [x] **Step 1: failing tests**
 
 ```php
 it('lists the top categories at the base', ...);
@@ -197,9 +204,9 @@ it('starts no session', ...);
 it('costs a fixed number of queries', ...);                             // 3 and 20 products, 1 and 6 variants: the same count
 ```
 
-- [ ] **Step 2:** they fail.
-- [ ] **Step 3: implement.** Views extend `hata::layouts.site`, push `shop.css` to `head`, and choose a variant by plain links (`?variant=<id>`, `aria-current` on the chosen one), so the page works without JavaScript. Buttons to buy come with the cart's plan; nothing on the page promises them.
-- [ ] **Step 4:** tests, PHPStan and Pint pass. `docs/setup.md`: require, list the plugin, `hata:permissions-sync`, bases, replacing a resource, the theme's views and variables. Commit.
+- [x] **Step 2:** they fail.
+- [x] **Step 3: implement.** Views extend `hata::layouts.site`, push `shop.css` to `head`, and choose a variant by plain links (`?variant=<id>`, `aria-current` on the chosen one), so the page works without JavaScript. Buttons to buy come with the cart's plan; nothing on the page promises them.
+- [x] **Step 4:** tests, PHPStan and Pint pass. `docs/setup.md`: require, list the plugin, `hata:permissions-sync`, bases, replacing a resource, the theme's views and variables. Commit.
 - [ ] **Step 5:** the package in `~/Herd/hata-demo` through a path repository, with invented goods in the demo's seeder (committed there only). A browser pass: phone, computer, dark, both languages, dragging the categories.
-- [ ] **Step 6:** the suite on MySQL and PostgreSQL (`with recursive` and the unique `sku` are where they differ).
+- [x] **Step 6:** the suite on MySQL and PostgreSQL (`with recursive` and the unique `sku` are where they differ).
 - [ ] **Step 7:** one final review of both branches' diffs. **Stop: the owner looks at the demo; push on their yes.** No tag: `v0.1.0` comes with the whole shop.

@@ -1,0 +1,56 @@
+/*
+ * The package's own pages of the catalogue, over the built-in site layout, whose palette they take (a theme that draws
+ * the catalogue itself does not load this file). Plain CSS, no build.
+ */
+.shop {
+    --shop-ink: var(--color-home-ink, #283338);
+    --shop-muted: var(--color-home-muted, #4b5a60);
+    --shop-line: var(--color-home-line, #cae1e2);
+    --shop-card: var(--color-home-mint, #e4f0f1);
+    --shop-accent: var(--color-home-accent, #2a7779);
+
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2.5rem 1rem 4rem;
+    color: var(--shop-ink);
+}
+
+.shop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.shop-title { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.shop-lead { margin-top: 1rem; max-width: 65ch; line-height: 1.6; white-space: pre-line; color: var(--shop-muted); }
+.shop-muted { color: var(--shop-muted); }
+.shop-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.shop a:focus-visible { outline: 3px solid var(--shop-accent); outline-offset: 2px; }
+
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 1rem; margin-top: 2rem; }
+.shop-card { display: flex; height: 100%; flex-direction: column; gap: .5rem; padding: .75rem; border: 1px solid var(--shop-line); border-radius: 1rem; }
+.shop-card:hover { border-color: var(--shop-accent); }
+.shop-card-picture { display: block; aspect-ratio: 1; overflow: hidden; border-radius: .625rem; background: var(--shop-card); }
+.shop-card-picture img { width: 100%; height: 100%; object-fit: contain; }
+.shop-card-title { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.shop-card-price { margin-top: auto; font-variant-numeric: tabular-nums; }
+.shop-card-category { flex-direction: row; align-items: center; background: var(--shop-card); }
+.shop-card-category img { width: 3.5rem; height: 3.5rem; border-radius: .625rem; object-fit: cover; }
+
+.shop-product { display: grid; gap: 2rem; }
+.shop-pictures > img { width: auto; max-width: 100%; height: auto; max-height: 32rem; margin: 0 auto; border-radius: 1rem; }
+.shop-thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.shop-thumbs img { width: 4.5rem; height: 4.5rem; border: 1px solid var(--shop-line); border-radius: .625rem; object-fit: cover; }
+.shop-facts > * + * { margin-top: 1.25rem; }
+.shop-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .75rem; font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.shop-price del { font-size: 1.125rem; font-weight: 400; color: var(--shop-muted); }
+.shop-variants { display: flex; flex-wrap: wrap; gap: .625rem; }
+.shop-variants a { display: flex; flex-direction: column; min-height: 2.75rem; padding: .625rem 1rem; border: 1px solid var(--shop-line); border-radius: .75rem; }
+.shop-variants a:hover { border-color: var(--shop-accent); }
+.shop-variants a[aria-current] { border-color: var(--shop-accent); box-shadow: inset 0 0 0 1px var(--shop-accent); }
+.shop-text { margin-top: 2.5rem; max-width: 70ch; }
+.shop-text h2 { margin-bottom: .75rem; font-size: 1.375rem; font-weight: 600; }
+
+@media (min-width: 40rem) {
+    .shop { padding-inline: 2rem; }
+    .shop-grid { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1.25rem; }
+}
+
+@media (min-width: 56rem) {
+    .shop-product:not(.shop-product-plain) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3rem; }
+}

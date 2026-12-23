@@ -16,14 +16,20 @@ use Hata\Forms\Components\TextInput;
 use Hata\Forms\Components\Toggle;
 use Hata\Resources\PublicAddress;
 use Hata\Resources\Resource;
+use Hata\Support\Seo\PageMeta;
 use Hata\Tables\Columns\ImageColumn;
 use Hata\Tables\Columns\TextColumn;
 use Hata\Tables\Filters\SelectFilter;
 use Hata\Tables\Filters\TernaryFilter;
+use HataShop\Models\Category;
 use HataShop\Models\Product;
+use HataShop\Models\Variant;
 use HataShop\Rules\DistinctVariant;
 use HataShop\Shop;
+use HataShop\Support\CategoryTree;
+use HataShop\Support\ProductSections;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -73,7 +79,7 @@ class ProductResource extends Resource
                 Tab::make($this->translationKey('tabs.sections'))->id('sections')->schema([
                     Repeater::make('sections')->schema([
                         TextInput::make('title')->required(),
-                        RichEditor::make('text'),
+                        $this->sectionText(),
                     ]),
                 ]),
                 Tab::make($this->translationKey('tabs.photos'))->id('photos')->schema([
@@ -102,6 +108,11 @@ class ProductResource extends Resource
                 TextInput::make('old_price')->numeric()->rules(['decimal:0,2', 'max:9999999999.99', 'gt:children.variants.*.price']),
                 Toggle::make('is_active')->default(true),
             ]);
+    }
+
+    private function sectionText(): RichEditor
+    {
+        return RichEditor::make('text');
     }
 
     public function table(): array
@@ -156,6 +167,71 @@ class ProductResource extends Resource
     {
         return PublicAddress::under(Shop::resource('categories'), 'category')
             ->fields(['body', 'gallery'])->description('summary')->image('image_id');
+    }
+
+    public function publicView(Model $record): ?string
+    {
+        return 'hata-shop::site.product';
+    }
+
+    /**
+     * The category's parents too, which its address leaves out.
+     */
+    public function getPublicAncestors(Model $record, Collection $ancestors): Collection
+    {
+        $category = $ancestors->last();
+
+        return $category instanceof Category ? app(CategoryTree::class)->parents($category)->concat($ancestors) : $ancestors;
+    }
+
+    /**
+     * `variants` (what is sold), `variant` (the one `?variant=<id>` names, else the first, null when nothing is sold)
+     * and `sections` (`ProductSections`).
+     */
+    public function publicViewData(Model $record): array
+    {
+        if (! $record instanceof Product) {
+            return [];
+        }
+
+        $variants = $record->activeVariants();
+        $asked = request()->query('variant');
+
+        return [
+            'variants' => $variants,
+            'variant' => $variants->first(fn (Variant $variant): bool => (string) $variant->id === $asked) ?? $variants->first(),
+            'sections' => app(ProductSections::class)->of($record, $this->sectionText()->allowedButtons()),
+        ];
+    }
+
+    /**
+     * A schema.org `Product` with an `Offer` for each variant sold.
+     */
+    public function publicMeta(Model $record, PageMeta $meta): void
+    {
+        if (! $record instanceof Product) {
+            return;
+        }
+
+        $url = $record->publicUrl();
+        $image = $meta->image();
+
+        $meta->schema('product', [
+            '@type' => 'Product',
+            'name' => $record->title,
+            'description' => $meta->description(),
+            'image' => $image === null ? null : url($image->url()),
+            'url' => $url,
+            'offers' => $record->activeVariants()->map(fn (Variant $variant): array => [
+                '@type' => 'Offer',
+                'name' => $variant->name(),
+                'sku' => $variant->sku,
+                'price' => $variant->price()->toDecimal(),
+                'priceCurrency' => Shop::currency(),
+                'availability' => 'https://schema.org/InStock',
+                'url' => $url.'?variant='.$variant->id,
+            ])->all(),
+        ]);
     }
 
     /**

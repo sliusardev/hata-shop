@@ -42,6 +42,14 @@ final class Shop
     }
 
     /**
+     * The address of the stylesheet of the package's own pages, new with every change of the file.
+     */
+    public static function stylesheet(): string
+    {
+        return asset('vendor/hata-shop/shop.css').'?v='.hash_file('xxh32', __DIR__.'/../resources/css/shop.css');
+    }
+
+    /**
      * The one currency of every price, an ISO 4217 code.
      */
     public static function currency(): string

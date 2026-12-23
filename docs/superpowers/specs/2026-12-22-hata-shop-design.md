@@ -12,7 +12,7 @@ retailer's shop: a catalogue, a cart, an order the manager confirms by phone, le
 - A site gets a working shop by requiring the package, listing one plugin and drawing (or not) its theme views.
 - An order is never lost: it is a database record first and a letter second.
 - Prices are always the server's.
-- Catalogue pages cost no session, no cart query and no Livewire.
+- Catalogue pages cost no cart query and no Livewire, and no session beyond the one Hata starts for any record's page.
 - Everything in the admin stands on Hata's Resource/Page/Form/Action/Widget API, extendable through its registries.
 
 **Non-goals of v1** (each has a seam, none is built): online payment, discounts and coupons, stock, customer accounts,

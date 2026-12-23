@@ -25,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property string|null $summary
  * @property string|null $body
- * @property list<array{title: string|null, text: string|null}>|null $sections
+ * @property array<int, mixed>|null $sections rows of `title` and `text`
  * @property int|null $image_id
  * @property list<int>|null $gallery
  * @property int|null $weight_g
