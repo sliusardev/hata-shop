@@ -90,3 +90,49 @@ it('has no accessibility issues in the cart', function () {
     $this->waitUntil($page, 'document.querySelector("[data-shop-line]") !== null');
     $page->assertNoAccessibilityIssues();
 });
+
+it('shows the cart at a glance under the mouse, the last added first', function () {
+    $page = visit('/cart')->assertNoJavaScriptErrors();
+    $this->withCart($page, [$this->small->id => 1, $this->large->id => 1], $this->path);
+    $page->script('(() => { window.asked = 0; const send = window.fetch; window.fetch = (...of) => { window.asked++; return send(...of); }; })()');
+    $open = 'document.querySelector("[data-shop-panel]").hidden === false';
+    expect($page->script('document.querySelector("[data-shop-panel]").hidden'))->toBeTrue();
+
+    $page->hover('.shop-cart-link > a');
+    $this->waitUntil($page, $open);
+    expect($page->script('[...document.querySelectorAll("[data-shop-panel] [data-shop-line]")].map((line) => Number(line.dataset.shopLine))'))->toBe([$this->large->id, $this->small->id]);
+    // the trail of Hata's built-in layout has a contrast of 4.41, which is not this panel's
+    $page->script('document.querySelector("[data-test=breadcrumbs]").remove()');
+    $page->assertNoAccessibilityIssues();
+
+    // the mouse goes into the panel: it stays, and its buttons work
+    $page->click("[data-shop-panel] [data-shop-line=\"{$this->small->id}\"] [data-shop-remove]");
+    $this->waitUntil($page, 'document.querySelectorAll("[data-shop-panel] [data-shop-line]").length === 1');
+    expect($page->script($open))->toBeTrue();
+
+    $page->hover('.shop-variants');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-panel]").hidden');
+    $page->hover('.shop-cart-link > a');
+    $this->waitUntil($page, $open);
+    // the first look and the removal; the second look had nothing new to ask
+    expect($page->script('window.asked'))->toBe(2);
+
+    $page->click('.shop-cart-link > a');
+    $this->waitUntil($page, 'location.pathname === "/cart"');
+});
+
+it('shows the cart for a while after adding', function () {
+    $page = visit('/cart')->assertNoJavaScriptErrors();
+    $this->withCart($page, [$this->small->id => 1, $this->large->id => 1], $this->path);
+    $page->click('[data-shop-add]');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-panel]").hidden === false');
+    expect($page->script('document.querySelector("[data-shop-panel] [data-shop-line] input").value'))->toBe('2')
+        ->and($page->script(CART_ITEMS))->toBe("{$this->large->id}x1,{$this->small->id}x2");
+
+    // five seconds, as long as one wait may take: so in two
+    $page->script('setTimeout(() => { window.later = true; }, 2500)');
+    $this->waitUntil($page, 'window.later === true');
+    expect($page->script('document.querySelector("[data-shop-panel]").hidden'))->toBeFalse();
+    $this->waitUntil($page, 'document.querySelector("[data-shop-panel]").hidden');
+    $page->assertNoJavaScriptErrors();
+});

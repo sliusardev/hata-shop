@@ -10,6 +10,7 @@
     const KEY = 'hata-shop';
     const MAX_LINES = 50;
     const MAX_QUANTITY = 999;
+    const PEEK_AFTER_ADDING = 5000;
 
     /* Storage that may be blocked, full or hold garbage: then the cart lives as long as the page. */
 
@@ -66,7 +67,9 @@
     };
     const dialog = () => document.querySelector('[data-shop-dialog]');
     const basketOf = (element) => (element.closest('[data-shop-dialog]') ? quick : cart);
-    const parts = (basket, selector) => [...document.querySelectorAll(selector)].filter((element) => basketOf(element) === basket);
+    // the cart at a glance counts only while it is open, so a page that merely has it asks the server nothing
+    let peeking = null;
+    const parts = (basket, selector) => [...document.querySelectorAll(selector)].filter((element) => basketOf(element) === basket && (peeking || !element.closest('[data-shop-panel]')));
 
     function count() {
         const total = readCart().reduce((sum, item) => sum + item.qty, 0);
@@ -108,10 +111,10 @@
     /* The lines and the total, as the server counts them. */
 
     async function refresh(basket) {
-        if (!parts(basket, '[data-shop-cart]').length) return;
         const items = basket.read();
         const turn = basket.turn = (basket.turn ?? 0) + 1;
         basket.quote = null;
+        if (!parts(basket, '[data-shop-cart]').length) return;
         if (!items.length) {
             show(basket, { items: [], gone: [], total_text: '', html: '' });
             return;
@@ -135,6 +138,8 @@
         parts(basket, '[data-shop-cart]').forEach((place) => {
             const focus = focused(place);
             place.innerHTML = quote.html;
+            // at a glance: what was added last comes first
+            if (place.closest('[data-shop-panel]')) [...place.querySelectorAll('[data-shop-line]')].reverse().forEach((line) => line.parentElement.append(line));
             place.removeAttribute('aria-busy');
             if (focus) {
                 const again = place.querySelector(focus);
@@ -180,11 +185,12 @@
             say(text.full);
             return;
         }
-        if (line) line.qty = amount(line.qty + chosen(button));
-        else items.push({ id, qty: chosen(button) });
-        cart.write(items);
+        // the last added is the last in the cart, also when it was there already
+        cart.write([...items.filter((item) => item !== line), { id, qty: amount((line?.qty ?? 0) + chosen(button)) }]);
         say(text.added);
-        refresh(cart);
+        cart.quote = null;
+        if (panel()) peek(PEEK_AFTER_ADDING);
+        else refresh(cart);
         if (button.dataset.shopAddedText && !button.dataset.shopLabel) {
             button.dataset.shopLabel = button.textContent;
             button.textContent = button.dataset.shopAddedText;
@@ -203,6 +209,67 @@
         dialog().showModal();
         refresh(quick);
     }
+
+    /*
+     * The cart at a glance: under the mouse, and for a few seconds after adding, which is how a touch screen gets it. The
+     * link beside it always leads to the cart. Not on a page that shows the cart itself.
+     */
+
+    let peekTimer;
+    const panel = () => ([...document.querySelectorAll('[data-shop-cart]')].some((place) => basketOf(place) === cart && !place.closest('[data-shop-panel]')) ? null : document.querySelector('[data-shop-panel]'));
+
+    async function peek(time = 0) {
+        const place = panel();
+        clearTimeout(peekTimer);
+        if (!place) return;
+        const mine = peeking = {};
+        if (!cart.quote) await refresh(cart);
+        if (peeking !== mine) return;
+        if (!cart.quote && place.hidden) {
+            // no answer: the link still leads to the cart
+            peeking = null;
+            return;
+        }
+        place.hidden = false;
+        if (time) peekTimer = setTimeout(unpeek, time);
+    }
+
+    function unpeek() {
+        clearTimeout(peekTimer);
+        if (!peeking) return;
+        // an answer on its way would find the panel closed and leave it with old lines
+        if (!cart.quote) cart.turn = (cart.turn ?? 0) + 1;
+        peeking = null;
+        document.querySelectorAll('[data-shop-panel]').forEach((place) => { place.hidden = true; });
+    }
+
+    function watch(area) {
+        const inside = area.querySelector('[data-shop-panel]');
+        area.addEventListener('pointerenter', (event) => {
+            if (event.pointerType !== 'mouse') return;
+            clearTimeout(peekTimer);
+            // not for a mouse that only passes by
+            if (inside?.hidden) peekTimer = setTimeout(peek, 150);
+        });
+        area.addEventListener('pointerleave', (event) => {
+            if (event.pointerType !== 'mouse') return;
+            clearTimeout(peekTimer);
+            peekTimer = setTimeout(unpeek, 300);
+        });
+        // whoever does something in it is not hurried
+        for (const name of ['pointerdown', 'focusin']) inside?.addEventListener(name, () => clearTimeout(peekTimer));
+        area.addEventListener('focusout', (event) => { if (event.relatedTarget && !area.contains(event.relatedTarget)) unpeek(); });
+    }
+
+    document.addEventListener('pointerdown', (event) => {
+        if (peeking && !event.target.closest?.('[data-shop-peek], [data-shop-add]')) unpeek();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !peeking) return;
+        const area = document.activeElement?.closest('[data-shop-panel]')?.closest('[data-shop-peek]');
+        unpeek();
+        area?.querySelector('a')?.focus();
+    });
 
     document.addEventListener('click', (event) => {
         const at = (selector) => event.target.closest?.(selector);
@@ -474,6 +541,7 @@
     function start() {
         document.querySelectorAll('[data-shop-form]').forEach(chooseMethod);
         document.querySelectorAll('[data-shop-suggest]').forEach(combobox);
+        document.querySelectorAll('[data-shop-peek]').forEach(watch);
         count();
         refresh(cart);
     }
@@ -488,6 +556,7 @@
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
             dialog()?.close();
+            unpeek();
             count();
             refresh(cart);
         }

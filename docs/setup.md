@@ -84,6 +84,7 @@ without a cart, or with both features off, it prints nothing. What it looks for 
 |---|---|
 | `data-shop-add="<variant id>"`, `data-shop-buy="<variant id>"` | "Add to cart", "Buy now"; `data-shop-qty="<selector>"` names the input with the quantity, `data-shop-added-text` the words shown for two seconds after adding |
 | `data-shop-count` | the number of things in the cart; `hidden` while it is empty |
+| `data-shop-peek` around the link to the cart and a `data-shop-panel` | the cart at a glance: opens under the mouse and for five seconds after adding, last added first; not on a page with its own `data-shop-cart` |
 | `data-shop-cart`, `data-shop-total`, `data-shop-status` | where the lines, the total and messages go; of several places for messages the last one not inside a `hidden` part speaks, so a page keeps one outside `data-shop-filled` |
 | `data-shop-filled`, `data-shop-empty` | shown while there is, or is not, anything in it |
 | `data-shop-line="<variant id>"` around `data-shop-quantity`, `data-shop-remove` | one line, in the `lines` view |
@@ -91,7 +92,7 @@ without a cart, or with both features off, it prints nothing. What it looks for 
 | `data-shop-dialog`, `data-shop-close` | the `<dialog>` of "Buy now" and its close button |
 | `data-shop-form="cart"`, `"quick"` | the order form; `data-shop-error="<field>"` takes the error of a field |
 
-The parts are ready to include: `hata-shop::site.partials.order-form` (`source`, `methods`) and
+The parts are ready to include: `hata-shop::site.partials.peek` (the panel, classes `shop-peek`, `shop-peek-goods`), `hata-shop::site.partials.order-form` (`source`, `methods`) and
 `hata-shop::site.quick-order`. The list of suggestions the script makes has the class `shop-options`; the wrapper of its
 field needs `position: relative`.
 

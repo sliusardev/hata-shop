@@ -258,5 +258,8 @@ Licence: MIT, as Hata (owner, 2026-12-22).
   carrier refuses for its letters or its city is an empty list, not an outage. A language without a cart takes no orders. The
   owner's decision: a retry corrects the contacts and delivery of an order that is still `new`. The manager's letter of step 4 must
   tell of such a correction.
+- **2026-12-24, the owner's wish: the cart at a glance.** Pointing at the cart with a mouse opens a panel with its goods, last added
+  first, the total and "Go to the cart"; it opens for five seconds after "Add to cart" too, also on a phone. A click on the cart
+  leads to the cart. A page asks for a quote only when the panel opens: one per adding, one per first look.
 - **2026-12-24, the owner's decision:** the templates of messages to customers are a section of Hata itself; the shop adds its events
   to it (order accepted, confirmed, sent).

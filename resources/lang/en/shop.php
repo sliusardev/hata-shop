@@ -17,6 +17,7 @@ return [
         'title' => 'Cart',
         'empty' => 'Your cart is empty.',
         'catalogue' => 'To the catalogue',
+        'open' => 'Go to the cart',
         'checkout' => 'Check out',
         'total' => 'Total',
         'delivery_note' => 'Delivery is paid to the carrier and is not included.',
