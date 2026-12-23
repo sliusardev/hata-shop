@@ -35,6 +35,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Delivery
+    |--------------------------------------------------------------------------
+    |
+    | The delivery methods a buyer is offered, in this order, by their keys. With
+    | one the choice is not shown; with none an order has no delivery.
+    |
+    */
+
+    'delivery' => ['nova-poshta', 'ukrposhta'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Resources
     |--------------------------------------------------------------------------
     |

@@ -1,0 +1,48 @@
+<?php
+
+namespace HataShop\Models;
+
+use HataShop\Support\Money;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A line of an order: what was sold, as it was named and priced then.
+ *
+ * @property int $id
+ * @property int $order_id
+ * @property int|null $variant_id null once the variant is deleted
+ * @property string $title
+ * @property string|null $variant_name
+ * @property string|null $sku
+ * @property string|null $url
+ * @property string $unit_price
+ * @property int $quantity
+ * @property string $total
+ */
+class OrderItem extends Model
+{
+    public $timestamps = false;
+
+    protected $table = 'shop_order_items';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'unit_price' => 'decimal:2',
+            'quantity' => 'integer',
+            'total' => 'decimal:2',
+        ];
+    }
+
+    public function unitPrice(): Money
+    {
+        return Money::fromDecimal($this->unit_price);
+    }
+
+    public function total(): Money
+    {
+        return Money::fromDecimal($this->total);
+    }
+}

@@ -3,6 +3,7 @@
 namespace HataShop;
 
 use Hata\Resources\Resource;
+use HataShop\Delivery\DeliveryMethods;
 use HataShop\Resources\CategoryResource;
 use HataShop\Resources\ProductResource;
 use HataShop\Support\Catalogue;
@@ -48,6 +49,14 @@ final class Shop
     public static function catalogue(): Catalogue
     {
         return app(Catalogue::class);
+    }
+
+    /**
+     * The delivery methods, for a provider's `boot()`: `Shop::deliveryMethods()->add(new Courier)`.
+     */
+    public static function deliveryMethods(): DeliveryMethods
+    {
+        return app(DeliveryMethods::class);
     }
 
     /**

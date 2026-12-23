@@ -9,4 +9,8 @@ return [
     'old_price' => 'Старая цена',
     'weight' => 'Вес упаковки: :grams г',
     'pictures' => 'Изображения',
+    'delivery' => [
+        'nova_poshta' => ['label' => 'Новая почта', 'city' => 'Город', 'branch' => 'Отделение или почтомат'],
+        'ukrposhta' => ['label' => 'Укрпочта', 'city' => 'Город', 'address' => 'Индекс или адрес'],
+    ],
 ];
