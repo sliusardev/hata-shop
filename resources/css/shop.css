@@ -109,6 +109,15 @@
 .dark .shop-field [aria-invalid] { border-color: #fda29b; }
 .dark .shop-button:not(.shop-button-plain), .dark .shop-cart-link > a span { color: #10201f; }
 
+/* The cart at a glance unrolls from under its link, and rolls up faster than it came. */
+@media (prefers-reduced-motion: no-preference) {
+    .shop-peek { clip-path: inset(0 -3rem -4rem); transition: clip-path .34s cubic-bezier(.35, .55, .25, 1), translate .34s cubic-bezier(.35, .55, .25, 1), opacity .07s linear, display .34s allow-discrete; }
+    .shop-peek[hidden] { clip-path: inset(0 -3rem 100%); translate: 0 -.5rem; opacity: 0; pointer-events: none; transition-duration: .2s; }
+    @starting-style {
+        .shop-peek:not([hidden]) { clip-path: inset(0 -3rem 100%); translate: 0 -.5rem; opacity: 0; }
+    }
+}
+
 @media (min-width: 40rem) {
     .shop { padding-inline: 2rem; }
     .shop-grid { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1.25rem; }

@@ -101,6 +101,7 @@ it('shows the cart at a glance under the mouse, the last added first', function 
     $page->hover('.shop-cart-link > a');
     $this->waitUntil($page, $open);
     expect($page->script('[...document.querySelectorAll("[data-shop-panel] [data-shop-line]")].map((line) => Number(line.dataset.shopLine))'))->toBe([$this->large->id, $this->small->id]);
+    $this->waitUntil($page, 'document.querySelector("[data-shop-panel]").getAnimations().length === 0');
     // the trail of Hata's built-in layout has a contrast of 4.41, which is not this panel's
     $page->script('document.querySelector("[data-test=breadcrumbs]").remove()');
     $page->assertNoAccessibilityIssues();
