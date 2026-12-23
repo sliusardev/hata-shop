@@ -35,6 +35,28 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Address of the cart
+    |--------------------------------------------------------------------------
+    |
+    | Per content language: /cart, /cart/checkout and, once an order is placed,
+    | /cart/<token>. Nothing can be ordered in a language left out.
+    |
+    */
+
+    'cart_bases' => [
+        'en' => 'cart',
+        'uk' => 'koshyk',
+        'ru' => 'korzina',
+    ],
+
+    'checkout_segments' => [
+        'en' => 'checkout',
+        'uk' => 'oformlennia',
+        'ru' => 'oformlenie',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Delivery
     |--------------------------------------------------------------------------
     |
@@ -44,6 +66,11 @@ return [
     */
 
     'delivery' => ['nova-poshta', 'ukrposhta'],
+
+    // for the suggestions of cities and branches; they are asked for without a key too
+    'nova_poshta' => [
+        'key' => env('NOVA_POSHTA_KEY'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

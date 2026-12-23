@@ -2,9 +2,12 @@
 
 namespace HataShop;
 
+use Hata\Features\Feature;
+use Hata\Hata;
 use HataShop\Console\OrderNumberCommand;
 use HataShop\Delivery\DeliveryMethods;
 use HataShop\Support\Catalogue;
+use HataShop\Support\ShopPages;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -18,6 +21,7 @@ class HataShopServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/hata-shop.php', 'hata-shop');
         $this->app->scoped(Catalogue::class);
         $this->app->singleton(DeliveryMethods::class);
+        $this->app->singleton(ShopPages::class);
     }
 
     public function boot(): void
@@ -25,6 +29,12 @@ class HataShopServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'hata-shop');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'hata-shop');
+        $this->loadRoutesFrom(__DIR__.'/../routes/shop.php');
+
+        Hata::publicSources()->add($this->app->make(ShopPages::class));
+        Hata::features()->category('shop', 'hata-shop::features.category', order: 20);
+        Hata::features()->add(Feature::make('cart')->label('hata-shop::features.cart.label')->description('hata-shop::features.cart.description')->category('shop')->order(10));
+        Hata::features()->add(Feature::make('quick-order')->label('hata-shop::features.quick_order.label')->description('hata-shop::features.quick_order.description')->category('shop')->order(20));
 
         if ($this->app->runningInConsole()) {
             $this->commands([OrderNumberCommand::class]);

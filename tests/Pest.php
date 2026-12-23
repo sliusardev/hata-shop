@@ -8,8 +8,12 @@ use Hata\Resources\Resources;
 use Hata\Support\Settings\SiteSettings;
 use HataShop\Models\Category;
 use HataShop\Models\Product;
+use HataShop\Models\Variant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
@@ -114,4 +118,56 @@ function product(string $title, Category $category, array $attributes = [], arra
 function variantRow(array $values = []): array
 {
     return ['id' => null, 'units' => '', 'label' => '', 'sku' => '', 'price' => '100', 'old_price' => '', 'is_active' => true, ...$values];
+}
+
+/**
+ * A request of the shop's script from a page of the site.
+ *
+ * @param  array<string, mixed>  $data
+ * @param  array<string, string>  $headers
+ */
+function ask(string $what, array $data, string $locale = 'en', array $headers = ['Sec-Fetch-Site' => 'same-origin']): TestResponse
+{
+    return test()->postJson("/_shop/{$locale}/{$what}", $data, $headers);
+}
+
+/**
+ * An order as the checkout page sends it.
+ *
+ * @param  array<string, mixed>  $changes
+ * @return array<string, mixed>
+ */
+function orderForm(Variant $variant, int $quantity = 1, array $changes = []): array
+{
+    return [
+        'key' => (string) Str::uuid(),
+        'source' => 'cart',
+        'items' => [['id' => $variant->id, 'qty' => $quantity]],
+        'total' => $variant->price()->times($quantity)->toDecimal(),
+        'name' => 'Ann Buyer',
+        'phone' => '067 123-45-67',
+        'email' => '',
+        'delivery_method' => 'nova-poshta',
+        'delivery' => ['city' => 'Kyiv', 'branch' => ''],
+        'comment' => '',
+        '_gotcha' => '',
+        ...$changes,
+    ];
+}
+
+/**
+ * Puts a theme with these views in use.
+ *
+ * @param  array<string, string>  $views  name => Blade
+ */
+function useShopTheme(array $views): void
+{
+    $folder = config('hata.themes.path').'/plain';
+
+    foreach (['theme.php' => "<?php\n\nreturn ['name' => 'Plain'];\n", ...$views] as $file => $code) {
+        File::ensureDirectoryExists(dirname("{$folder}/{$file}"));
+        File::put("{$folder}/{$file}", $code);
+    }
+
+    app(SiteSettings::class)->put(['theme' => 'plain']);
 }

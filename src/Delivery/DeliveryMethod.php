@@ -52,10 +52,10 @@ abstract class DeliveryMethod implements Entry
     /**
      * What to offer while the buyer types in a field; none by default. The buyer may always type something else.
      *
-     * @param  array<string, string>  $data  the choices made in the other fields
-     * @return list<array{value: string, label: string}>
+     * @param  array<string, string>  $refs  the `ref` of what was chosen in the other fields
+     * @return list<array{label: string, ref: string|null}>
      */
-    public function suggest(string $field, string $query, array $data, string $locale): array
+    public function suggest(string $field, string $query, array $refs, string $locale): array
     {
         return [];
     }

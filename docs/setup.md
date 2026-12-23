@@ -42,6 +42,49 @@ opens the default variant.
 Unpublishing a category, or moving it to the trash, takes its products off the lists; their own pages still open. To hide
 a product, unpublish the product.
 
+## Cart and orders
+
+`cart_bases` and `checkout_segments` hold the addresses per content language. Nothing can be ordered in a language left
+out of `cart_bases`.
+
+| Page | Address |
+|---|---|
+| Cart | `/cart` |
+| Checkout | `/cart/checkout` |
+| Thank you, one per order | `/cart/<token>` |
+
+- The cart lives in the browser (`localStorage`: ids and quantities). Prices, names and totals are always the server's.
+- Two features (admin, "Features") switch the entrances: `cart` and `quick-order` ("Buy now"). Off, their pages and
+  endpoints answer 404; an order's thank-you page stays open.
+- `php artisan hata:shop-order-number 1500` sets the number the next order gets; numbers never go back.
+- An order placed dispatches `HataShop\Events\OrderPlaced`, after it is stored. A listener that fails does not fail the order.
+
+The phones a buyer without JavaScript is told, in a provider's `boot()`:
+
+```php
+Shop::phonesUsing(fn (): array => array_column(global_field('phones', []), 'number'));
+```
+
+### Delivery
+
+`delivery` lists the methods offered, in order: `nova-poshta`, `ukrposhta`. Nova Poshta offers cities and branches while
+the buyer types (`NOVA_POSHTA_KEY` in `.env`; it is asked without a key too); when it does not answer, the fields take any
+text. A method of one's own extends `HataShop\Delivery\DeliveryMethod`:
+
+```php
+Shop::deliveryMethods()->add(new Courier('courier')); // then 'courier' in the config's `delivery`
+```
+
+### What the script asks
+
+Under `/_shop/<language code>/`, JSON, only from the site's own pages, with no session:
+
+| Request | Answer |
+|---|---|
+| `POST quote` `{items: [{id, qty}]}` | `{items, gone, count, total, total_text, html}` |
+| `POST orders` | 201 `{ok, url}`; 409 `{error: "changed", message, quote}`; 422 `{errors}`; 429 `{message}` |
+| `GET delivery/<method>/<field>?q=&refs[city]=` | `{options: [{label, ref}]}` |
+
 ## Changing a resource
 
 Extend the package's class and name yours in `config/hata-shop.php`:
@@ -62,6 +105,10 @@ Without them the package's plain pages are drawn. A theme replaces each with a v
 | `resources/shop-categories/list.blade.php` | `records`: the top categories, `publicImage` loaded |
 | `resources/shop-categories/show.blade.php` | `subcategories` (public, `publicImage` loaded); `records`: the products of the category and of everything below it, 24 a page, `publicImage` and `variants` loaded |
 | `resources/shop-products/show.blade.php` | `variants`: those sold; `variant`: the chosen one, null when nothing is sold; `sections`: a list of `title` and `html` |
+| `shop/cart.blade.php` | nothing: the script fills it |
+| `shop/checkout.blade.php` | `methods`: the delivery methods offered |
+| `shop/thanks.blade.php` | `order`, its `items` loaded; print nothing of the buyer there, the address may be shared |
+| `shop/lines.blade.php` | `quote`: `lines` (each `title()`, `variantName()`, `url()`, `price()`, `total()`, `quantity`, `product` with `publicImage`), `total()`, `count()` |
 
 What a view needs of a product, with no query:
 
