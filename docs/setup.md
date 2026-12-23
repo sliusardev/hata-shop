@@ -2,7 +2,7 @@
 
 ## Install
 
-1. `composer require sliusardev/hata-shop` (a site on Hata 0.42 or newer).
+1. `composer require sliusardev/hata-shop` (a site on Hata 0.43 or newer).
 2. List the plugin in the site's panel, a class named in `config('hata.panels')`:
 
    ```php
