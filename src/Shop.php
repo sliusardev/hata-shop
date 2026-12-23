@@ -5,6 +5,7 @@ namespace HataShop;
 use Hata\Resources\Resource;
 use HataShop\Resources\CategoryResource;
 use HataShop\Resources\ProductResource;
+use HataShop\Support\Catalogue;
 use InvalidArgumentException;
 
 /**
@@ -39,6 +40,14 @@ final class Shop
         }
 
         return $class;
+    }
+
+    /**
+     * The catalogue's tree as the page's visitor sees it, with the number of products in each category.
+     */
+    public static function catalogue(): Catalogue
+    {
+        return app(Catalogue::class);
     }
 
     /**

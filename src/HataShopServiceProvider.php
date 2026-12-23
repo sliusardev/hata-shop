@@ -2,6 +2,7 @@
 
 namespace HataShop;
 
+use HataShop\Support\Catalogue;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -13,6 +14,7 @@ class HataShopServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/hata-shop.php', 'hata-shop');
+        $this->app->scoped(Catalogue::class);
     }
 
     public function boot(): void

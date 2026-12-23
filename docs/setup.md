@@ -69,4 +69,9 @@ What a view needs of a product, with no query:
 - `$product->defaultVariant()`: null when nothing is sold
 - `$variant->name()`, `$variant->price()->format()`, `$variant->oldPrice()?->format()`, `$variant->unitPrice()?->format()` (one pack of a box)
 
+And of the catalogue, for a menu, cards or chips (`HataShop\Shop::catalogue()`, three queries a page at most):
+
+- `->top()`, `->below($category)`: the public categories, `publicImage` loaded
+- `->count($category)`: how many products its page lists
+
 A product describes itself to search engines (schema.org `Product`, an `Offer` for each variant sold) whatever draws it.
