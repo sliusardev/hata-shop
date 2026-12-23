@@ -118,7 +118,10 @@ it('refuses an old price that is not higher', function () {
 
     $variant = Variant::query()->sole();
     expect($variant->oldPrice()?->minor)->toBe(10001)
-        ->and((new Variant(['price' => '5']))->oldPrice())->toBeNull();
+        ->and((new Variant(['price' => '5']))->oldPrice())->toBeNull()
+        ->and((new Variant(['price' => '462.50', 'units' => 25]))->unitPrice()?->toDecimal())->toBe('18.50')
+        ->and((new Variant(['price' => '5', 'units' => 1]))->unitPrice())->toBeNull()
+        ->and((new Variant(['price' => '5']))->unitPrice())->toBeNull();
 });
 
 it('takes the first active variant as the default', function () {

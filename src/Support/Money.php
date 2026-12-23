@@ -35,6 +35,14 @@ final readonly class Money
         return new self($this->minor * $quantity);
     }
 
+    /**
+     * One part of several, rounded to the nearest minor unit: to print, never to add up.
+     */
+    public function per(int $parts): self
+    {
+        return new self((int) round($this->minor / $parts));
+    }
+
     public function plus(self $other): self
     {
         return new self($this->minor + $other->minor);

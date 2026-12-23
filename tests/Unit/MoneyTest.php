@@ -12,7 +12,9 @@ it('counts money without floats', function () {
         ->and(Money::fromDecimal(5)->minor)->toBe(500)
         ->and(Money::fromDecimal('-0.05')->minor)->toBe(-5)
         ->and(Money::fromDecimal('9999999999.99')->minor)->toBe(999999999999)
-        ->and(Money::fromDecimal('0.10')->plus(Money::fromDecimal('0.20'))->minor)->toBe(30);
+        ->and(Money::fromDecimal('0.10')->plus(Money::fromDecimal('0.20'))->minor)->toBe(30)
+        ->and(Money::fromDecimal('340.90')->per(10)->minor)->toBe(3409)
+        ->and(Money::fromDecimal('100')->per(3)->minor)->toBe(3333);
 });
 
 it('gives the decimal the database and search engines read', function (string $given, string $decimal) {

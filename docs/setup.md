@@ -67,6 +67,6 @@ What a view needs of a product, with no query:
 
 - `$product->priceLine()`: "from 120 ₴", or "Not available"
 - `$product->defaultVariant()`: null when nothing is sold
-- `$variant->name()`, `$variant->price()->format()`, `$variant->oldPrice()?->format()`
+- `$variant->name()`, `$variant->price()->format()`, `$variant->oldPrice()?->format()`, `$variant->unitPrice()?->format()` (one pack of a box)
 
 A product describes itself to search engines (schema.org `Product`, an `Offer` for each variant sold) whatever draws it.

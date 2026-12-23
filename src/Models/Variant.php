@@ -49,6 +49,14 @@ class Variant extends Model
         return Money::fromDecimal($this->price);
     }
 
+    /**
+     * The price of one pack of the box, rounded to a minor unit; null for a variant that is not a box of several.
+     */
+    public function unitPrice(): ?Money
+    {
+        return $this->units === null || $this->units < 2 ? null : $this->price()->per($this->units);
+    }
+
     public function oldPrice(): ?Money
     {
         return $this->old_price === null ? null : Money::fromDecimal($this->old_price);
