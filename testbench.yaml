@@ -1,0 +1,6 @@
+providers:
+  - Hata\HataServiceProvider
+  - HataShop\HataShopServiceProvider
+
+# Laravel's own migrations (users, cache, jobs) are the host's: Testbench loads its copies of them.
+migrations: true

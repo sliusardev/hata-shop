@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+
+parameters:
+    paths:
+        - src/
+        - config/
+        - database/
+        - workbench/app/
+
+    level: 7
+
+    configDirectories:
+        - config/

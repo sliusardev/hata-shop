@@ -1,0 +1,41 @@
+<?php
+
+namespace HataShop;
+
+use Hata\Resources\Resource;
+use HataShop\Resources\CategoryResource;
+use InvalidArgumentException;
+
+/**
+ * The package's front door: what a site has configured.
+ */
+final class Shop
+{
+    /**
+     * The package's own resources, by the names the config replaces them under.
+     *
+     * @var array<string, class-string<resource>>
+     */
+    private const array RESOURCES = [
+        'categories' => CategoryResource::class,
+    ];
+
+    /**
+     * The class of a resource: the site's from `hata-shop.resources`, else the package's.
+     *
+     * @return class-string<resource>
+     *
+     * @throws InvalidArgumentException when the name is unknown, or the site's class does not extend the package's
+     */
+    public static function resource(string $name): string
+    {
+        $own = self::RESOURCES[$name] ?? throw new InvalidArgumentException("The shop has no resource [{$name}]; it has: ".implode(', ', array_keys(self::RESOURCES)).'.');
+        $class = config("hata-shop.resources.{$name}") ?? $own;
+
+        if (! is_string($class) || ! is_a($class, $own, true)) {
+            throw new InvalidArgumentException("hata-shop.resources.{$name} must be [{$own}] or a class that extends it.");
+        }
+
+        return $class;
+    }
+}

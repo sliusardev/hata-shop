@@ -64,7 +64,7 @@ In `~/Herd/hata`, branch `shop-needs` from `main`. Five general additions; nothi
 - `ReorderRecords::handle(HataUser $actor, Resource $resource, string $locale, int $id, int $to): void`.
 - `@stack('head')` in the built-in site layout, after Hata's own styles.
 
-- [ ] **Step 1: failing tests for the four small ones**
+- [x] **Step 1: failing tests for the four small ones**
 
 ```php
 it('asks a relationship repeater for its fewest rows', ...);
@@ -76,9 +76,9 @@ it('lets a resource complete the trail', ...);
 it('prints what a view pushes to the head', ...);
 ```
 
-- [ ] **Step 2:** `vendor/bin/pest --compact tests/Feature/Resources/HasManyRowsTest.php tests/Feature/Resources/PublicPageTest.php`: the new ones fail.
-- [ ] **Step 3: implement them**, run again, all pass. Commit.
-- [ ] **Step 4: failing tests for the order**
+- [x] **Step 2:** `vendor/bin/pest --compact tests/Feature/Resources/HasManyRowsTest.php tests/Feature/Resources/PublicPageTest.php`: the new ones fail.
+- [x] **Step 3: implement them**, run again, all pass. Commit.
+- [x] **Step 4: failing tests for the order**
 
 ```php
 it('moves a record and numbers the list 1..n', ...);          // [A,B,C], C to 0 → C,A,B = 1,2,3
@@ -88,10 +88,10 @@ it('refuses a record the user\'s query does not show', ...);
 it('offers the order only for a whole list', ...);             // hidden with a search, a filter, the Trash tab or over 200 records
 ```
 
-- [ ] **Step 5: implement.** A "Reorder" button in the list's toolbar turns the mode on: one language (the list's, else the default one), every record on one page, sorted by the column, a handle and up/down buttons on each row through the shared drag (`sortableRows({action: 'moveTo', byId: true})`). Each drop is one request; the action locks the listed rows in key order, then writes only the numbers that changed. Without the mode the list costs nothing more.
-- [ ] **Step 6:** the tests pass; the browser test drags a row and moves one by keyboard (`npm run build` first, commit `dist/`).
-- [ ] **Step 7:** specs, guide, decision, roadmap. PHPStan and Pint clean. Commit.
-- [ ] **Step 8:** the full suite on SQLite, MySQL and PostgreSQL, and the browser suite. **Stop: the owner's yes to merge, push and tag v0.42.0.**
+- [x] **Step 5: implement.** A "Reorder" button in the list's toolbar turns the mode on: one language (the list's, else the default one), every record on one page, sorted by the column, a handle and up/down buttons on each row through the shared drag (`sortableRows({action: 'moveTo', byId: true})`). Each drop is one request; the action locks the listed rows in key order, then writes only the numbers that changed. Without the mode the list costs nothing more.
+- [x] **Step 6:** the tests pass; the browser test drags a row and moves one by keyboard (`npm run build` first, commit `dist/`).
+- [x] **Step 7:** specs, guide, decision, roadmap. PHPStan and Pint clean. Commit.
+- [x] **Step 8:** the full suite on SQLite, MySQL and PostgreSQL, and the browser suite. **Stop: the owner's yes to merge, push and tag v0.42.0.**
 
 ---
 
@@ -100,7 +100,7 @@ it('offers the order only for a whole list', ...);             // hidden with a 
 **Files:** `composer.json`, `phpunit.xml`, `phpstan.neon`, `pint.json`, `testbench.yaml`, `.gitattributes`, `.github/workflows/tests.yml` (light, as Hata's: Pint, PHPStan, SQLite on PHP 8.5), `config/hata-shop.php`, the provider, the plugin, `Shop`, `Category`, `HasPosition`, `CategoryTree`, `CategoryResource`, migration `create_shop_categories_table`, lang files, `workbench/`, `tests/{Pest,TestCase}.php`
 - Test: `tests/Feature/{PluginTest,CategoryTest,TranslationParityTest}.php`
 
-Until v0.42.0 is on Packagist, a git-ignored `composer.local.json` (used through `COMPOSER=composer.local.json`) holds the path repository to `../hata`; `composer.json` itself never does.
+Changed while building: v0.42.0 was on Packagist before the package was started, so no local path repository was needed. `CategoryTree::branchIds()` was added: the whole branch with drafts and the trash, where a category may not be moved. A draft parent is left out of `parents()`, those above it stay, as in Hata's own trail.
 
 **Interfaces (produces):**
 - Config: `currency` `'UAH'`; `catalog_bases` `['en' => 'catalog', 'uk' => 'kataloh', 'ru' => 'katalog']`; `resources` `['categories' => CategoryResource::class, 'products' => ProductResource::class]`.
@@ -110,7 +110,7 @@ Until v0.42.0 is on Packagist, a git-ignored `composer.local.json` (used through
 - `Category::parent(): BelongsTo`, `Category::children(): HasMany`.
 - `CategoryTree::subtreeIds(Category $category): Illuminate\Database\Query\Builder` (the category and every **public** one below it, as a subquery) and `CategoryTree::parents(Category $category): Collection` (public ones, root first, one query). Both are one `with recursive` joined by `union`, not `union all`, so a loop ends.
 
-- [ ] **Step 1: failing tests**
+- [x] **Step 1: failing tests**
 
 ```php
 it('shows nothing in a panel that does not list the plugin', ...);
@@ -123,9 +123,9 @@ it('survives a loop already in the table', ...);                 // subtreeIds()
 it('shares the picture and the place between languages', ...);
 ```
 
-- [ ] **Step 2:** `vendor/bin/pest --compact`: they fail.
-- [ ] **Step 3: implement.** Form: title, parent (a relationship `Select`, searchable), description, picture aside (`shared()`). `reorderable()` returns `'position'`, `defaultSort()` `['position', 'asc']`. `allowsTranslationRegrouping()` is false, as for products. Icon and menu order: products 10, categories 20.
-- [ ] **Step 4:** tests, PHPStan and Pint pass. Commit.
+- [x] **Step 2:** `vendor/bin/pest --compact`: they fail.
+- [x] **Step 3: implement.** Form: title, parent (a relationship `Select`, searchable), description, picture aside (`shared()`). `reorderable()` returns `'position'`, `defaultSort()` `['position', 'asc']`. `allowsTranslationRegrouping()` is false, as for products. Icon and menu order: products 10, categories 20.
+- [x] **Step 4:** tests, PHPStan and Pint pass. Commit.
 
 ---
 

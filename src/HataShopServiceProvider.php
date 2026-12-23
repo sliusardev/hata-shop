@@ -1,0 +1,27 @@
+<?php
+
+namespace HataShop;
+
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * What the whole site has whether or not a panel lists the plugin: the config, the tables and the texts. What a panel
+ * shows is `ShopPlugin`'s.
+ */
+class HataShopServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/../config/hata-shop.php', 'hata-shop');
+    }
+
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'hata-shop');
+
+        if ($this->app->runningInConsole()) {
+            $this->publishes([__DIR__.'/../config/hata-shop.php' => config_path('hata-shop.php')], 'hata-shop-config');
+        }
+    }
+}

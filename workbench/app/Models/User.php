@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Hata\Contracts\HataUser;
+use Hata\Models\Concerns\IsHataUser;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+/**
+ * The test host's user, as `hata:install` writes it.
+ */
+class User extends Authenticatable implements HataUser
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, IsHataUser, Notifiable;
+}
