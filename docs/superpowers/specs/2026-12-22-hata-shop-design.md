@@ -1,6 +1,6 @@
 # Hata Shop: design
 
-Date: 2026-12-22. Status: written for the owner's review; brought up to Hata v0.39.1 on 2026-12-23. Package `sliusardev/hata-shop`, namespace `HataShop\`,
+Date: 2026-12-22. Status: approved by the owner on 2026-12-23; brought up to Hata v0.39.1 on 2026-12-23. Package `sliusardev/hata-shop`, namespace `HataShop\`,
 folder `~/Herd/hata-shop`. "Call" marks a decision made by the author, open to correction.
 
 ## Intent
