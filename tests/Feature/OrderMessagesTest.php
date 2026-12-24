@@ -173,6 +173,6 @@ it('tells both letters how the order is paid, and the buyer what to do', functio
 
     expect($letters)->toHaveCount(2)
         ->and($buyer->html)->toContain('Переказ на картку')->toContain('Картка 0000')
-        ->and($team->html)->toContain('Переказ на картку')->not->toContain('Картка 0000')
-        ->and($team->text)->toContain('Переказ на картку');
+        ->and($team->html)->toContain('Transfer to a card')->not->toContain('Картка 0000')
+        ->and($team->text)->toContain('Transfer to a card');
 });
