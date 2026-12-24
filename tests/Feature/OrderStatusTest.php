@@ -40,7 +40,7 @@ it('starts from what is stored, not from what the caller holds', function () {
     changeStatus($order, OrderStatus::Cancelled);
     changeStatus($stale, OrderStatus::Confirmed);
 
-    expect($order->events()->where('type', OrderEvent::STATUS)->latest('id')->first()->data)->toBe(['from' => 'cancelled', 'to' => 'confirmed']);
+    expect($order->events()->where('type', OrderEvent::STATUS)->get()->last()->data)->toBe(['from' => 'cancelled', 'to' => 'confirmed']);
 });
 
 it('offers the next step', function (OrderStatus $from, ?OrderStatus $next) {
