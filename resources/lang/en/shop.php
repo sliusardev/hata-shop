@@ -72,4 +72,23 @@ return [
         'quote' => 'The cart could not be counted. Check the connection and reload the page.',
         'gone' => 'Some goods are no longer sold and were taken out of the cart.',
     ],
+    'messages' => [
+        'corrected' => 'Corrected:',
+        'team' => ['subject' => 'Order №{number}, {name}, {total}', 'intro' => 'A new order from the site.', 'short' => 'Order №{number}, {total}. {name}, {phone}'],
+        'customer' => ['subject' => 'Order №{number} received', 'intro' => 'Thank you for your order, {name}!', 'outro' => 'A manager will call you shortly to confirm the details.'],
+    ],
+    'letter' => [
+        'total' => 'Total',
+        'delivery' => 'Delivery',
+        'source' => 'Source',
+        'date' => 'Date',
+        'name' => 'Name',
+        'phone' => 'Phone',
+        'email' => 'Email',
+        'comment' => 'Comment',
+        'call' => 'Call',
+        'write' => 'Write',
+        'open' => 'Open in the admin',
+        'sources' => ['cart' => 'cart', 'quick' => 'Buy now'],
+    ],
 ];

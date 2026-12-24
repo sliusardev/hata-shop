@@ -6,8 +6,17 @@ use Hata\Features\Feature;
 use Hata\Hata;
 use HataShop\Console\OrderNumberCommand;
 use HataShop\Delivery\DeliveryMethods;
+use HataShop\Events\OrderCorrected;
+use HataShop\Events\OrderPlaced;
+use HataShop\Listeners\RingTheBell;
+use HataShop\Listeners\SendOrderMessages;
+use HataShop\Messages\OrderForCustomer;
+use HataShop\Messages\OrderForTeam;
+use HataShop\Models\Order;
 use HataShop\Support\Catalogue;
 use HataShop\Support\ShopPages;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -30,6 +39,11 @@ class HataShopServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'hata-shop');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'hata-shop');
         $this->loadRoutesFrom(__DIR__.'/../routes/shop.php');
+
+        Event::listen(OrderPlaced::class, RingTheBell::class);
+        Event::listen([OrderPlaced::class, OrderCorrected::class], SendOrderMessages::class);
+        Relation::morphMap(['shop_order' => Order::class]);
+        Hata::outbox()->add(OrderForTeam::class)->add(OrderForCustomer::class);
 
         Hata::publicSources()->add($this->app->make(ShopPages::class));
         Hata::features()->category('shop', 'hata-shop::features.category', order: 20);

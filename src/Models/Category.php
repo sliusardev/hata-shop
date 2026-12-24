@@ -40,7 +40,6 @@ class Category extends Model
     use Publishable;
     use Searchable;
     use SoftDeletes;
-
     use Translatable;
 
     protected $table = 'shop_categories';

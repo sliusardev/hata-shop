@@ -58,12 +58,29 @@ out of `cart_bases`.
   endpoints answer 404; an order's thank-you page stays open.
 - `php artisan hata:shop-order-number 1500` sets the number the next order gets; numbers never go back.
 - An order placed dispatches `HataShop\Events\OrderPlaced`, after it is stored. A listener that fails does not fail the order.
+- A new order corrected by the buyer (same key, other contacts or delivery) dispatches `HataShop\Events\OrderCorrected`.
 
 The phones a buyer without JavaScript is told, in a provider's `boot()`:
 
 ```php
 Shop::phonesUsing(fn (): array => array_column(global_field('phones', []), 'number'));
 ```
+
+### Orders in the admin, and messages
+
+"Orders" is a read-only list and card: goods, buyer, delivery, history and where the messages went. Permissions:
+`shop-orders.view`, and `shop-order-messages.send` for "Send again"; after an update run
+`php artisan migrate` (until then a new order is refused) and `php artisan hata:permissions-sync`. A new order rings the bell of everyone who may view orders.
+
+| Message ("Templates") | To | At the start |
+|---|---|---|
+| `shop.order-team` | the channels picked for it | on, no channel picked |
+| `shop.order-customer` | the buyer's email, in the order's language | off |
+
+A new order sends both, a corrected one the team's again, marked. Set the channel up ("Channels") and pick it for the
+team's message. `reply_to` in `config/hata-shop.php` is where a buyer's answer goes. The letters are
+`hata-shop::mail.shop-order-team.full` and `…shop-order-customer.full`; a site draws its own under `resources/views/hata/mail/`
+(`hata:mail-layout`), and the words are edited in the admin.
 
 ### Delivery
 

@@ -7,6 +7,7 @@ use Hata\Hata;
 use Hata\Resources\Resource;
 use HataShop\Delivery\DeliveryMethods;
 use HataShop\Resources\CategoryResource;
+use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
 use HataShop\Support\Catalogue;
 use HataShop\Support\ShopPages;
@@ -26,6 +27,7 @@ final class Shop
     private const array RESOURCES = [
         'categories' => CategoryResource::class,
         'products' => ProductResource::class,
+        'orders' => OrderResource::class,
     ];
 
     /**

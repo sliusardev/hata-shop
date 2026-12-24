@@ -2,10 +2,18 @@
 
 return [
     'groups' => [
+        'shop-order-messages' => 'Повідомлення замовлень',
+        'shop-orders' => 'Замовлення магазину',
         'shop-categories' => 'Категорії магазину',
         'shop-products' => 'Товари магазину',
     ],
     'items' => [
+        'shop-order-messages' => [
+            'send' => 'Надсилати повідомлення замовлення ще раз',
+        ],
+        'shop-orders' => [
+            'view' => 'Перегляд замовлень',
+        ],
         'shop-categories' => [
             'view' => 'Перегляд категорій',
             'create' => 'Створення категорій',

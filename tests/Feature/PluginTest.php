@@ -56,5 +56,5 @@ it('refuses another class, and an unknown name', function () {
     config(['hata-shop.resources.categories' => Category::class]);
 
     expect(fn () => Shop::resource('categories'))->toThrow(InvalidArgumentException::class, 'hata-shop.resources.categories')
-        ->and(fn () => Shop::resource('orders'))->toThrow(InvalidArgumentException::class, 'no resource [orders]');
+        ->and(fn () => Shop::resource('carts'))->toThrow(InvalidArgumentException::class, 'no resource [carts]');
 });

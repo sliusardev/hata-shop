@@ -6,7 +6,10 @@ use Hata\Resources\NewTranslation;
 use Hata\Resources\Resource;
 use Hata\Resources\Resources;
 use Hata\Support\Settings\SiteSettings;
+use HataShop\Actions\PlaceOrder;
+use HataShop\Cart\OrderRequest;
 use HataShop\Models\Category;
+use HataShop\Models\Order;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
 use Illuminate\Database\Eloquent\Model;
@@ -173,4 +176,29 @@ function useShopTheme(array $views): void
     }
 
     app(SiteSettings::class)->put(['theme' => 'plain']);
+}
+
+/**
+ * An order as the checkout places it: two packs of crackers by Nova Poshta.
+ *
+ * @param  array<string, mixed>  $changes  `OrderRequest`'s arguments
+ */
+function placedOrder(array $changes = []): Order
+{
+    $variant = Variant::query()->first()
+        ?? product('Crackers', category('Food'), variants: [['price' => '120', 'sku' => 'CR-1']])->variants()->firstOrFail();
+
+    return app(PlaceOrder::class)->handle(new OrderRequest(...[
+        'key' => (string) Str::uuid(),
+        'source' => OrderRequest::CART,
+        'locale' => 'en',
+        'items' => [['id' => $variant->id, 'qty' => 2]],
+        'seenTotal' => $variant->price()->times(2),
+        'name' => 'Ann Buyer',
+        'phone' => '+380671234567',
+        'deliveryMethod' => 'nova-poshta',
+        'delivery' => ['city' => 'Kyiv', 'branch' => '4'],
+        'comment' => 'Call after six',
+        ...$changes,
+    ]));
 }

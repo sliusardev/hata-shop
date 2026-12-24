@@ -1,6 +1,7 @@
 <?php
 
 use HataShop\Resources\CategoryResource;
+use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
 
 return [
@@ -74,6 +75,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Letters
+    |--------------------------------------------------------------------------
+    |
+    | Where a buyer's answer to the shop's letter goes; null is the site's own
+    | sender.
+    |
+    */
+
+    'reply_to' => null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Resources
     |--------------------------------------------------------------------------
     |
@@ -85,6 +98,7 @@ return [
     'resources' => [
         'categories' => CategoryResource::class,
         'products' => ProductResource::class,
+        'orders' => OrderResource::class,
     ],
 
 ];

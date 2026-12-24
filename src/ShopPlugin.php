@@ -4,6 +4,7 @@ namespace HataShop;
 
 use Hata\Panels\Panel;
 use Hata\Panels\Plugin;
+use Hata\Support\Permissions\PermissionRegistry;
 
 /**
  * What the shop shows in a panel: `->plugins([ShopPlugin::make()])`.
@@ -23,7 +24,9 @@ final class ShopPlugin implements Plugin
     public function register(Panel $panel): void
     {
         // a product's address is under its category's, so the categories come first
-        $panel->resources([Shop::resource('categories'), Shop::resource('products')]);
+        $panel->resources([Shop::resource('categories'), Shop::resource('products'), Shop::resource('orders')]);
+        // "Send again" under an order: a read-only resource has `view` alone, and its key takes no more actions
+        app(PermissionRegistry::class)->register('shop-order-messages', ['send'], 'hata-shop::permissions');
     }
 
     public function boot(Panel $panel): void

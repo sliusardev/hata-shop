@@ -9,6 +9,7 @@ use HataShop\Cart\Quote;
 use HataShop\Cart\QuoteLine;
 use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
+use HataShop\Events\OrderCorrected;
 use HataShop\Events\OrderPlaced;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
@@ -43,6 +44,8 @@ final class PlaceOrder
 
         if ($order->wasRecentlyCreated) {
             rescue(fn () => OrderPlaced::dispatch($order));
+        } elseif ($order->wasChanged()) {
+            rescue(fn () => OrderCorrected::dispatch($order));
         }
 
         return $order;

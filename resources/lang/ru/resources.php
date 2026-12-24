@@ -10,4 +10,8 @@ return [
         'label' => 'Товар',
         'plural' => 'Товары',
     ],
+    'shop-orders' => [
+        'label' => 'Заказ',
+        'plural' => 'Заказы',
+    ],
 ];

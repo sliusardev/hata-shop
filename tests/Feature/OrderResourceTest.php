@@ -1,0 +1,110 @@
+<?php
+
+use App\Models\User;
+use Hata\Resources\RelationManagers\DeliveriesRelationManager;
+use Hata\Support\Permissions\PermissionRegistry;
+use HataShop\Models\Order;
+use HataShop\Models\Product;
+use HataShop\Shop;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+
+beforeEach(fn () => useLanguages('en', 'uk'));
+
+function ordersList(): Testable
+{
+    return Livewire::test('hata::admin.resources.index', ['resource' => 'shop-orders']);
+}
+
+function orderPage(Order $order): Testable
+{
+    return Livewire::test('hata::admin.resources.edit', ['resource' => 'shop-orders', 'record' => $order->id]);
+}
+
+it('lists orders newest first and finds them by number, name and phone', function (string $term) {
+    shopUser(['view']);
+    $ann = placedOrder();
+    $bob = placedOrder(['name' => 'Bob Other', 'phone' => '+380509998877']);
+
+    ordersList()->assertSeeInOrder(['Bob Other', 'Ann Buyer']);
+
+    $term = str_replace('{n}', (string) $ann->number, $term);
+    ordersList()->set('search', $term)->assertSee('Ann Buyer')->assertDontSee('Bob Other');
+})->with(['ann', '067 123-45-67', '0671234567', '+38 (067) 123', '067.123.45.67', '№ {n}', '№{n}', '#{n}']);
+
+it('shows an order\'s goods, buyer, delivery and history', function () {
+    shopUser(['view']);
+    $order = placedOrder(['email' => 'ann@example.com']);
+
+    orderPage($order)->assertSee('Crackers')->assertSee('CR-1')->assertSee('Ann Buyer')->assertSee('Kyiv')->assertSee('Call after six')
+        ->assertSeeHtml('href="tel:+380671234567"')->assertSeeHtml('href="mailto:ann@example.com"')
+        ->assertSee(__('hata-shop::orders.history.placed'));
+});
+
+it('draws an order without email, delivery or comment, whose product is gone', function () {
+    shopUser(['view']);
+    config(['hata-shop.delivery' => []]);
+    $order = placedOrder(['deliveryMethod' => null, 'delivery' => [], 'comment' => null]);
+    Product::query()->firstOrFail()->forceDelete();
+
+    orderPage($order)->assertOk()->assertSee('Crackers')->assertDontSee('mailto:');
+});
+
+it('has no way to create, change or delete an order, whatever the permissions', function () {
+    shopUser();
+    $order = placedOrder();
+
+    foreach (['create', 'edit', 'delete'] as $action) {
+        expect(shopResource('shop-orders')->allows($action, auth()->user(), $order))->toBeFalse();
+    }
+});
+
+it('registers view alone for orders, and a permission of its own to send again', function () {
+    expect(app(PermissionRegistry::class)->all())->toContain('shop-orders.view', 'shop-order-messages.send')
+        ->not->toContain('shop-orders.create', 'shop-orders.edit', 'shop-orders.delete')
+        ->and(shopResource('shop-orders')->sendAgainPermission())->toBe('shop-order-messages.send')
+        ->and(shopResource('shop-orders')->getRelations())->toBe([DeliveriesRelationManager::class]);
+});
+
+it('rings the bell of everyone who may view orders, once an order is placed', function () {
+    $this->withoutDefer();
+    $viewer = User::factory()->withPermissions(['admin.access', 'shop-orders.view'])->create();
+    $other = User::factory()->withPermissions(['admin.access'])->create();
+    $key = (string) Str::uuid();
+
+    placedOrder(['key' => $key]);
+    placedOrder(['key' => $key]);
+
+    expect($viewer->notifications()->count())->toBe(1)
+        ->and(json_encode($viewer->notifications()->sole()->data))->not->toContain('Ann')->not->toContain('380671234567')
+        ->and($other->notifications()->count())->toBe(0);
+});
+
+it('keeps the order when the bell cannot be rung', function () {
+    $this->withoutDefer();
+    User::factory()->withPermissions(['admin.access', 'shop-orders.view'])->create();
+    DB::listen(fn ($query) => str_contains($query->sql, 'notifications') ? throw new RuntimeException('no bell') : null);
+
+    expect(placedOrder()->exists)->toBeTrue();
+});
+
+it('names the delivery method once on the order\'s page', function () {
+    shopUser(['view']);
+    $order = placedOrder();
+    $label = Shop::deliveryMethods()->find('nova-poshta')->label('en');
+
+    expect(substr_count(orderPage($order)->html(), $label))->toBe(1);
+});
+
+it('indexes the orders placed before the update', function () {
+    $order = placedOrder(['name' => 'Олена Коваль']);
+    $migration = require dirname(__DIR__, 2).'/database/migrations/2026_12_24_000008_add_search_index_to_shop_orders.php';
+    $migration->down();
+    $migration->up();
+
+    foreach (['олена', '067 123-45-67', (string) $order->number] as $term) {
+        expect(Order::query()->search($term)->pluck('id')->all())->toBe([$order->id]);
+    }
+})->skip(fn (): bool => DB::getDriverName() !== 'sqlite', 'changing a table ends the test\'s transaction there');

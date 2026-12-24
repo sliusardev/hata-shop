@@ -56,4 +56,17 @@ return [
             'variants' => 'The first variant on sale is the one the page opens with. The old price is shown crossed out.',
         ],
     ],
+    'shop-orders' => [
+        'label' => 'Order',
+        'plural' => 'Orders',
+        'fields' => [
+            'number' => 'Number',
+            'created_at' => 'Date',
+            'name' => 'Buyer',
+            'phone' => 'Phone',
+            'total' => 'Total',
+            'delivery_method' => 'Delivery',
+            'source' => 'Source',
+        ],
+    ],
 ];
