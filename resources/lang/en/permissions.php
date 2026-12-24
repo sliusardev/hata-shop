@@ -21,6 +21,7 @@ return [
         ],
         'shop-orders' => [
             'view' => 'View orders',
+            'export' => 'Export orders',
         ],
         'shop-categories' => [
             'view' => 'View categories',
