@@ -145,6 +145,7 @@ class OrderResource extends Resource
                     )),
                 ])
                 ->fillForm(fn (Order $record): array => ['status' => $record->status->value])
+                ->modalSubmitActionLabel('hata-shop::orders.actions.save')
                 ->successNotificationTitle('hata-shop::orders.actions.changed')
                 ->action(fn (Order $record, array $data): bool => $change($record, OrderStatus::from($data['status']))),
             Action::make('note')
@@ -153,6 +154,7 @@ class OrderResource extends Resource
                 ->authorize($allowed)
                 ->schema([Textarea::make('manager_note')->label('hata-shop::orders.note')->rules(['max:2000'])])
                 ->fillForm(fn (Order $record): array => ['manager_note' => $record->manager_note])
+                ->modalSubmitActionLabel('hata-shop::orders.actions.save')
                 ->successNotificationTitle('hata-shop::orders.actions.saved')
                 ->action(fn (Order $record, array $data): bool => $record->update(['manager_note' => blank($data['manager_note'] ?? null) ? null : $data['manager_note']])),
         ];

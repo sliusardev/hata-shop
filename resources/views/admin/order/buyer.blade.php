@@ -25,9 +25,9 @@
         </div>
     @endif
     @if ($record?->manager_note !== null)
-        <div class="rounded-lg bg-amber-50 p-3 dark:bg-amber-950/40" data-test="order-note">
-            <flux:heading size="sm">{{ __('hata-shop::orders.note') }}</flux:heading>
-            <flux:text class="whitespace-pre-line">{{ $record->manager_note }}</flux:text>
-        </div>
+        <flux:callout color="amber" icon="pencil-square" data-test="order-note">
+            <flux:callout.heading>{{ __('hata-shop::orders.note') }}</flux:callout.heading>
+            <flux:callout.text class="whitespace-pre-line">{{ $record->manager_note }}</flux:callout.text>
+        </flux:callout>
     @endif
 </div>
