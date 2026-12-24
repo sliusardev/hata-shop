@@ -71,3 +71,21 @@ it('takes the phones from the settings when the site gives none in code', functi
 
     expect(Shop::phones())->toBe(['+380 50 000 00 00', '+380 67 000 00 00']);
 });
+
+it('leaves the method of an order alone when a repeat names none', function (array $before, array $after, ?string $stored) {
+    payBy($before);
+    $form = orderForm($this->variant);
+    ask('orders', $form)->assertCreated();
+
+    payBy($after);
+    ask('orders', $form)->assertCreated();
+
+    $order = Order::query()->sole();
+    expect($order->payment_method)->toBe($stored)
+        ->and($order->events()->pluck('type')->all())->toBe(['placed']);
+})->with([
+    'methods switched on since' => [[], ['card', 'bank'], null],
+    'one switched on since' => [[], ['card'], null],
+    'another one instead' => [['card'], ['bank'], 'card'],
+    'all switched off since' => [['card'], [], 'card'],
+]);

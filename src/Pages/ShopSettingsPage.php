@@ -83,8 +83,29 @@ class ShopSettingsPage extends SettingsPage
      */
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        return self::inOrder($data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return self::inOrder($data);
+    }
+
+    /**
+     * The known methods of both lists as the page lists them: the browser sends them in the order they were ticked, and
+     * the first one is preselected for the buyer.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function inOrder(array $data): array
+    {
         foreach (['shop_delivery' => Shop::deliveryMethods(), 'shop_payment' => Shop::paymentMethods()] as $field => $methods) {
-            $data[$field] = array_values(array_intersect((array) ($data[$field] ?? []), array_column($methods->all(), 'key')));
+            $data[$field] = array_values(array_intersect(array_column($methods->all(), 'key'), (array) ($data[$field] ?? [])));
         }
 
         return $data;

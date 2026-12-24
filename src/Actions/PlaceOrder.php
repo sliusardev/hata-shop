@@ -71,17 +71,25 @@ final class PlaceOrder
             return [];
         }
 
-        // the method the order already has stays valid, though the site may have stopped offering it
-        $method = $request->deliveryMethod !== null && $request->deliveryMethod === $order->delivery_method
-            ? Shop::deliveryMethods()->find($request->deliveryMethod)
-            : $this->deliveryMethod($request->deliveryMethod);
+        // a repeat that names no method says nothing of it, and the one the order has stays valid, though the site may have
+        // stopped offering it since
+        $method = match ($request->deliveryMethod) {
+            null, $order->delivery_method => Shop::deliveryMethods()->find((string) $order->delivery_method),
+            default => $this->deliveryMethod($request->deliveryMethod),
+        };
+        $payment = match ($request->paymentMethod) {
+            null, $order->payment_method => $order->payment_method,
+            default => $this->paymentMethod($request->paymentMethod),
+        };
 
-        $payment = $request->paymentMethod !== null && $request->paymentMethod === $order->payment_method
-            ? $order->payment_method
-            : $this->paymentMethod($request->paymentMethod);
+        $said = self::contacts($request, $method, $payment);
+
+        if ($request->deliveryMethod === null) {
+            unset($said['delivery_method'], $said['delivery']);
+        }
 
         return array_filter(
-            self::contacts($request, $method, $payment),
+            $said,
             fn (mixed $value, string $column): bool => self::sorted($value) !== self::sorted($order->getAttribute($column)),
             ARRAY_FILTER_USE_BOTH,
         );

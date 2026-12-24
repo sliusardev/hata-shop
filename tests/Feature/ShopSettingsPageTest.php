@@ -46,3 +46,20 @@ it('does not ask for the phones a site gives in code', function () {
     $this->get(route('admin.pages.shop-settings'))->assertOk()->assertDontSee('Shop phones');
     expect((new ShopSettingsPage)->form())->toHaveCount(2);
 });
+
+it('keeps the methods in the order the page lists them, however they are ticked', function () {
+    Livewire::test(ShopSettingsPage::class)
+        ->set('data.shop_payment', ['bank', 'on-delivery'])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(config('hata-shop.payment'))->toBe(['on-delivery', 'bank']);
+});
+
+it('stores nothing when a site\'s own order of methods is saved untouched', function () {
+    config(['hata-shop.delivery' => ['ukrposhta', 'nova-poshta']]);
+
+    Livewire::test(ShopSettingsPage::class)->call('save')->assertHasNoErrors();
+
+    expect(app(SiteSettings::class)->stored())->not->toHaveKey('shop_delivery');
+});
