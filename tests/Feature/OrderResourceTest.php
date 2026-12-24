@@ -131,7 +131,10 @@ it('counts and narrows the list by status', function () {
         $list->assertSeeHtml("data-test=\"tab-{$tab}\"");
     }
 
-    $list->set('activeTab', 'confirmed')->assertSee('Bob Other')->assertDontSee('Ann Buyer')->assertSee('Confirmed');
+    $badge = fn (string $tab): string => preg_match('/data-test="tab-badge-'.$tab.'"[^>]*>\s*(\d+)/', $list->html(), $found) ? $found[1] : '';
+    expect(array_map($badge, ['all', 'new', 'confirmed', 'shipped']))->toBe(['2', '1', '1', '0']);
+
+    $list->set('activeTab', 'confirmed')->assertSee('Bob Other')->assertDontSee('Ann Buyer');
 });
 
 it('moves an order to the next step with one button', function () {
@@ -151,8 +154,12 @@ it('sets any status from the menu', function () {
     orderManager();
     $order = placedOrder();
 
-    orderPage($order)->callAction('changeStatus', data: ['status' => 'cancelled']);
+    orderPage($order)->callAction('changeStatus', data: ['status' => 'cancelled'])->assertNotified(__('hata-shop::orders.actions.changed'));
     expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
+
+    // saved as it is: nothing changed, so nothing says it did
+    orderPage($order)->callAction('changeStatus', data: ['status' => 'cancelled'])
+        ->assertNotNotified(__('hata-shop::orders.actions.changed'))->assertActionNotMounted();
 
     orderPage($order)->callAction('changeStatus', data: ['status' => 'lost'])->assertHasErrors();
     expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
@@ -201,5 +208,7 @@ it('draws the history of a change by a user who is gone', function () {
     app(ChangeOrderStatus::class)->handle($order, OrderStatus::Shipped, $gone->id);
     $gone->delete();
 
-    orderPage($order)->assertOk()->assertSee('Shipped');
+    $html = orderPage($order)->assertOk()->html();
+    expect(preg_match('/data-test="order-history".*?<\/ul>/s', $html, $history))->toBe(1)
+        ->and($history[0])->toContain('Shipped')->not->toContain('·');
 });

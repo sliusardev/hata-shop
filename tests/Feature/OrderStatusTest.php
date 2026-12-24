@@ -62,3 +62,13 @@ it('does not correct an order that was confirmed meanwhile', function () {
 
     expect($order->fresh()->phone)->toBe('+380671234567');
 });
+
+it('takes a step only from the status it was offered in', function () {
+    $order = placedOrder();
+    $stale = Order::query()->findOrFail($order->id);
+    changeStatus($order, OrderStatus::Cancelled);
+
+    expect(app(ChangeOrderStatus::class)->handle($stale, OrderStatus::Confirmed, expected: OrderStatus::New))->toBeFalse()
+        ->and($order->fresh()->status)->toBe(OrderStatus::Cancelled)
+        ->and($order->events()->where('type', OrderEvent::STATUS)->count())->toBe(1);
+});

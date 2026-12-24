@@ -26,6 +26,8 @@ class OrderResource extends Resource
 {
     public static string $model = Order::class;
 
+    protected static bool $automaticTabs = false;
+
     public function key(): string
     {
         return 'shop-orders';
@@ -50,8 +52,6 @@ class OrderResource extends Resource
     {
         return 5;
     }
-
-    protected static bool $automaticTabs = false;
 
     public function readOnly(): bool
     {
@@ -118,7 +118,7 @@ class OrderResource extends Resource
         }
 
         $allowed = fn (): bool => auth()->user()?->can('shop-order-changes.edit') === true;
-        $change = fn (Order $order, OrderStatus $to): bool => app(ChangeOrderStatus::class)->handle($order, $to, (int) auth()->id());
+        $change = fn (Order $order, OrderStatus $to, ?OrderStatus $expected = null): bool => app(ChangeOrderStatus::class)->handle($order, $to, (int) auth()->id(), $expected);
 
         // one button per step, so a page left open cannot push an order that has moved on
         $step = fn (string $name, OrderStatus $from): Action => Action::make($name)
@@ -127,7 +127,12 @@ class OrderResource extends Resource
             ->authorize($allowed)
             ->visible(fn (Order $record): bool => $record->status === $from)
             ->successNotificationTitle('hata-shop::orders.actions.changed')
-            ->action(fn (Order $record): bool => $change($record, $from->next() ?? $from));
+            ->failureNotificationTitle('hata-shop::orders.actions.stale')
+            ->action(function (Order $record, Action $action) use ($change, $from): void {
+                if (! $change($record, $from->next() ?? $from, $from)) {
+                    $action->failure();
+                }
+            });
 
         return [
             $step('confirm', OrderStatus::New),
@@ -147,7 +152,11 @@ class OrderResource extends Resource
                 ->fillForm(fn (Order $record): array => ['status' => $record->status->value])
                 ->modalSubmitActionLabel('hata-shop::orders.actions.save')
                 ->successNotificationTitle('hata-shop::orders.actions.changed')
-                ->action(fn (Order $record, array $data): bool => $change($record, OrderStatus::from($data['status']))),
+                ->action(function (Order $record, array $data, Action $action) use ($change): void {
+                    if (! $change($record, OrderStatus::from($data['status']))) {
+                        $action->cancel();
+                    }
+                }),
             Action::make('note')
                 ->label('hata-shop::orders.actions.note')
                 ->icon('pencil-square')

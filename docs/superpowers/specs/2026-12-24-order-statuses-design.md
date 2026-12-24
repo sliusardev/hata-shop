@@ -24,6 +24,6 @@ Changing the goods, filters by date, source and delivery, export, widgets, lette
 ## Approaches
 
 1. **Actions on the read-only card** (picked): buttons and dialogs on the existing page; the buyer's data stays
-   uneditable and Hata needs no change.
+   uneditable. Hata gained only a way to drop its read-only line and (0.45.1) to say a button went stale.
 2. An editable resource with a status select and a note field under one Save: registers create and delete permissions
    nobody may use, and makes "next step" two clicks.

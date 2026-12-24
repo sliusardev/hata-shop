@@ -16,5 +16,5 @@ return [
     'tabs' => ['all' => 'All', 'new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
     'status_field' => 'Status',
     'note' => 'Manager\'s note',
-    'actions' => ['confirm' => 'Confirm', 'save' => 'Save', 'ship' => 'Mark as shipped', 'complete' => 'Mark as completed', 'change_status' => 'Change status', 'note' => 'Note', 'changed' => 'The status is changed', 'saved' => 'The note is saved'],
+    'actions' => ['confirm' => 'Confirm', 'save' => 'Save', 'stale' => 'The order has been changed meanwhile', 'ship' => 'Mark as shipped', 'complete' => 'Mark as completed', 'change_status' => 'Change status', 'note' => 'Note', 'changed' => 'The status is changed', 'saved' => 'The note is saved'],
 ];

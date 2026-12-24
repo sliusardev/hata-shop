@@ -13,16 +13,16 @@ use Illuminate\Support\Facades\DB;
 final class ChangeOrderStatus
 {
     /**
-     * False when the order already has the status: nothing is written. The row is locked, so "from" is what was stored,
-     * whatever the caller's copy says.
+     * False when nothing is written: the order already has the status, or it is not in `$expected` any more (a step offered
+     * on a page that is behind). The row is locked, so "from" is what was stored, whatever the caller's copy says.
      */
-    public function handle(Order $order, OrderStatus $to, ?int $userId = null): bool
+    public function handle(Order $order, OrderStatus $to, ?int $userId = null, ?OrderStatus $expected = null): bool
     {
-        $changed = DB::transaction(function () use ($order, $to, $userId): bool {
+        $changed = DB::transaction(function () use ($order, $to, $userId, $expected): bool {
             $stored = Order::query()->lockForUpdate()->findOrFail($order->id);
             $from = $stored->status;
 
-            if ($from === $to) {
+            if ($from === $to || ($expected !== null && $from !== $expected)) {
                 return false;
             }
 
