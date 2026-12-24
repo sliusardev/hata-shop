@@ -8,7 +8,7 @@ const CITY = '8d5a980d-391c-11dd-90d9-001a92567626';
 
 beforeEach(function () {
     useLanguages('en', 'uk', 'ru');
-    config(['hata-shop.nova_poshta.key' => 'secret-key']);
+    config(['hata-shop.delivery_options.nova-poshta.key' => 'secret-key']);
     Http::preventStrayRequests();
 });
 

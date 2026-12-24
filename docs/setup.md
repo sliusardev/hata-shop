@@ -96,9 +96,13 @@ Shop::deliveryMethods()->add(new Courier('courier')); // then 'courier' in the c
 
 ### Payment and the shop's settings
 
-Site settings → Shop (permission `shop-settings.edit`): the delivery methods and the Nova Poshta key, the payment methods
-and their words for the buyer in each language, and the shop's phones (not asked where the site gives them with
-`Shop::phonesUsing()`). What is saved there is written over `config/hata-shop.php`.
+Shop → Settings (permission `shop-settings.edit`) has a tab each for delivery (the methods, the Nova Poshta key),
+payment (the methods and their words for the buyer in each language) and contacts (the shop's phones; only shown where the
+site gives them with `Shop::phonesUsing()`). What is saved there is written over `config/hata-shop.php`.
+
+A tab of one's own extends `HataShop\Pages\ShopSettingsPage` and is listed in the panel's `pages()`: its class
+`ShopGiftsSettingsPage` is at `…/shop-settings/gifts`. Its fields are named by site settings it has defined, as on any of
+Hata's settings pages.
 
 The methods are `on-delivery`, `card` and `bank`, all off at first. Nothing is paid on the site: with more than one the
 buyer chooses, the only one is taken without asking, with none the order has no payment method. The words are shown at
@@ -110,6 +114,29 @@ Shop::paymentMethods()->add(new Instalments('parts')); // switched on in the set
 ```
 
 A theme's own thank-you page includes `hata-shop::site.partials.payment`.
+
+### A method of one's own
+
+Delivery and payment methods are classes, added in a provider's `boot()` of the site or of a package, and switched on
+and off on the settings page like the built-in ones. A method that needs a key, an address or a switch of its own
+declares the fields; they show in its card of the delivery or payment tab while it is on:
+
+```php
+final class Meest extends DeliveryMethod
+{
+    public function settings(): array
+    {
+        return [TextInput::make('token')->label('Meest token')->password()]; // a password field is stored encrypted
+    }
+
+    // label(), fields(), fieldLabel(); suggest() and suggests() for lists while the buyer types
+}
+
+Shop::deliveryMethods()->add(new Meest('meest'));
+```
+
+`$this->setting('token')` reads what was saved, else `delivery_options.meest.token` of `config/hata-shop.php` (for a
+payment method `payment_options`). A field is never `required()`: the form holds it while the method is off too.
 
 ### In a theme
 

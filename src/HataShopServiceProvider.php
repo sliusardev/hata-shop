@@ -48,18 +48,13 @@ class HataShopServiceProvider extends ServiceProvider
         Relation::morphMap(['shop_order' => Order::class]);
         Hata::outbox()->add(OrderForTeam::class)->add(OrderForCustomer::class);
 
-        // after every provider's boot(), so a method a site adds has its setting too
-        $this->app->booted(function (): void {
-            $settings = $this->app->make(SiteSettings::class)
-                ->define('shop_delivery', 'hata-shop.delivery', 'array')
-                ->define('shop_payment', 'hata-shop.payment', 'array')
-                ->define('shop_nova_poshta_key', 'hata-shop.nova_poshta.key', encrypted: true)
-                ->define('shop_phones', 'hata-shop.phones');
-
-            foreach ($this->app->make(PaymentMethods::class)->all() as $method) {
-                $settings->define("shop_payment_{$method->key}", "hata-shop.payment_instructions.{$method->key}", 'array');
-            }
-        });
+        $this->app->make(SiteSettings::class)
+            ->define('shop_delivery', 'hata-shop.delivery', 'array')
+            ->define('shop_payment', 'hata-shop.payment', 'array')
+            ->define('shop_phones', 'hata-shop.phones');
+        // each method defines its own settings as it is added
+        $this->app->make(DeliveryMethods::class);
+        $this->app->make(PaymentMethods::class);
 
         Hata::publicSources()->add($this->app->make(ShopPages::class));
         Hata::features()->category('shop', 'hata-shop::features.category', order: 20);
