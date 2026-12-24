@@ -1,0 +1,50 @@
+# Cart and checkout
+
+## The cart
+
+Lives in the browser (`localStorage`, key `hata-shop`): variant ids and quantities only. At most 50 lines, 999 of one.
+The script is `resources/js/shop.js` (no dependencies, no build); the markup it looks for is in
+[setup.md](../setup.md#in-a-theme).
+
+Two features (admin, "Features") switch the ways in: `cart` and `quick-order` ("Buy now", one variant in a dialog, the
+cart untouched). Both off: nothing can be ordered. A language without `cart_bases` takes no orders.
+
+Pages under `cart_bases`: the cart, `/<checkout_segments>`, and `/<token>` (thank you). Never cached, never indexed. The
+thank-you page stays open when the cart is switched off and shows nothing about the buyer.
+
+## Endpoints
+
+Under `/_shop/<language>/`, without session or cookies. A POST must be JSON and from the site's own pages
+(`Sec-Fetch-Site`, else `Origin`); this stands in for a CSRF token (`Http\Middleware\ShopRequest`).
+
+| Request | Answer | Limit |
+|---|---|---|
+| `POST quote` | current lines, total, ids no longer sold, the lines' HTML (`shop.lines`) | none |
+| `POST orders` | 201 `{url}`; 409 changed, with a new quote; 422 field errors; 429 | 5 orders in 10 minutes per visitor |
+| `GET delivery/<method>/<field>` | suggestions while typing | 60 a minute |
+
+A quote prices in the page's language, else in the first language that has the product, in three queries for any number
+of lines. A variant is gone when it is switched off, unknown or its product has no public page.
+
+## The form
+
+Name and phone are required; email, delivery, comment are not. A hidden field `_gotcha` catches bots: they get the answer
+a person gets and nothing is stored. Phones are stored as `+` and digits (`Support\Phone`): Ukrainian numbers in any usual
+form, others only with `+`.
+
+## Placing an order (`Actions\PlaceOrder`)
+
+1. The browser makes a key (UUID) for one set of goods and sends it with the order.
+2. In one transaction: the order numbers are locked; an order with this key is looked for.
+3. New key: the goods are priced again. If anything is gone or the total differs from what the buyer saw, nothing is
+   stored and the answer is 409.
+4. The order is stored with a snapshot of its goods (name, variant, sku, address, prices). A later change of a product
+   changes no order. The IP is stored masked.
+5. After the transaction `Events\OrderPlaced` is fired. A listener that fails does not fail the order.
+
+**The same key again** (the answer was lost): no second order. While the order is `new`, other contacts, delivery or
+payment sent with it are written over it, an event `corrected` is recorded and `OrderCorrected` fired. A field the repeat
+does not name (no delivery or payment method) is left as it was. Once somebody works on the order, nothing changes.
+
+When the quantity was changed and "Order" pressed at once, the script sends only if prices and goods are those the buyer
+saw; else it shows them and waits for a second press.
