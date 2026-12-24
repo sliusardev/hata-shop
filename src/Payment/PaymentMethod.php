@@ -4,6 +4,7 @@ namespace HataShop\Payment;
 
 use Closure;
 use Hata\Support\Admin\Registry\Entry;
+use HataShop\Support\MethodSettings;
 
 /**
  * A way the buyer pays (`Shop::paymentMethods()`). Nothing is paid on the site: the method is chosen with the order, and
@@ -11,11 +12,18 @@ use Hata\Support\Admin\Registry\Entry;
  */
 abstract class PaymentMethod implements Entry
 {
+    use MethodSettings;
+
     public string|Closure|null $permission {
         get => null;
     }
 
     public function __construct(public readonly string $key, public readonly int $order = 0) {}
+
+    protected function kind(): string
+    {
+        return 'payment';
+    }
 
     abstract public function label(?string $locale = null): string;
 

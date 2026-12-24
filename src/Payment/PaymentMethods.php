@@ -4,6 +4,7 @@ namespace HataShop\Payment;
 
 use Hata\Support\Admin\Registry\Entry;
 use Hata\Support\Admin\Registry\Registry;
+use Hata\Support\Settings\SiteSettings;
 
 /**
  * The payment methods the site knows (`Shop::paymentMethods()`): the package's own and what a site or a module adds.
@@ -18,6 +19,18 @@ final class PaymentMethods extends Registry
         $this->add(new CashOnDelivery);
         $this->add(new CardTransfer);
         $this->add(new BankTransfer);
+    }
+
+    /**
+     * A method's settings are known from the moment it is added.
+     */
+    public function add(Entry $entry): static
+    {
+        $settings = app(SiteSettings::class);
+        $entry->defineSettings($settings);
+        $settings->define("shop_payment_{$entry->key}", "hata-shop.payment_instructions.{$entry->key}", 'array');
+
+        return parent::add($entry);
     }
 
     public function name(): string

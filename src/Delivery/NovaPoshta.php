@@ -2,6 +2,7 @@
 
 namespace HataShop\Delivery;
 
+use Hata\Forms\Components\TextInput;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -33,6 +34,16 @@ final class NovaPoshta extends DeliveryMethod
     public function label(?string $locale = null): string
     {
         return (string) __('hata-shop::shop.delivery.nova_poshta.label', [], $locale);
+    }
+
+    public function settings(): array
+    {
+        return [
+            TextInput::make('key')
+                ->label('hata-shop::panel.settings.nova_poshta_key')
+                ->helperText('hata-shop::panel.settings.nova_poshta_key_help')
+                ->password(),
+        ];
     }
 
     public function fields(): array
@@ -138,7 +149,7 @@ final class NovaPoshta extends DeliveryMethod
     private function ask(string $method, array $properties): array
     {
         $answer = Http::timeout(4)->connectTimeout(2)->acceptJson()->post(self::API, [
-            'apiKey' => (string) config('hata-shop.nova_poshta.key'),
+            'apiKey' => (string) $this->setting('key'),
             'modelName' => 'AddressGeneral',
             'calledMethod' => $method,
             'methodProperties' => $properties,

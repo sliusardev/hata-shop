@@ -1,8 +1,12 @@
 <?php
 
 use App\Models\User;
+use Hata\Forms\Components\TextInput;
+use Hata\Forms\Components\Toggle;
 use Hata\Support\Settings\SiteSettings;
-use HataShop\Pages\ShopSettingsPage;
+use HataShop\Delivery\DeliveryMethod;
+use HataShop\Pages\ShopDeliverySettingsPage;
+use HataShop\Pages\ShopPaymentSettingsPage;
 use HataShop\Shop;
 use Livewire\Livewire;
 
@@ -12,54 +16,109 @@ beforeEach(function () {
 });
 
 it('is closed to a user without its permission', function () {
-    $this->get(route('admin.pages.shop-settings'))->assertOk()->assertSee('Payment methods');
+    $this->get(route('admin.pages.shop-payment-settings'))->assertOk()->assertSee('Payment methods');
+    $this->get('/admin/shop-settings')->assertRedirect(route('admin.pages.shop-delivery-settings'));
 
     $this->actingAs(User::factory()->withPermissions(['admin.access'])->create());
-    $this->get(route('admin.pages.shop-settings'))->assertForbidden();
+    $this->get(route('admin.pages.shop-payment-settings'))->assertForbidden();
+    $this->get(route('admin.pages.shop-delivery-settings'))->assertForbidden();
+    $this->get(route('admin.pages.shop-contacts-settings'))->assertForbidden();
 });
 
-it('saves the methods, their words and the key', function () {
-    Livewire::test(ShopSettingsPage::class)
+it('has its own entry in the shop\'s menu, with a tab for each part', function () {
+    $this->get(route('admin.pages.shop-delivery-settings'))->assertOk()
+        ->assertSeeInOrder(['Shop', 'Settings'])
+        ->assertSee(['cluster-tab-shop-delivery-settings', 'cluster-tab-shop-payment-settings', 'cluster-tab-shop-contacts-settings'], false);
+    expect(route('admin.pages.shop-payment-settings', absolute: false))->toBe('/admin/shop-settings/payment');
+});
+
+it('saves the delivery methods and a method\'s key', function () {
+    Livewire::test(ShopDeliverySettingsPage::class)
         ->set('data.shop_delivery', ['ukrposhta'])
-        ->set('data.shop_payment', ['on-delivery', 'card'])
-        ->set('data.shop_payment_card.uk', 'Картка 0000')
-        ->set('data.shop_nova_poshta_key', 'secret-key')
+        ->set('data.shop_delivery_nova-poshta_key', 'secret-key')
         ->call('save')
         ->assertHasNoErrors();
 
     expect(config('hata-shop.delivery'))->toBe(['ukrposhta'])
-        ->and(config('hata-shop.payment'))->toBe(['on-delivery', 'card'])
-        ->and(Shop::paymentMethods()->find('card')->instructions('uk'))->toBe('Картка 0000')
-        ->and(config('hata-shop.nova_poshta.key'))->toBe('secret-key')
-        ->and(app(SiteSettings::class)->stored()['shop_nova_poshta_key'])->not->toBe('secret-key');
+        ->and(Shop::deliveryMethods()->find('nova-poshta')->setting('key'))->toBe('secret-key')
+        ->and(app(SiteSettings::class)->stored()['shop_delivery_nova-poshta_key'])->not->toBe('secret-key');
 });
 
-it('switches every method off', function () {
-    Livewire::test(ShopSettingsPage::class)->set('data.shop_delivery', [])->call('save')->assertHasNoErrors();
-
-    expect(Shop::deliveryMethods()->enabled())->toBe([]);
-});
-
-it('does not ask for the phones a site gives in code', function () {
-    Shop::phonesUsing(fn (): array => ['+380 50 111 11 11']);
-
-    $this->get(route('admin.pages.shop-settings'))->assertOk()->assertDontSee('Shop phones');
-    expect((new ShopSettingsPage)->form())->toHaveCount(2);
-});
-
-it('keeps the methods in the order the page lists them, however they are ticked', function () {
-    Livewire::test(ShopSettingsPage::class)
+it('saves the payment methods and their words', function () {
+    Livewire::test(ShopPaymentSettingsPage::class)
         ->set('data.shop_payment', ['bank', 'on-delivery'])
+        ->set('data.shop_payment_bank.uk', 'IBAN UA00')
         ->call('save')
         ->assertHasNoErrors();
 
-    expect(config('hata-shop.payment'))->toBe(['on-delivery', 'bank']);
+    // as the page lists them, however they were ticked
+    expect(config('hata-shop.payment'))->toBe(['on-delivery', 'bank'])
+        ->and(Shop::paymentMethods()->find('bank')->instructions('uk'))->toBe('IBAN UA00');
+});
+
+it('switches every method off', function () {
+    Livewire::test(ShopDeliverySettingsPage::class)->set('data.shop_delivery', [])->call('save')->assertHasNoErrors();
+
+    expect(Shop::deliveryMethods()->enabled())->toBe([]);
 });
 
 it('stores nothing when a site\'s own order of methods is saved untouched', function () {
     config(['hata-shop.delivery' => ['ukrposhta', 'nova-poshta']]);
 
-    Livewire::test(ShopSettingsPage::class)->call('save')->assertHasNoErrors();
+    Livewire::test(ShopDeliverySettingsPage::class)->call('save')->assertHasNoErrors();
 
     expect(app(SiteSettings::class)->stored())->not->toHaveKey('shop_delivery');
+});
+
+it('only shows the phones a site gives in code', function () {
+    Shop::phonesUsing(fn (): array => ['+380 50 111 11 11']);
+
+    $this->get(route('admin.pages.shop-contacts-settings'))->assertOk()->assertSee('+380 50 111 11 11')->assertDontSee('data.shop_phones', false);
+});
+
+class SelfPickup extends DeliveryMethod
+{
+    public function label(?string $locale = null): string
+    {
+        return 'Pickup';
+    }
+
+    public function fields(): array
+    {
+        return [];
+    }
+
+    public function fieldLabel(string $field, ?string $locale = null): string
+    {
+        return $field;
+    }
+
+    public function settings(): array
+    {
+        return [
+            TextInput::make('address')->label('Pickup address'),
+            TextInput::make('token')->label('Pickup token')->password(),
+            Toggle::make('weekends')->label('Open at weekends'),
+        ];
+    }
+}
+
+it('asks for what a method added by a site declares, and keeps its secret encrypted', function () {
+    Shop::deliveryMethods()->add(new SelfPickup('pickup'));
+
+    $this->get(route('admin.pages.shop-delivery-settings'))->assertOk()->assertSee('Pickup address')->assertSee('Open at weekends');
+
+    Livewire::test(ShopDeliverySettingsPage::class)
+        ->set('data.shop_delivery', ['pickup'])
+        ->set('data.shop_delivery_pickup_address', 'Main 1')
+        ->set('data.shop_delivery_pickup_token', 'hidden-token')
+        ->set('data.shop_delivery_pickup_weekends', true)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $pickup = Shop::deliveryMethods()->find('pickup');
+
+    expect([$pickup->setting('address'), $pickup->setting('token'), $pickup->setting('weekends')])->toBe(['Main 1', 'hidden-token', true])
+        ->and(app(SiteSettings::class)->stored()['shop_delivery_pickup_token'])->not->toBe('hidden-token')
+        ->and(Shop::deliveryMethods()->enabled())->toHaveCount(1);
 });

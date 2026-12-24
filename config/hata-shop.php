@@ -97,10 +97,22 @@ return [
 
     'phones' => null,
 
-    // for the suggestions of cities and branches; they are asked for without a key too
-    'nova_poshta' => [
-        'key' => env('NOVA_POSHTA_KEY'),
+    /*
+    |--------------------------------------------------------------------------
+    | Settings of the methods
+    |--------------------------------------------------------------------------
+    |
+    | What a delivery or payment method asks for on the shop's settings page, by
+    | its key; what is saved there is written over this. Nova Poshta offers its
+    | cities and branches without a key too.
+    |
+    */
+
+    'delivery_options' => [
+        'nova-poshta' => ['key' => env('NOVA_POSHTA_KEY')],
     ],
+
+    'payment_options' => [],
 
     /*
     |--------------------------------------------------------------------------

@@ -4,17 +4,25 @@ namespace HataShop\Delivery;
 
 use Closure;
 use Hata\Support\Admin\Registry\Entry;
+use HataShop\Support\MethodSettings;
 
 /**
  * A way the goods reach the buyer (`Shop::deliveryMethods()`). The buyer pays the carrier; nothing here has a price.
  */
 abstract class DeliveryMethod implements Entry
 {
+    use MethodSettings;
+
     public string|Closure|null $permission {
         get => null;
     }
 
     public function __construct(public readonly string $key, public readonly int $order = 0) {}
+
+    protected function kind(): string
+    {
+        return 'delivery';
+    }
 
     abstract public function label(?string $locale = null): string;
 
