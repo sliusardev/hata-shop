@@ -91,9 +91,9 @@ class OrderResource extends Resource
         $card = fn (string $name): Placeholder => Placeholder::make($name)->label(false)->blade("hata-shop::admin.order.{$name}");
 
         return [
+            Section::make('hata-shop::orders.sections.summary')->schema([$card('summary')]),
             Section::make('hata-shop::orders.sections.goods')->schema([$card('goods')]),
             Section::make('hata-shop::orders.sections.buyer')->schema([$card('buyer')]),
-            Section::make('hata-shop::orders.sections.summary')->schema([$card('summary')]),
             Section::make('hata-shop::orders.sections.history')->schema([$card('history')]),
         ];
     }
@@ -156,6 +156,14 @@ class OrderResource extends Resource
                 ->successNotificationTitle('hata-shop::orders.actions.saved')
                 ->action(fn (Order $record, array $data): bool => $record->update(['manager_note' => blank($data['manager_note'] ?? null) ? null : $data['manager_note']])),
         ];
+    }
+
+    /**
+     * Nothing over the card: what may be changed has its own buttons (Hata 0.45.1; older shows its line).
+     */
+    public function getReadOnlyNotice(): ?string
+    {
+        return null;
     }
 
     public function sendAgainPermission(): ?string
