@@ -12,4 +12,5 @@ return [
     'bell' => ['title' => 'New order', 'body' => '№ :number, :total', 'open' => 'Open'],
     'messages' => ['team' => 'New order, for the team', 'customer' => 'Order received, for the buyer'],
     'placeholders' => ['number' => 'Order number', 'total' => 'Total', 'name' => 'Buyer\'s name', 'phone' => 'Phone', 'delivery' => 'Delivery'],
+    'status' => ['new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
 ];

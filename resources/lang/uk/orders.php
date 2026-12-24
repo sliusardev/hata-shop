@@ -12,4 +12,5 @@ return [
     'bell' => ['title' => 'Нове замовлення', 'body' => '№ :number, :total', 'open' => 'Відкрити'],
     'messages' => ['team' => 'Нове замовлення, команді', 'customer' => 'Замовлення прийнято, покупцеві'],
     'placeholders' => ['number' => 'Номер замовлення', 'total' => 'Сума', 'name' => 'Імʼя покупця', 'phone' => 'Телефон', 'delivery' => 'Доставка'],
+    'status' => ['new' => 'Нове', 'confirmed' => 'Підтверджене', 'shipped' => 'Відправлене', 'completed' => 'Виконане', 'cancelled' => 'Скасоване'],
 ];
