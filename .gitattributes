@@ -1,0 +1,20 @@
+* text=auto eol=lf
+
+*.blade.php diff=html
+*.css diff=css
+*.html diff=html
+*.md diff=markdown
+*.php diff=php
+
+# What a site installs is src/, config/, database/, resources/, composer.json, README.md and LICENSE.
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/docs export-ignore
+/package.json export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml export-ignore
+/pint.json export-ignore
+/testbench.yaml export-ignore
+/tests export-ignore
+/workbench export-ignore

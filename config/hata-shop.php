@@ -1,0 +1,104 @@
+<?php
+
+use HataShop\Resources\CategoryResource;
+use HataShop\Resources\OrderResource;
+use HataShop\Resources\ProductResource;
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Currency
+    |--------------------------------------------------------------------------
+    |
+    | The one currency of every price, an ISO 4217 code.
+    |
+    */
+
+    'currency' => 'UAH',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Address of the catalogue
+    |--------------------------------------------------------------------------
+    |
+    | The first part of every address of the catalogue, per content language:
+    | /catalog, /catalog/<category>, /catalog/<category>/<product>. A language
+    | left out has no catalogue.
+    |
+    */
+
+    'catalog_bases' => [
+        'en' => 'catalog',
+        'uk' => 'kataloh',
+        'ru' => 'katalog',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Address of the cart
+    |--------------------------------------------------------------------------
+    |
+    | Per content language: /cart, /cart/checkout and, once an order is placed,
+    | /cart/<token>. Nothing can be ordered in a language left out.
+    |
+    */
+
+    'cart_bases' => [
+        'en' => 'cart',
+        'uk' => 'koshyk',
+        'ru' => 'korzina',
+    ],
+
+    'checkout_segments' => [
+        'en' => 'checkout',
+        'uk' => 'oformlennia',
+        'ru' => 'oformlenie',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Delivery
+    |--------------------------------------------------------------------------
+    |
+    | The delivery methods a buyer is offered, in this order, by their keys. With
+    | one the choice is not shown; with none an order has no delivery.
+    |
+    */
+
+    'delivery' => ['nova-poshta', 'ukrposhta'],
+
+    // for the suggestions of cities and branches; they are asked for without a key too
+    'nova_poshta' => [
+        'key' => env('NOVA_POSHTA_KEY'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Letters
+    |--------------------------------------------------------------------------
+    |
+    | Where a buyer's answer to the shop's letter goes; null is the site's own
+    | sender.
+    |
+    */
+
+    'reply_to' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Resources
+    |--------------------------------------------------------------------------
+    |
+    | What the panel shows and the public site draws. A site that changes one
+    | extends the package's class and names its own here.
+    |
+    */
+
+    'resources' => [
+        'categories' => CategoryResource::class,
+        'products' => ProductResource::class,
+        'orders' => OrderResource::class,
+    ],
+
+];

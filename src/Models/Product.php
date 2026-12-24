@@ -1,0 +1,120 @@
+<?php
+
+namespace HataShop\Models;
+
+use Hata\Enums\EntryStatus;
+use Hata\Resources\Concerns\HasPublicAddress;
+use Hata\Resources\Concerns\Publishable;
+use Hata\Resources\Concerns\Searchable;
+use Hata\Resources\Concerns\Translatable;
+use HataShop\Models\Concerns\HasPosition;
+use HataShop\Support\Money;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
+
+/**
+ * A product of the catalogue, a record per language in a category of that language. What it is sold as and for how much
+ * are its variants, one set for all its languages.
+ *
+ * @property int $id
+ * @property int|null $category_id
+ * @property string $title
+ * @property string|null $summary
+ * @property string|null $body
+ * @property array<int, mixed>|null $sections rows of `title` and `text`
+ * @property int|null $image_id
+ * @property list<int>|null $gallery
+ * @property int|null $weight_g
+ * @property bool $is_featured
+ * @property int $position
+ * @property string $locale
+ * @property string $translation_group
+ * @property EntryStatus $status
+ * @property Carbon|null $published_at
+ * @property string|null $slug
+ * @property string|null $path
+ * @property Carbon|null $deleted_at
+ * @property-read Category|null $category
+ * @property-read Collection<int, Variant> $variants
+ */
+class Product extends Model
+{
+    // after Translatable: the group is set first
+    use HasPosition;
+    use HasPublicAddress;
+    use Publishable;
+    use Searchable;
+    use SoftDeletes;
+    use Translatable;
+
+    protected $table = 'shop_products';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'sections' => 'array',
+            'gallery' => 'array',
+            'weight_g' => 'integer',
+            'is_featured' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    /**
+     * The variants of the product's group of translations: the same rows from every language.
+     *
+     * @return HasMany<Variant, $this>
+     */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(Variant::class, 'product_group', 'translation_group')->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * What is sold now, from the loaded relation.
+     *
+     * @return Collection<int, Variant>
+     */
+    public function activeVariants(): Collection
+    {
+        return $this->variants->where('is_active', true)->values();
+    }
+
+    /**
+     * The variant a page opens with: the first active one, null when nothing is sold.
+     */
+    public function defaultVariant(): ?Variant
+    {
+        return $this->activeVariants()->first();
+    }
+
+    /**
+     * The price as a list shows it: the lowest of the active variants, with "from" when they differ, or that the
+     * product is not available.
+     */
+    public function priceLine(?string $locale = null): string
+    {
+        $prices = $this->activeVariants()->map(fn (Variant $variant): int => $variant->price()->minor);
+
+        if ($prices->isEmpty()) {
+            return (string) __('hata-shop::shop.unavailable', [], $locale);
+        }
+
+        $lowest = (new Money((int) $prices->min()))->format($locale);
+
+        return $prices->unique()->count() === 1 ? $lowest : (string) __('hata-shop::shop.price_from', ['price' => $lowest], $locale);
+    }
+}

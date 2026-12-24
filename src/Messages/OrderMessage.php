@@ -1,0 +1,114 @@
+<?php
+
+namespace HataShop\Messages;
+
+use Hata\Outbox\OutgoingMessage;
+use Hata\Resources\Resources;
+use HataShop\Models\Order;
+use HataShop\Models\OrderEvent;
+use HataShop\Models\OrderItem;
+use HataShop\Shop;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * What the shop's messages about an order share: the placeholders, what a layout receives, the invented order.
+ */
+abstract class OrderMessage extends OutgoingMessage
+{
+    private const array PLACEHOLDERS = ['number', 'total', 'name', 'phone', 'delivery'];
+
+    /**
+     * `team` or `customer`: the lines `shop.messages.<this>`.
+     */
+    abstract protected function lines(): string;
+
+    public function label(): string
+    {
+        return (string) __("hata-shop::orders.messages.{$this->lines()}");
+    }
+
+    public function group(): string
+    {
+        return (string) __('hata-shop::panel.menu');
+    }
+
+    public function placeholders(): array
+    {
+        return array_combine(self::PLACEHOLDERS, array_map(fn (string $name): string => (string) __("hata-shop::orders.placeholders.{$name}"), self::PLACEHOLDERS));
+    }
+
+    /**
+     * @param  Order  $record
+     */
+    public function values(Model $record): array
+    {
+        return [
+            'number' => (string) $record->number,
+            'total' => $record->total()->format(),
+            'name' => $record->name,
+            'phone' => $record->phone,
+            'delivery' => (string) $this->delivery($record),
+        ];
+    }
+
+    public function defaults(string $locale): array
+    {
+        // a field a message starts without has no line
+        $line = function (string $field) use ($locale): string {
+            $key = "hata-shop::shop.messages.{$this->lines()}.{$field}";
+            $text = (string) __($key, locale: $locale);
+
+            return $text === $key ? '' : $text;
+        };
+
+        return ['subject' => $line('subject'), 'intro' => $line('intro'), 'outro' => $line('outro'), 'short' => $line('short')];
+    }
+
+    public function layouts(): array
+    {
+        return ['full' => "hata-shop::mail.shop-order-{$this->lines()}.full"];
+    }
+
+    /**
+     * @param  Order  $record
+     */
+    public function viewData(Model $record): array
+    {
+        return ['order' => $record, 'items' => $record->items, 'delivery' => $this->delivery($record), 'phones' => Shop::phones()];
+    }
+
+    public function sample(): Order
+    {
+        $order = (new Order)->forceFill([
+            'id' => 0, 'number' => 1024, 'source' => 'cart', 'locale' => app()->getLocale(),
+            'name' => 'Olena Koval', 'phone' => '+380500000000', 'email' => 'olena@example.com',
+            'delivery_method' => 'nova-poshta', 'delivery' => ['city' => 'Київ', 'branch' => '1'],
+            'comment' => null, 'currency' => Shop::currency(), 'total' => '480.00', 'created_at' => now(),
+        ]);
+        $item = (new OrderItem)->forceFill(['title' => 'Crackers', 'variant_name' => '12 × 100 g', 'sku' => 'CR-12', 'url' => null, 'unit_price' => '240.00', 'quantity' => 2, 'total' => '480.00']);
+
+        return $order->setRelation('items', $order->newCollection([$item]))
+            ->setRelation('events', $order->newCollection([(new OrderEvent)->forceFill(['type' => OrderEvent::PLACED])]));
+    }
+
+    /**
+     * "Nova Poshta: Kyiv, 4", or null for an order without delivery.
+     */
+    protected function delivery(Order $order): ?string
+    {
+        if ($order->delivery_method === null) {
+            return null;
+        }
+
+        $locale = app()->getLocale();
+
+        // a method's summary starts with its name; a method the site no longer offers has only its key
+        return Shop::deliveryMethods()->find($order->delivery_method)?->summary($order->delivery ?? [], $locale)
+            ?? implode(': ', array_filter([$order->delivery_method, implode(', ', $order->delivery ?? [])], filled(...)));
+    }
+
+    protected function adminUrl(Order $order): ?string
+    {
+        return app(Resources::class)->find('shop-orders')?->getUrl('edit', ['record' => $order->id]);
+    }
+}

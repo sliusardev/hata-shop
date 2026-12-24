@@ -1,0 +1,165 @@
+# Setting up Hata Shop
+
+## Install
+
+1. `composer require sliusardev/hata-shop` (a site on Hata 0.43 or newer).
+2. List the plugin in the site's panel, a class named in `config('hata.panels')`:
+
+   ```php
+   use Hata\Panels\AdminPanelProvider;
+   use Hata\Panels\Panel;
+   use HataShop\ShopPlugin;
+
+   class SiteAdminPanelProvider extends AdminPanelProvider
+   {
+       public function panel(Panel $panel): Panel
+       {
+           return parent::panel($panel)->plugins([ShopPlugin::make()]);
+       }
+   }
+   ```
+
+3. `php artisan vendor:publish --tag=hata-shop-config`, then set the currency and the catalogue's addresses.
+4. `php artisan migrate`
+5. `php artisan hata:permissions-sync`, then give the roles their permissions in the admin.
+
+The stylesheet is published with Hata's own (`--tag=hata-assets`), or alone with `--tag=hata-shop-assets`.
+
+## Addresses
+
+`catalog_bases` holds the first part of every address, per content language; a language left out has no catalogue.
+
+| Page | Address |
+|---|---|
+| Top categories | `/catalog` |
+| A category, at any depth | `/catalog/<category>` |
+| A product | `/catalog/<category>/<product>` |
+| A product with a variant chosen | `…/<product>?variant=<id>` |
+
+A category's parents are in the trail, not in the address. The canonical address never carries `?variant=`; a wrong one
+opens the default variant.
+
+Unpublishing a category, or moving it to the trash, takes its products off the lists; their own pages still open. To hide
+a product, unpublish the product.
+
+## Cart and orders
+
+`cart_bases` and `checkout_segments` hold the addresses per content language. Nothing can be ordered in a language left
+out of `cart_bases`.
+
+| Page | Address |
+|---|---|
+| Cart | `/cart` |
+| Checkout | `/cart/checkout` |
+| Thank you, one per order | `/cart/<token>` |
+
+- The cart lives in the browser (`localStorage`: ids and quantities). Prices, names and totals are always the server's.
+- Two features (admin, "Features") switch the entrances: `cart` and `quick-order` ("Buy now"). Off, their pages and
+  endpoints answer 404; an order's thank-you page stays open.
+- `php artisan hata:shop-order-number 1500` sets the number the next order gets; numbers never go back.
+- An order placed dispatches `HataShop\Events\OrderPlaced`, after it is stored. A listener that fails does not fail the order.
+- A new order corrected by the buyer (same key, other contacts or delivery) dispatches `HataShop\Events\OrderCorrected`.
+
+The phones a buyer without JavaScript is told, in a provider's `boot()`:
+
+```php
+Shop::phonesUsing(fn (): array => array_column(global_field('phones', []), 'number'));
+```
+
+### Orders in the admin, and messages
+
+"Orders" is a read-only list and card: goods, buyer, delivery, history and where the messages went. Permissions:
+`shop-orders.view`, and `shop-order-messages.send` for "Send again"; after an update run
+`php artisan migrate` (until then a new order is refused) and `php artisan hata:permissions-sync`. A new order rings the bell of everyone who may view orders.
+
+| Message ("Templates") | To | At the start |
+|---|---|---|
+| `shop.order-team` | the channels picked for it | on, no channel picked |
+| `shop.order-customer` | the buyer's email, in the order's language | off |
+
+A new order sends both, a corrected one the team's again, marked. Set the channel up ("Channels") and pick it for the
+team's message. `reply_to` in `config/hata-shop.php` is where a buyer's answer goes. The letters are
+`hata-shop::mail.shop-order-team.full` and `…shop-order-customer.full`; a site draws its own under `resources/views/hata/mail/`
+(`hata:mail-layout`), and the words are edited in the admin.
+
+### Delivery
+
+`delivery` lists the methods offered, in order: `nova-poshta`, `ukrposhta`. Nova Poshta offers cities and branches while
+the buyer types (`NOVA_POSHTA_KEY` in `.env`; it is asked without a key too); when it does not answer, the fields take any
+text. A method of one's own extends `HataShop\Delivery\DeliveryMethod`:
+
+```php
+Shop::deliveryMethods()->add(new Courier('courier')); // then 'courier' in the config's `delivery`
+```
+
+### In a theme
+
+Print the script once in the layout's head: `{{ HataShop\Shop::scripts() }}`. It needs no build and no library. In a language
+without a cart, or with both features off, it prints nothing. What it looks for in the markup:
+
+| Attribute | Meaning |
+|---|---|
+| `data-shop-add="<variant id>"`, `data-shop-buy="<variant id>"` | "Add to cart", "Buy now"; `data-shop-qty="<selector>"` names the input with the quantity, `data-shop-added-text` the words shown for two seconds after adding |
+| `data-shop-count` | the number of things in the cart; `hidden` while it is empty |
+| `data-shop-peek` around the link to the cart and a `data-shop-panel` | the cart at a glance: opens under the mouse and for five seconds after adding, last added first; not on a page with its own `data-shop-cart` |
+| `data-shop-cart`, `data-shop-total`, `data-shop-status` | where the lines, the total and messages go; of several places for messages the last one not inside a `hidden` part speaks, so a page keeps one outside `data-shop-filled` |
+| `data-shop-filled`, `data-shop-empty` | shown while there is, or is not, anything in it |
+| `data-shop-line="<variant id>"` around `data-shop-quantity`, `data-shop-remove` | one line, in the `lines` view |
+| `data-shop-step="1"`, `"-1"` | a button beside an input with a quantity |
+| `data-shop-dialog`, `data-shop-close` | the `<dialog>` of "Buy now" and its close button |
+| `data-shop-form="cart"`, `"quick"` | the order form; `data-shop-error="<field>"` takes the error of a field |
+
+The parts are ready to include: `hata-shop::site.partials.peek` (the panel, classes `shop-peek`, `shop-peek-goods`), `hata-shop::site.partials.order-form` (`source`, `methods`) and
+`hata-shop::site.quick-order`. The list of suggestions the script makes has the class `shop-options`; the wrapper of its
+field needs `position: relative`.
+
+On `document` it tells of `shop:changed` (`detail.count`) and `shop:placed` (`detail.source`, `detail.url`), for a notice or an
+analytics counter.
+
+### What the script asks
+
+Under `/_shop/<language code>/`, JSON, only from the site's own pages, with no session:
+
+| Request | Answer |
+|---|---|
+| `POST quote` `{items: [{id, qty}]}` | `{items, gone, count, total, total_text, html}` |
+| `POST orders` | 201 `{ok, url}`; 409 `{error: "changed", message, quote}`; 422 `{errors}`; 429 `{message}` |
+| `GET delivery/<method>/<field>?q=&refs[city]=` | `{options: [{label, ref}]}` |
+
+## Changing a resource
+
+Extend the package's class and name yours in `config/hata-shop.php`:
+
+```php
+'resources' => [
+    'categories' => CategoryResource::class,
+    'products' => App\Hata\Resources\ProductResource::class,
+],
+```
+
+## A theme's own pages
+
+Without them the package's plain pages are drawn. A theme replaces each with a view in its folder:
+
+| View | Receives, besides Hata's variables |
+|---|---|
+| `resources/shop-categories/list.blade.php` | `records`: the top categories, `publicImage` loaded |
+| `resources/shop-categories/show.blade.php` | `subcategories` (public, `publicImage` loaded); `records`: the products of the category and of everything below it, 24 a page, `publicImage` and `variants` loaded |
+| `resources/shop-products/show.blade.php` | `variants`: those sold; `variant`: the chosen one, null when nothing is sold; `sections`: a list of `title` and `html` |
+| `shop/cart.blade.php` | nothing: the script fills it |
+| `shop/checkout.blade.php` | `methods`: the delivery methods offered |
+| `shop/thanks.blade.php` | `order`, its `items` loaded; print nothing of the buyer there, the address may be shared |
+| `shop/lines.blade.php` | `quote`: `lines` (each `title()`, `variantName()`, `url()`, `price()`, `total()`, `quantity`, `product` with `publicImage`), `total()`, `count()` |
+
+What a view needs of a product, with no query:
+
+- `$product->priceLine()`: "from 120 ₴", or "Not available"
+- `$product->defaultVariant()`: null when nothing is sold
+- `$variant->name()`, `$variant->price()->format()`, `$variant->oldPrice()?->format()`, `$variant->unitPrice()?->format()` (one pack of a box)
+
+And of the catalogue, for a menu, cards or chips (`HataShop\Shop::catalogue()`, three queries a page at most):
+
+- `->top()`, `->below($category)`: the public categories, `publicImage` loaded
+- `->count($category)`: how many products its page lists
+
+A product describes itself to search engines (schema.org `Product`, an `Offer` for each variant sold) whatever draws it.

@@ -1,0 +1,178 @@
+<?php
+
+namespace HataShop\Actions;
+
+use Hata\Inbox\MaskedIp;
+use HataShop\Cart\OrderRefused;
+use HataShop\Cart\OrderRequest;
+use HataShop\Cart\Quote;
+use HataShop\Cart\QuoteLine;
+use HataShop\Delivery\DeliveryMethod;
+use HataShop\Enums\OrderStatus;
+use HataShop\Events\OrderCorrected;
+use HataShop\Events\OrderPlaced;
+use HataShop\Models\Order;
+use HataShop\Models\OrderEvent;
+use HataShop\Shop;
+use HataShop\Support\OrderNumbers;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Stores one order at the server's prices, whichever entrance it came by.
+ */
+final class PlaceOrder
+{
+    public function __construct(private readonly OrderNumbers $numbers) {}
+
+    /**
+     * The numbers are locked first, so two sendings of one key wait for each other: the second finds the first's order
+     * and returns it, whatever has changed since. Its contacts and delivery are taken while nobody works on the order: the
+     * buyer who never saw the answer may have corrected the phone.
+     *
+     * @throws OrderRefused when nothing is stored
+     */
+    public function handle(OrderRequest $request): Order
+    {
+        $order = DB::transaction(function () use ($request): Order {
+            $this->numbers->lock();
+
+            $placed = Order::query()->where('idempotency_key', strtolower($request->key))->lockForUpdate()->first();
+
+            return $placed === null ? $this->store($request) : $this->correct($placed, $request);
+        }, attempts: 3);
+
+        if ($order->wasRecentlyCreated) {
+            rescue(fn () => OrderPlaced::dispatch($order));
+        } elseif ($order->wasChanged()) {
+            rescue(fn () => OrderCorrected::dispatch($order));
+        }
+
+        return $order;
+    }
+
+    /**
+     * The order this key already made.
+     */
+    public function placed(string $key): ?Order
+    {
+        return Order::query()->where('idempotency_key', strtolower($key))->first();
+    }
+
+    /**
+     * What a repeated sending says otherwise than the order: the new values by column. Empty once the order is in work.
+     *
+     * @return array<string, mixed>
+     */
+    public function corrections(Order $order, OrderRequest $request): array
+    {
+        if ($order->status !== OrderStatus::New) {
+            return [];
+        }
+
+        // the method the order already has stays valid, though the site may have stopped offering it
+        $method = $request->deliveryMethod !== null && $request->deliveryMethod === $order->delivery_method
+            ? Shop::deliveryMethods()->find($request->deliveryMethod)
+            : $this->deliveryMethod($request->deliveryMethod);
+
+        return array_filter(
+            self::contacts($request, $method),
+            fn (mixed $value, string $column): bool => self::sorted($value) !== self::sorted($order->getAttribute($column)),
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
+
+    private function correct(Order $order, OrderRequest $request): Order
+    {
+        $corrections = $this->corrections($order, $request);
+
+        if ($corrections !== []) {
+            $before = $order->only(array_keys($corrections));
+            $order->update($corrections);
+            $order->events()->create(['type' => OrderEvent::CORRECTED, 'data' => $before]);
+        }
+
+        return $order;
+    }
+
+    /**
+     * MySQL keeps the keys of a JSON column in an order of its own.
+     */
+    private static function sorted(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function contacts(OrderRequest $request, ?DeliveryMethod $method): array
+    {
+        return [
+            'name' => $request->name,
+            'phone' => $request->phone,
+            'email' => $request->email,
+            'delivery_method' => $method?->key,
+            'delivery' => $method === null ? null : array_filter(array_intersect_key($request->delivery, array_flip($method->fields())), filled(...)),
+            'comment' => $request->comment,
+        ];
+    }
+
+    private function store(OrderRequest $request): Order
+    {
+        $quote = Quote::of($request->items, $request->locale);
+
+        if ($quote->lines->isEmpty() || $quote->gone !== [] || $quote->total()->minor !== $request->seenTotal->minor) {
+            throw new OrderRefused(OrderRefused::CHANGED, $quote);
+        }
+
+        $method = $this->deliveryMethod($request->deliveryMethod);
+
+        $order = Order::query()->create([
+            'number' => $this->numbers->take(),
+            'token' => strtolower((string) Str::ulid()),
+            'idempotency_key' => strtolower($request->key),
+            'status' => OrderStatus::New,
+            'source' => $request->source,
+            'locale' => $request->locale,
+            ...self::contacts($request, $method),
+            'currency' => Shop::currency(),
+            'total' => $quote->total()->toDecimal(),
+            'page_url' => $request->pageUrl,
+            'ip' => MaskedIp::of($request->ip),
+        ]);
+
+        $order->items()->createMany($quote->lines->map(fn (QuoteLine $line): array => [
+            'variant_id' => $line->variant->id,
+            'title' => $line->title(),
+            'variant_name' => $line->variantName(),
+            'sku' => $line->variant->sku,
+            'url' => $line->url(),
+            'unit_price' => $line->price()->toDecimal(),
+            'quantity' => $line->quantity,
+            'total' => $line->total()->toDecimal(),
+        ])->all());
+
+        $order->events()->create(['type' => OrderEvent::PLACED]);
+
+        return $order;
+    }
+
+    /**
+     * Null only where the site offers no method at all.
+     */
+    private function deliveryMethod(?string $key): ?DeliveryMethod
+    {
+        $enabled = Shop::deliveryMethods()->enabled();
+
+        if ($enabled === [] && $key === null) {
+            return null;
+        }
+
+        return array_find($enabled, fn (DeliveryMethod $method): bool => $method->key === $key) ?? throw new OrderRefused(OrderRefused::DELIVERY);
+    }
+}

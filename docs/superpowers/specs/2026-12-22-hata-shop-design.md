@@ -12,7 +12,7 @@ retailer's shop: a catalogue, a cart, an order the manager confirms by phone, le
 - A site gets a working shop by requiring the package, listing one plugin and drawing (or not) its theme views.
 - An order is never lost: it is a database record first and a letter second.
 - Prices are always the server's.
-- Catalogue pages cost no session, no cart query and no Livewire.
+- Catalogue pages cost no cart query and no Livewire, and no session beyond the one Hata starts for any record's page.
 - Everything in the admin stands on Hata's Resource/Page/Form/Action/Widget API, extendable through its registries.
 
 **Non-goals of v1** (each has a seam, none is built): online payment, discounts and coupons, stock, customer accounts,
@@ -76,6 +76,8 @@ Money is `decimal(12,2)`, computed in integer minor units by one `Money` class; 
 - The form says under the rows that they are shared by every language.
 - A product always has at least one variant; the first active one is the default. None active: "not available", no button.
 - The visible name comes from a language line ("Box of :count packs"), else `label`.
+- With more than one active variant each has a visible name, and no two the same: the form refuses the rest. An old price is
+  higher than the price.
 - Products do not leave or join a translation group (`allowsTranslationRegrouping()` is false), so variants are never orphaned or
   mixed (Call: `UnlinkTranslation` writes past the model, so there is no place to copy them). A translation is made from the
   product's form. Deleting the last record of a group for good deletes them.
@@ -139,7 +141,8 @@ a quantity and the same form.
 3. Variants are read with their current prices. The form sends the total the buyer saw; **when it differs, or
    something is no longer sold, the answer is 409 with a new quote** and the buyer confirms again.
 4. One transaction: the number, the order, the items, the event. A repeated `idempotency_key` returns the order already
-   made, so a double click or a retry makes one order.
+   made, so a double click or a retry makes one order. While that order is `new`, other contacts or delivery in the retry replace
+   its own (the buyer never saw the answer and corrected the phone); the event `corrected` keeps what they were.
 5. After the commit: `OrderPlaced`, then letters and the bell, all queued. **Mail that fails never fails the order.**
 6. The answer is the thank-you address (`…/<token>`): number, lines, total, what happens next. No name, phone or address
    is printed there, since the link may be shared. The cart is emptied.
@@ -244,3 +247,19 @@ Licence: MIT, as Hata (owner, 2026-12-22).
 - The cost table counts the queries for subcategories, parents and the sections' pictures, which it had left out.
 - Categories keep their translation group too (Call): moving one to another language would leave its subcategories behind.
 - Deleting a category for good leaves its products and subcategories in place without a category, with redirects (Call).
+- **2026-12-23, while planning the cart** (`docs/superpowers/plans/2026-12-23-cart.md`): an order's totals are `decimal(18,2)`, since
+  the largest cart does not fit in 12 digits; the IP is stored masked, as Hata's form messages store it (Call); a quote costs a third
+  query, for the pictures of its lines; a repeated `idempotency_key` is answered before the price check, or a retry after a price
+  change would ask to confirm an order already made; the payment methods come with the settings page, which holds their texts.
+- **2026-12-23, the owner's wish:** the admin has a section of templates of the messages sent to customers, for email and for the other
+  channels. It is designed together with the letters (step 4).
+- **2026-12-24, after the review of the cart:** a press on "Place the order" right after a change of quantity sends the new total at once
+  only when the prices and the goods are those the buyer saw; else it shows them and waits for a second press. A query the
+  carrier refuses for its letters or its city is an empty list, not an outage. A language without a cart takes no orders. The
+  owner's decision: a retry corrects the contacts and delivery of an order that is still `new`. The manager's letter of step 4 must
+  tell of such a correction.
+- **2026-12-24, the owner's wish: the cart at a glance.** Pointing at the cart with a mouse opens a panel with its goods, last added
+  first, the total and "Go to the cart"; it opens for five seconds after "Add to cart" too, also on a phone. A click on the cart
+  leads to the cart. A page asks for a quote only when the panel opens: one per adding, one per first look.
+- **2026-12-24, the owner's decision:** the templates of messages to customers are a section of Hata itself; the shop adds its events
+  to it (order accepted, confirmed, sent).

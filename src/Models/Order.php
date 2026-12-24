@@ -1,0 +1,106 @@
+<?php
+
+namespace HataShop\Models;
+
+use Hata\Channels\HasDeliveries;
+use Hata\Resources\Concerns\Searchable;
+use HataShop\Enums\OrderStatus;
+use HataShop\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * An order as the buyer left it, with a snapshot of its goods. Made by `PlaceOrder` alone.
+ *
+ * @property int $id
+ * @property int $number
+ * @property string $token the thank-you page's address
+ * @property string $idempotency_key
+ * @property OrderStatus $status
+ * @property string $source `cart` or `quick`
+ * @property string $locale
+ * @property string $name
+ * @property string $phone
+ * @property string|null $email
+ * @property string|null $delivery_method
+ * @property array<string, string>|null $delivery
+ * @property string|null $payment_method
+ * @property string|null $comment
+ * @property string $currency
+ * @property string $total
+ * @property string|null $manager_note
+ * @property string|null $page_url
+ * @property string|null $ip masked
+ * @property Carbon|null $created_at
+ * @property-read Collection<int, OrderItem> $items
+ * @property-read Collection<int, OrderEvent> $events
+ */
+class Order extends Model
+{
+    use HasDeliveries;
+    use Searchable { scopeSearch as scopeSearchText; }
+
+    protected $table = 'shop_orders';
+
+    protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return [
+            'number' => 'integer',
+            'status' => OrderStatus::class,
+            'delivery' => 'array',
+            'total' => 'decimal:2',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        // an order is written by the checkout, not by its resource
+        static::saving(fn (Order $order) => $order->fillSearchIndex([]));
+    }
+
+    /**
+     * A phone is searched as a person types it (`067 123-45-67` finds `+380671234567`), a number as it is shown
+     * (`№ 1024`).
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeSearch(Builder $query, ?string $term): void
+    {
+        $term = (string) preg_replace('/^\s*[№#]\s*/u', '', trim((string) $term));
+        $this->scopeSearchText($query, preg_match('/^\+?[\d\s().\-]*\d[\d\s().\-]*$/', $term) === 1 ? preg_replace('/\D/', '', $term) : $term);
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $texts
+     */
+    protected function searchIndexOf(array $texts): string
+    {
+        return static::searchableText([$this->number, $this->name, $this->phone, ...$texts]);
+    }
+
+    /**
+     * @return HasMany<OrderItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class, 'order_id')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<OrderEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(OrderEvent::class, 'order_id')->orderBy('id');
+    }
+
+    public function total(): Money
+    {
+        return Money::fromDecimal($this->total);
+    }
+}

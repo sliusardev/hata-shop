@@ -1,0 +1,196 @@
+<?php
+
+namespace HataShop\Http\Controllers;
+
+use Hata\Hata;
+use Hata\Inbox\Contacts;
+use Hata\Inbox\MaskedIp;
+use HataShop\Actions\PlaceOrder;
+use HataShop\Cart\CartItems;
+use HataShop\Cart\InvalidCart;
+use HataShop\Cart\OrderRefused;
+use HataShop\Cart\OrderRequest;
+use HataShop\Cart\QuoteAnswer;
+use HataShop\Enums\OrderStatus;
+use HataShop\Shop;
+use HataShop\Support\Money;
+use HataShop\Support\Phone;
+use HataShop\Support\ShopPages;
+use Illuminate\Cache\RateLimiter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Takes an order from the checkout page or from "Buy now".
+ */
+class OrderController
+{
+    /**
+     * Orders one visitor may place in ten minutes. An attempt that is refused does not count.
+     */
+    private const int LIMIT = 5;
+
+    private const int LIMIT_SECONDS = 600;
+
+    public function __construct(private readonly PlaceOrder $place, private readonly RateLimiter $limiter, private readonly ShopPages $pages) {}
+
+    public function __invoke(Request $request): JsonResponse
+    {
+        // no address for the thank-you page: nothing can be ordered in this language
+        abort_if($this->pages->cartUrl(app()->getLocale()) === null, 404);
+
+        $data = self::clean($request->json()->all());
+
+        // a bot filled in what no person sees: it is answered as a person is, and nothing is stored
+        if (filled($data['_gotcha'] ?? null)) {
+            return $this->thanks(strtolower((string) Str::ulid()));
+        }
+
+        // an answer was lost on the way and the browser sends again: the order is made, whatever has changed since; only
+        // the contacts and the delivery may still be corrected, until somebody works on it
+        $key = $data['key'] ?? null;
+        $placed = is_string($key) && Str::isUuid($key) ? $this->place->placed($key) : null;
+
+        if ($placed !== null && $placed->status !== OrderStatus::New) {
+            return $this->thanks($placed->token);
+        }
+
+        $source = ($data['source'] ?? null) === OrderRequest::QUICK ? OrderRequest::QUICK : OrderRequest::CART;
+        abort_if($placed === null && Hata::features()->inactive($source === OrderRequest::QUICK ? 'quick-order' : 'cart'), 404);
+
+        $visitor = 'hata-shop-orders:'.hash_hmac('sha256', MaskedIp::visitor($request->ip()), (string) config('app.key'));
+
+        $limited = rescue(fn (): bool => $this->limiter->tooManyAttempts($visitor, self::LIMIT), false);
+
+        if ($limited && $placed === null) {
+            return $this->limited();
+        }
+
+        try {
+            $wanted = $this->read($data, $source, $request);
+
+            if ($limited) {
+                return $this->place->corrections($placed, $wanted) === [] ? $this->thanks($placed->token) : $this->limited();
+            }
+
+            $order = $this->place->handle($wanted);
+        } catch (ValidationException $exception) {
+            return $this->invalid(array_map(fn (array $messages): string => (string) reset($messages), $exception->errors()));
+        } catch (InvalidCart) {
+            return $this->invalid(['items' => (string) __('hata-shop::shop.errors.items')]);
+        } catch (OrderRefused $refused) {
+            return $refused->quote === null
+                ? $this->invalid(['delivery_method' => (string) __('hata-shop::shop.errors.delivery')])
+                : response()->json(['error' => $refused->reason, 'message' => __('hata-shop::shop.errors.changed'), 'quote' => QuoteAnswer::of($refused->quote)], 409);
+        }
+
+        if ($order->wasRecentlyCreated || $order->wasChanged()) {
+            rescue(fn () => $this->limiter->hit($visitor, self::LIMIT_SECONDS));
+        }
+
+        return $this->thanks($order->token);
+    }
+
+    /**
+     * @param  array<mixed>  $data
+     * @param  OrderRequest::CART|OrderRequest::QUICK  $source
+     *
+     * @throws ValidationException|InvalidCart
+     */
+    private function read(array $data, string $source, Request $request): OrderRequest
+    {
+        $items = CartItems::read($data['items'] ?? null);
+        $method = array_find(Shop::deliveryMethods()->enabled(), fn ($method): bool => $method->key === ($data['delivery_method'] ?? null));
+        $phone = is_string($data['phone'] ?? null) ? Phone::normalize($data['phone']) : null;
+        $lines = 'hata-shop::shop.errors.';
+
+        $rules = [
+            'key' => ['required', 'uuid'],
+            'total' => ['required', 'string', 'regex:/^\d{1,15}(\.\d{1,2})?$/D'],
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', fn (string $attribute, mixed $value, callable $fail) => $phone === null ? $fail(__("{$lines}phone")) : null],
+            'email' => ['nullable', 'string', 'max:160', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Contacts::isEmail($value) ? null : $fail(__("{$lines}email"))],
+            'comment' => ['nullable', 'string', 'max:2000'],
+            'delivery' => ['nullable', 'array'],
+        ];
+
+        foreach ($method?->rules() ?? [] as $field => $of) {
+            $rules["delivery.{$field}"] = $of;
+        }
+
+        /** @var array{key: string, total: string, name: string, phone: string, email?: string|null, comment?: string|null} $valid */
+        $valid = Validator::make($data, $rules, [
+            'name.required' => __("{$lines}name"),
+            'phone.required' => __("{$lines}phone"),
+            'required' => __("{$lines}required"),
+            'max' => __("{$lines}long"),
+            'string' => __("{$lines}invalid"),
+            'array' => __("{$lines}invalid"),
+            'uuid' => __("{$lines}invalid"),
+            'regex' => __("{$lines}invalid"),
+        ])->validate();
+
+        return new OrderRequest(
+            key: $valid['key'],
+            source: $source,
+            locale: app()->getLocale(),
+            items: $items,
+            seenTotal: Money::fromDecimal($valid['total']),
+            name: Str::squish($valid['name']),
+            phone: (string) $phone,
+            email: $valid['email'] ?? null,
+            deliveryMethod: is_string($data['delivery_method'] ?? null) ? $data['delivery_method'] : null,
+            delivery: array_filter((array) ($data['delivery'] ?? []), is_string(...)),
+            comment: $valid['comment'] ?? null,
+            pageUrl: self::pageUrl($request),
+            ip: $request->ip(),
+        );
+    }
+
+    /**
+     * @param  array<string, string>  $errors
+     */
+    private function invalid(array $errors): JsonResponse
+    {
+        return response()->json(['error' => 'invalid', 'errors' => $errors], 422);
+    }
+
+    private function limited(): JsonResponse
+    {
+        return response()->json(['error' => 'limit', 'message' => __('hata-shop::shop.errors.limit')], 429);
+    }
+
+    private function thanks(string $token): JsonResponse
+    {
+        return response()->json(['ok' => true, 'url' => $this->pages->thanksUrl($token, app()->getLocale())], 201);
+    }
+
+    /**
+     * Without the control characters no field has (PostgreSQL stores no zero byte), a line break aside; empty text is
+     * none.
+     *
+     * @param  array<mixed>  $data
+     * @return array<mixed>
+     */
+    private static function clean(array $data): array
+    {
+        return array_map(fn (mixed $value): mixed => match (true) {
+            is_array($value) => self::clean($value),
+            is_string($value) => trim((string) preg_replace('/[\x00-\x08\x0B-\x1F\x7F]/', '', str_replace("\r\n", "\n", $value))) ?: ($value === '0' ? '0' : null),
+            default => $value,
+        }, $data);
+    }
+
+    /**
+     * The page of this site the order was made on, without its query.
+     */
+    private static function pageUrl(Request $request): ?string
+    {
+        $referer = (string) $request->headers->get('Referer');
+
+        return parse_url($referer, PHP_URL_HOST) === $request->getHost() && mb_check_encoding($referer, 'UTF-8') ? Str::limit(strtok($referer, '?#') ?: '', 2048, '') : null;
+    }
+}

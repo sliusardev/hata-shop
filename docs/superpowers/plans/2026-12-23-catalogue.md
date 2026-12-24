@@ -64,7 +64,7 @@ In `~/Herd/hata`, branch `shop-needs` from `main`. Five general additions; nothi
 - `ReorderRecords::handle(HataUser $actor, Resource $resource, string $locale, int $id, int $to): void`.
 - `@stack('head')` in the built-in site layout, after Hata's own styles.
 
-- [ ] **Step 1: failing tests for the four small ones**
+- [x] **Step 1: failing tests for the four small ones**
 
 ```php
 it('asks a relationship repeater for its fewest rows', ...);
@@ -76,9 +76,9 @@ it('lets a resource complete the trail', ...);
 it('prints what a view pushes to the head', ...);
 ```
 
-- [ ] **Step 2:** `vendor/bin/pest --compact tests/Feature/Resources/HasManyRowsTest.php tests/Feature/Resources/PublicPageTest.php`: the new ones fail.
-- [ ] **Step 3: implement them**, run again, all pass. Commit.
-- [ ] **Step 4: failing tests for the order**
+- [x] **Step 2:** `vendor/bin/pest --compact tests/Feature/Resources/HasManyRowsTest.php tests/Feature/Resources/PublicPageTest.php`: the new ones fail.
+- [x] **Step 3: implement them**, run again, all pass. Commit.
+- [x] **Step 4: failing tests for the order**
 
 ```php
 it('moves a record and numbers the list 1..n', ...);          // [A,B,C], C to 0 → C,A,B = 1,2,3
@@ -88,10 +88,10 @@ it('refuses a record the user\'s query does not show', ...);
 it('offers the order only for a whole list', ...);             // hidden with a search, a filter, the Trash tab or over 200 records
 ```
 
-- [ ] **Step 5: implement.** A "Reorder" button in the list's toolbar turns the mode on: one language (the list's, else the default one), every record on one page, sorted by the column, a handle and up/down buttons on each row through the shared drag (`sortableRows({action: 'moveTo', byId: true})`). Each drop is one request; the action locks the listed rows in key order, then writes only the numbers that changed. Without the mode the list costs nothing more.
-- [ ] **Step 6:** the tests pass; the browser test drags a row and moves one by keyboard (`npm run build` first, commit `dist/`).
-- [ ] **Step 7:** specs, guide, decision, roadmap. PHPStan and Pint clean. Commit.
-- [ ] **Step 8:** the full suite on SQLite, MySQL and PostgreSQL, and the browser suite. **Stop: the owner's yes to merge, push and tag v0.42.0.**
+- [x] **Step 5: implement.** A "Reorder" button in the list's toolbar turns the mode on: one language (the list's, else the default one), every record on one page, sorted by the column, a handle and up/down buttons on each row through the shared drag (`sortableRows({action: 'moveTo', byId: true})`). Each drop is one request; the action locks the listed rows in key order, then writes only the numbers that changed. Without the mode the list costs nothing more.
+- [x] **Step 6:** the tests pass; the browser test drags a row and moves one by keyboard (`npm run build` first, commit `dist/`).
+- [x] **Step 7:** specs, guide, decision, roadmap. PHPStan and Pint clean. Commit.
+- [x] **Step 8:** the full suite on SQLite, MySQL and PostgreSQL, and the browser suite. **Stop: the owner's yes to merge, push and tag v0.42.0.**
 
 ---
 
@@ -100,7 +100,7 @@ it('offers the order only for a whole list', ...);             // hidden with a 
 **Files:** `composer.json`, `phpunit.xml`, `phpstan.neon`, `pint.json`, `testbench.yaml`, `.gitattributes`, `.github/workflows/tests.yml` (light, as Hata's: Pint, PHPStan, SQLite on PHP 8.5), `config/hata-shop.php`, the provider, the plugin, `Shop`, `Category`, `HasPosition`, `CategoryTree`, `CategoryResource`, migration `create_shop_categories_table`, lang files, `workbench/`, `tests/{Pest,TestCase}.php`
 - Test: `tests/Feature/{PluginTest,CategoryTest,TranslationParityTest}.php`
 
-Until v0.42.0 is on Packagist, a git-ignored `composer.local.json` (used through `COMPOSER=composer.local.json`) holds the path repository to `../hata`; `composer.json` itself never does.
+Changed while building: v0.42.0 was on Packagist before the package was started, so no local path repository was needed. `CategoryTree::branchIds()` was added: the whole branch with drafts and the trash, where a category may not be moved. A draft parent is left out of `parents()`, those above it stay, as in Hata's own trail.
 
 **Interfaces (produces):**
 - Config: `currency` `'UAH'`; `catalog_bases` `['en' => 'catalog', 'uk' => 'kataloh', 'ru' => 'katalog']`; `resources` `['categories' => CategoryResource::class, 'products' => ProductResource::class]`.
@@ -110,7 +110,7 @@ Until v0.42.0 is on Packagist, a git-ignored `composer.local.json` (used through
 - `Category::parent(): BelongsTo`, `Category::children(): HasMany`.
 - `CategoryTree::subtreeIds(Category $category): Illuminate\Database\Query\Builder` (the category and every **public** one below it, as a subquery) and `CategoryTree::parents(Category $category): Collection` (public ones, root first, one query). Both are one `with recursive` joined by `union`, not `union all`, so a loop ends.
 
-- [ ] **Step 1: failing tests**
+- [x] **Step 1: failing tests**
 
 ```php
 it('shows nothing in a panel that does not list the plugin', ...);
@@ -123,9 +123,9 @@ it('survives a loop already in the table', ...);                 // subtreeIds()
 it('shares the picture and the place between languages', ...);
 ```
 
-- [ ] **Step 2:** `vendor/bin/pest --compact`: they fail.
-- [ ] **Step 3: implement.** Form: title, parent (a relationship `Select`, searchable), description, picture aside (`shared()`). `reorderable()` returns `'position'`, `defaultSort()` `['position', 'asc']`. `allowsTranslationRegrouping()` is false, as for products. Icon and menu order: products 10, categories 20.
-- [ ] **Step 4:** tests, PHPStan and Pint pass. Commit.
+- [x] **Step 2:** `vendor/bin/pest --compact`: they fail.
+- [x] **Step 3: implement.** Form: title, parent (a relationship `Select`, searchable), description, picture aside (`shared()`). `reorderable()` returns `'position'`, `defaultSort()` `['position', 'asc']`. `allowsTranslationRegrouping()` is false, as for products. Icon and menu order: products 10, categories 20.
+- [x] **Step 4:** tests, PHPStan and Pint pass. Commit.
 
 ---
 
@@ -134,6 +134,13 @@ it('shares the picture and the place between languages', ...);
 **Files:** `Money`, `Product`, `Variant`, `ProductResource`, migrations `create_shop_products_table`, `create_shop_variants_table`, lang lines
 - Test: `tests/Unit/MoneyTest.php`, `tests/Feature/{VariantsTest,ProductTest}.php`
 
+Changed while building:
+- `ProductResource::publicAddress()` came with this task, so products get their slugs from the first one; the package's views, the trail and the structured data stay in Task 4.
+- Names are held stricter than "two without a name": with more than one active variant each needs units or a label, and no two may have the same visible name (`Rules\DistinctVariant`, the error on the row's `label`). A nameless choice beside a named one would be a blank link.
+- The list's price is `Product::priceLine()`: "from" only when the active prices differ, "Not available" without an active variant.
+- A replicated product goes last (its `position` is not copied).
+- `Shop::currency()`; what a visitor reads is in `lang/<locale>/shop.php` (`en`, `uk`, `ru`).
+
 **Interfaces (produces):**
 - `Money::fromDecimal(string|int $amount): self`, `->minor: int`, `->times(int $quantity): self`, `->plus(self $other): self`, `->toDecimal(): string` (`'120.50'`), `->format(?string $locale = null): string` (`NumberFormatter`; no fraction when it is zero). `fromDecimal()` works on the string and never through a float.
 - `shop_products`: `category_id` (nullable in the table, `nullOnDelete`, required in the form), `title`, `summary` (text), `body` (longText), `sections` (json), `image_id`, `gallery` (json), `weight_g` (nullable unsigned int), `is_featured` (bool), `position`, and the same macros as categories.
@@ -141,7 +148,7 @@ it('shares the picture and the place between languages', ...);
 - `Product::category(): BelongsTo`, `Product::variants(): HasMany` (`product_group` ↔ `translation_group`, ordered by `position`, `id`), `Product::activeVariants(): Collection` and `Product::defaultVariant(): ?Variant` (both from the loaded relation).
 - `Variant::name(?string $locale = null): ?string`: the `units` line, else `label`, else null; `Variant::price(): Money`, `Variant::oldPrice(): ?Money`.
 
-- [ ] **Step 1: failing tests.** The first file proves the spec's first promise:
+- [x] **Step 1: failing tests.** The first file proves the spec's first promise:
 
 ```php
 it('keeps one set of variants for every language', ...);
@@ -157,9 +164,9 @@ it('names a variant by its units in each language', ...);         // 'Box of 25 
 it('counts money without floats', ...);                           // fromDecimal('0.10')->times(3)->minor === 30; '19.99' → 1999
 ```
 
-- [ ] **Step 2:** they fail.
-- [ ] **Step 3: implement.** Form in tabs: Main (title, category, summary, body), Variants (the `Repeater` with `relationship()->sharedByTranslations()->orderColumn('position')->minItems(1)`), Sections (a plain `Repeater`: title and `RichEditor`), Photos (gallery, shared). Aside: picture, featured, weight (all shared). One field a row outside the variants. List: picture, title, category, "from" price, state; filters by category and featured; Replicate in the rows and over the form; `reorderable()` `'position'`. The list reads its variants in one eager load.
-- [ ] **Step 4:** tests, PHPStan and Pint pass. Commit.
+- [x] **Step 2:** they fail.
+- [x] **Step 3: implement.** Form in tabs: Main (title, category, summary, body), Variants (the `Repeater` with `relationship()->sharedByTranslations()->orderColumn('position')->minItems(1)`), Sections (a plain `Repeater`: title and `RichEditor`), Photos (gallery, shared). Aside: picture, featured, weight (all shared). One field a row outside the variants. List: picture, title, category, "from" price, state; filters by category and featured; Replicate in the rows and over the form; `reorderable()` `'position'`. The list reads its variants in one eager load.
+- [x] **Step 4:** tests, PHPStan and Pint pass. Commit.
 
 ---
 
@@ -168,12 +175,20 @@ it('counts money without floats', ...);                           // fromDecimal
 **Files:** both resources (public methods), the four views, `resources/css/shop.css`, `README.md`, `docs/setup.md`, the spec
 - Test: `tests/Feature/{CataloguePagesTest,ProductPageTest,CatalogueCostTest}.php`
 
+Changed while building:
+- No test for "starts no session": every page Hata finds a record for passes the `web` middleware, so an editor may see the edit link and a draft. The catalogue adds nothing to it: no cart, no Livewire, no query for either.
+- The trail starts with the resource's plural, "Categories", as Hata builds it. A public name apart from the admin's needs a method in Hata.
+- The stylesheet is also published under `hata-assets`, which a site publishes on every composer install; its address carries the file's hash.
+- Sections are read by `Support\ProductSections`. Without pictures a product's page costs 6 queries and a category's at most 7, whatever they hold; pictures add one, those inside sections one more.
+- Step 5 runs on a clean Laravel site of the owner's, not in the demo.
+- The review's six findings are fixed: the guide's panel code, the site's description and picture claimed as the product's, Russian headings, the trail under a hidden category (one more query, only there), a label that reads as another variant's units, a malformed section title.
+
 **Interfaces (produces, for themes and for the cart's plan):**
 - Category page: Hata's variables and `subcategories` (public children, with `publicImage`); `records` is the products of its whole subtree, 24 a page, variants loaded.
 - Product page: Hata's variables and `variants` (active ones), `variant` (`?variant=`, else the default, else null), `sections` (`list<array{title: string, html: HtmlString}>`, cleaned as Hata cleans rich text, all their pictures in one query). `body` and `gallery` come through `PublicAddress::fields()`.
 - Views: `theme::resources.shop-categories.{show,list}`, `theme::resources.shop-products.show`, else `hata-shop::site.{category,catalog,product}`.
 
-- [ ] **Step 1: failing tests**
+- [x] **Step 1: failing tests**
 
 ```php
 it('lists the top categories at the base', ...);
@@ -190,9 +205,9 @@ it('starts no session', ...);
 it('costs a fixed number of queries', ...);                             // 3 and 20 products, 1 and 6 variants: the same count
 ```
 
-- [ ] **Step 2:** they fail.
-- [ ] **Step 3: implement.** Views extend `hata::layouts.site`, push `shop.css` to `head`, and choose a variant by plain links (`?variant=<id>`, `aria-current` on the chosen one), so the page works without JavaScript. Buttons to buy come with the cart's plan; nothing on the page promises them.
-- [ ] **Step 4:** tests, PHPStan and Pint pass. `docs/setup.md`: require, list the plugin, `hata:permissions-sync`, bases, replacing a resource, the theme's views and variables. Commit.
-- [ ] **Step 5:** the package in `~/Herd/hata-demo` through a path repository, with invented goods in the demo's seeder (committed there only). A browser pass: phone, computer, dark, both languages, dragging the categories.
-- [ ] **Step 6:** the suite on MySQL and PostgreSQL (`with recursive` and the unique `sku` are where they differ).
+- [x] **Step 2:** they fail.
+- [x] **Step 3: implement.** Views extend `hata::layouts.site`, push `shop.css` to `head`, and choose a variant by plain links (`?variant=<id>`, `aria-current` on the chosen one), so the page works without JavaScript. Buttons to buy come with the cart's plan; nothing on the page promises them.
+- [x] **Step 4:** tests, PHPStan and Pint pass. `docs/setup.md`: require, list the plugin, `hata:permissions-sync`, bases, replacing a resource, the theme's views and variables. Commit.
+- [x] **Step 5:** the package in `~/Herd/hata-demo` through a path repository, with invented goods in the demo's seeder (committed there only). A browser pass: phone, computer, dark, both languages, dragging the categories.
+- [x] **Step 6:** the suite on MySQL and PostgreSQL (`with recursive` and the unique `sku` are where they differ).
 - [ ] **Step 7:** one final review of both branches' diffs. **Stop: the owner looks at the demo; push on their yes.** No tag: `v0.1.0` comes with the whole shop.
