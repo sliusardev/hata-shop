@@ -6,6 +6,7 @@ use Hata\Support\Permissions\PermissionRegistry;
 use HataShop\Actions\ChangeOrderStatus;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
+use HataShop\Models\OrderEvent;
 use HataShop\Models\Product;
 use HataShop\Shop;
 use Illuminate\Support\Facades\DB;
@@ -175,6 +176,19 @@ it('ignores a button the order has moved past', function () {
 
     expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
 });
+
+it('writes nothing from a status dialog opened before someone else changed the order', function (string $choice) {
+    orderManager();
+    $order = placedOrder();
+    $page = orderPage($order)->mountAction('changeStatus')->assertActionDataSet(['status' => 'new']);
+
+    app(ChangeOrderStatus::class)->handle($order, OrderStatus::Cancelled);
+    $page->setActionData(['status' => $choice])->callMountedAction()
+        ->assertNotified(__('hata-shop::orders.actions.stale'))->assertActionNotMounted();
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled)
+        ->and($order->events()->where('type', OrderEvent::STATUS)->count())->toBe(1);
+})->with(['another status' => 'shipped', 'the one it showed' => 'new', 'the one it got' => 'cancelled']);
 
 it('lets a viewer change nothing', function () {
     shopUser(['view']);

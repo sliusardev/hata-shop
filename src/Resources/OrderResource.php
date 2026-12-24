@@ -7,6 +7,7 @@ use Hata\Forms\Components\Placeholder;
 use Hata\Forms\Components\Section;
 use Hata\Forms\Components\Select;
 use Hata\Forms\Components\Textarea;
+use Hata\Forms\Form;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Resources\Resource;
 use Hata\Tables\Columns\TextColumn;
@@ -150,13 +151,27 @@ class OrderResource extends Resource
                         array_map(fn (OrderStatus $status): string => $status->label(), OrderStatus::cases()),
                     )),
                 ])
-                ->fillForm(fn (Order $record): array => ['status' => $record->status->value])
+                // the dialog keeps the status it was opened over, so it cannot write over a change made meanwhile
+                ->mountUsing(function (Form $form, Order $record, Action $action): void {
+                    $form->fill(['status' => $record->status->value]);
+                    $action->mergeArguments(['from' => $record->status->value]);
+                })
                 ->modalSubmitActionLabel('hata-shop::orders.actions.save')
                 ->successNotificationTitle('hata-shop::orders.actions.changed')
-                ->action(function (Order $record, array $data, Action $action) use ($change): void {
-                    if (! $change($record, OrderStatus::from($data['status']))) {
+                ->failureNotificationTitle('hata-shop::orders.actions.stale')
+                ->action(function (Order $record, array $data, array $arguments, Action $action) use ($change): void {
+                    $from = OrderStatus::tryFrom((string) ($arguments['from'] ?? ''));
+
+                    if ($from !== null && $change($record, OrderStatus::from($data['status']), $from)) {
+                        return;
+                    }
+
+                    // saved as it was shown, over an order nobody touched: there is nothing to say
+                    if ($record->refresh()->status === $from) {
                         $action->cancel();
                     }
+
+                    $action->failure();
                 }),
             Action::make('note')
                 ->label('hata-shop::orders.actions.note')

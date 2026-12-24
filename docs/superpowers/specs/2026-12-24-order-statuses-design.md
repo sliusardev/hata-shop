@@ -12,7 +12,7 @@ Every order stays `new`: the team cannot mark what it has dealt with.
   mistakes) and recorded in the order's history: from, to, who, when.
 - **List:** tabs All and one per status, each with its count; the status as a colored badge.
 - **Card:** one button for the next step (confirm → ship → complete); any other status, cancelling included, from the
-  header's menu. A button that no longer fits the order (someone else moved it) does nothing.
+  header's menu. A button or a status dialog that no longer fits the order (someone else moved it) writes nothing and says so.
 - **Manager's note:** internal, never shown or sent to the buyer; edited from the card. Not recorded in the history.
 - **Permissions:** `shop-orders.view` sees; `shop-order-changes.edit` changes the status and the note.
 - Nothing is sent to the buyer or the team on a change. A buyer's repeat still corrects only a `new` order.
