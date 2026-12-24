@@ -1,8 +1,19 @@
 {{-- What happened to the order. Receives $record, an Order. --}}
+@php($events = $record?->events ?? collect())
+@php($users = Hata\Hata::userModel()::query()->findMany($events->pluck('user_id')->filter()->unique())->keyBy('id'))
 <ul class="space-y-2" data-test="order-history">
-    @foreach ($record?->events ?? [] as $event)
+    @foreach ($events as $event)
         <li class="flex justify-between gap-4">
-            <flux:text>{{ __("hata-shop::orders.history.{$event->type}") }}</flux:text>
+            <flux:text>
+                @if ($event->type === HataShop\Models\OrderEvent::STATUS)
+                    {{ HataShop\Enums\OrderStatus::tryFrom($event->data['to'] ?? '')?->label() }}
+                @else
+                    {{ __("hata-shop::orders.history.{$event->type}") }}
+                @endif
+                @if ($users->has($event->user_id))
+                    <span class="text-zinc-500 dark:text-zinc-400">· {{ $users[$event->user_id]->name }}</span>
+                @endif
+            </flux:text>
             <flux:text class="whitespace-nowrap">{{ $event->created_at?->tz(config('hata.panel.timezone'))->isoFormat('lll') }}</flux:text>
         </li>
     @endforeach

@@ -3,7 +3,10 @@
 use App\Models\User;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Support\Permissions\PermissionRegistry;
+use HataShop\Actions\ChangeOrderStatus;
+use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
+use HataShop\Models\OrderEvent;
 use HataShop\Models\Product;
 use HataShop\Shop;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +65,7 @@ it('has no way to create, change or delete an order, whatever the permissions', 
 });
 
 it('registers view alone for orders, and a permission of its own to send again', function () {
-    expect(app(PermissionRegistry::class)->all())->toContain('shop-orders.view', 'shop-order-messages.send')
+    expect(app(PermissionRegistry::class)->all())->toContain('shop-orders.view', 'shop-order-messages.send', 'shop-order-changes.edit')
         ->not->toContain('shop-orders.create', 'shop-orders.edit', 'shop-orders.delete')
         ->and(shopResource('shop-orders')->sendAgainPermission())->toBe('shop-order-messages.send')
         ->and(shopResource('shop-orders')->getRelations())->toBe([DeliveriesRelationManager::class]);
@@ -108,3 +111,118 @@ it('indexes the orders placed before the update', function () {
         expect(Order::query()->search($term)->pluck('id')->all())->toBe([$order->id]);
     }
 })->skip(fn (): bool => DB::getDriverName() !== 'sqlite', 'changing a table ends the test\'s transaction there');
+
+/**
+ * Someone who may view orders and change them.
+ */
+function orderManager(): User
+{
+    test()->actingAs($user = User::factory()->withPermissions(['admin.access', 'shop-orders.view', 'shop-order-changes.edit'])->create(['name' => 'Mia Manager']));
+
+    return $user;
+}
+
+it('counts and narrows the list by status', function () {
+    shopUser(['view']);
+    placedOrder();
+    app(ChangeOrderStatus::class)->handle(placedOrder(['name' => 'Bob Other']), OrderStatus::Confirmed);
+
+    $list = ordersList();
+    foreach (['all', 'new', 'confirmed', 'shipped', 'completed', 'cancelled'] as $tab) {
+        $list->assertSeeHtml("data-test=\"tab-{$tab}\"");
+    }
+
+    $badge = fn (string $tab): string => preg_match('/data-test="tab-badge-'.$tab.'"[^>]*>\s*(\d+)/', $list->html(), $found) ? $found[1] : '';
+    expect(array_map($badge, ['all', 'new', 'confirmed', 'shipped']))->toBe(['2', '1', '1', '0']);
+
+    $list->set('activeTab', 'confirmed')->assertSee('Bob Other')->assertDontSee('Ann Buyer');
+});
+
+it('moves an order to the next step with one button', function () {
+    $manager = orderManager();
+    $order = placedOrder();
+
+    $page = orderPage($order)->assertActionVisible('confirm')->assertActionHidden('ship')->assertActionHidden('complete')
+        ->callAction('confirm');
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Confirmed)
+        ->and($order->events()->get()->last()->user_id)->toBe($manager->id);
+    $page->assertActionHidden('confirm')->assertActionVisible('ship');
+    orderPage($order)->assertSee('Confirmed')->assertSee('Mia Manager');
+});
+
+it('sets any status from the menu', function () {
+    orderManager();
+    $order = placedOrder();
+
+    orderPage($order)->callAction('changeStatus', data: ['status' => 'cancelled'])->assertNotified(__('hata-shop::orders.actions.changed'));
+    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
+
+    // saved as it is: nothing changed, so nothing says it did
+    orderPage($order)->callAction('changeStatus', data: ['status' => 'cancelled'])
+        ->assertNotNotified(__('hata-shop::orders.actions.changed'))->assertActionNotMounted();
+
+    orderPage($order)->callAction('changeStatus', data: ['status' => 'lost'])->assertHasErrors();
+    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
+});
+
+it('ignores a button the order has moved past', function () {
+    orderManager();
+    $order = placedOrder();
+    $page = orderPage($order);
+
+    app(ChangeOrderStatus::class)->handle($order, OrderStatus::Cancelled);
+    $page->callAction('confirm')->assertOk()->assertNotified(__('hata-shop::orders.actions.stale'));
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
+});
+
+it('writes nothing from a status dialog opened before someone else changed the order', function (string $choice) {
+    orderManager();
+    $order = placedOrder();
+    $page = orderPage($order)->mountAction('changeStatus')->assertActionDataSet(['status' => 'new']);
+
+    app(ChangeOrderStatus::class)->handle($order, OrderStatus::Cancelled);
+    $page->setActionData(['status' => $choice])->callMountedAction()
+        ->assertNotified(__('hata-shop::orders.actions.stale'))->assertActionNotMounted();
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Cancelled)
+        ->and($order->events()->where('type', OrderEvent::STATUS)->count())->toBe(1);
+})->with(['another status' => 'shipped', 'the one it showed' => 'new', 'the one it got' => 'cancelled']);
+
+it('lets a viewer change nothing', function () {
+    shopUser(['view']);
+    $order = placedOrder();
+    $page = orderPage($order);
+
+    foreach (['confirm', 'ship', 'complete', 'changeStatus', 'note'] as $action) {
+        $page->assertActionHidden($action);
+    }
+    orderPage($order)->callAction('confirm');
+
+    expect($order->fresh()->status)->toBe(OrderStatus::New);
+});
+
+it('keeps the manager note, as typed', function () {
+    orderManager();
+    $order = placedOrder();
+
+    orderPage($order)->callAction('note', data: ['manager_note' => "<b>call</b>\nlater"]);
+    expect($order->fresh()->manager_note)->toBe("<b>call</b>\nlater");
+    orderPage($order)->assertSeeHtml('&lt;b&gt;call&lt;/b&gt;')->assertDontSeeHtml('<b>call</b>');
+
+    orderPage($order)->callAction('note', data: ['manager_note' => '']);
+    expect($order->fresh()->manager_note)->toBeNull();
+});
+
+it('draws the history of a change by a user who is gone', function () {
+    shopUser(['view']);
+    $order = placedOrder();
+    $gone = User::factory()->create();
+    app(ChangeOrderStatus::class)->handle($order, OrderStatus::Shipped, $gone->id);
+    $gone->delete();
+
+    $html = orderPage($order)->assertOk()->html();
+    expect(preg_match('/data-test="order-history".*?<\/ul>/s', $html, $history))->toBe(1)
+        ->and($history[0])->toContain('Shipped')->not->toContain('·');
+});

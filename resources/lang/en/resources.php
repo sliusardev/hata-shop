@@ -61,6 +61,7 @@ return [
         'plural' => 'Orders',
         'fields' => [
             'number' => 'Number',
+            'status' => 'Status',
             'created_at' => 'Date',
             'name' => 'Buyer',
             'phone' => 'Phone',

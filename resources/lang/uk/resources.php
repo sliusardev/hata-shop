@@ -61,6 +61,7 @@ return [
         'plural' => 'Замовлення',
         'fields' => [
             'number' => 'Номер',
+            'status' => 'Статус',
             'created_at' => 'Дата',
             'name' => 'Покупець',
             'phone' => 'Телефон',

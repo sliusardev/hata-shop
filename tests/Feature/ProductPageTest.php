@@ -5,6 +5,7 @@ use Hata\Models\Media;
 use Hata\Support\Settings\SiteSettings;
 use HataShop\Models\Product;
 use HataShop\Shop;
+use HataShop\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
@@ -64,9 +65,15 @@ it('opens with the default variant for a wrong ?variant=', function (Closure $qu
 it('says a product without an active variant is not available', function () {
     $gone = product('Gone', category('Food'), variants: [['price' => '77', 'is_active' => false]]);
 
-    $response = $this->get($gone->publicUrl())->assertOk()->assertSee('Not available')->assertDontSee('77');
+    $response = $this->get($gone->publicUrl())->assertOk()->assertSee('Not available')->assertDontSee(Money::fromDecimal('77')->format());
     expect($response->viewData('variant'))->toBeNull()
         ->and(productSchema($response))->toMatchArray(['name' => 'Gone'])->not->toHaveKey('offers');
+});
+
+it('shows the price of an active variant as the unavailable test looks for it', function () {
+    $here = product('Here', category('Food'), variants: [['price' => '77']]);
+
+    $this->get($here->publicUrl())->assertOk()->assertSee(Money::fromDecimal('77')->format());
 });
 
 it('describes the product to search engines', function () {

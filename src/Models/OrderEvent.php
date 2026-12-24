@@ -24,6 +24,11 @@ class OrderEvent extends Model
      */
     public const string CORRECTED = 'corrected';
 
+    /**
+     * The status was changed; `data` holds `from` and `to`.
+     */
+    public const string STATUS = 'status';
+
     public const null UPDATED_AT = null;
 
     protected $table = 'shop_order_events';
