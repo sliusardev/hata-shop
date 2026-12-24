@@ -11,10 +11,15 @@ use Hata\Forms\Form;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Resources\Resource;
 use Hata\Tables\Columns\TextColumn;
+use Hata\Tables\Filters\DateFilter;
+use Hata\Tables\Filters\SelectFilter;
 use Hata\Tables\Tab;
 use HataShop\Actions\ChangeOrderStatus;
+use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
+use HataShop\Exports\OrderExporter;
 use HataShop\Models\Order;
+use HataShop\Payment\PaymentMethod;
 use HataShop\Shop;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -28,6 +33,8 @@ class OrderResource extends Resource
     public static string $model = Order::class;
 
     protected static bool $automaticTabs = false;
+
+    protected static ?string $exporter = OrderExporter::class;
 
     public function key(): string
     {
@@ -84,6 +91,19 @@ class OrderResource extends Resource
             TextColumn::make('total')->formatStateUsing(fn (mixed $state, Model $record): ?string => $record instanceof Order ? $record->total()->format() : null),
             TextColumn::make('delivery_method')->formatStateUsing(fn (?string $state): ?string => $state === null ? null : (Shop::deliveryMethods()->find($state)?->label() ?? $state))->visibleFrom('lg'),
             TextColumn::make('source')->formatStateUsing(fn (string $state): string => (string) __("hata-shop::orders.source.{$state}"))->visibleFrom('lg'),
+        ];
+    }
+
+    public function filters(): array
+    {
+        $sources = ['cart', 'quick'];
+
+        return [
+            DateFilter::make('created_at')->label('hata-shop::orders.export.created_at'),
+            SelectFilter::make('delivery_method')->label('hata-shop::orders.export.delivery')->options(self::labels(Shop::deliveryMethods()->all())),
+            SelectFilter::make('payment_method')->label('hata-shop::orders.export.payment')->options(self::labels(Shop::paymentMethods()->all())),
+            SelectFilter::make('source')->label('hata-shop::orders.export.source')->options(array_combine($sources,
+                array_map(fn (string $source): string => (string) __("hata-shop::orders.source.{$source}"), $sources))),
         ];
     }
 
@@ -201,5 +221,20 @@ class OrderResource extends Resource
     public function getRelations(): array
     {
         return [DeliveriesRelationManager::class];
+    }
+
+    /**
+     * @param  list<DeliveryMethod|PaymentMethod>  $methods
+     * @return array<string, string>
+     */
+    private static function labels(array $methods): array
+    {
+        $labels = [];
+
+        foreach ($methods as $method) {
+            $labels[$method->key] = $method->label();
+        }
+
+        return $labels;
     }
 }

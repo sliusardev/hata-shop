@@ -84,6 +84,16 @@ team's message. `reply_to` in `config/hata-shop.php` is where a buyer's answer g
 `hata-shop::mail.shop-order-team.full` and `…shop-order-customer.full`; a site draws its own under `resources/views/hata/mail/`
 (`hata:mail-layout`), and the words are edited in the admin.
 
+### Export, filters and the dashboard
+
+The list of orders is narrowed by date, delivery, payment and source, and exported to XLSX or CSV: a row an order, its
+goods in one cell. The permission is `shop-orders.export`; after an update run `php artisan hata:permissions-sync`. More or
+other columns: extend `HataShop\Exports\OrderExporter` and name it in your subclass of the orders resource.
+
+The dashboard shows those who may view orders how many are new, the month's orders and their sum (cancelled ones aside),
+orders by day for 30 days and the newest orders. A site removes or moves one with `Hata::dashboard()`, by the keys
+`order-stats`, `orders-chart` and `latest-orders`.
+
 ### Delivery
 
 `delivery` lists the methods offered, in order: `nova-poshta`, `ukrposhta`. Nova Poshta offers cities and branches while

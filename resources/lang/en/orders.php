@@ -15,6 +15,8 @@ return [
     'placeholders' => ['number' => 'Order number', 'total' => 'Total', 'name' => 'Buyer\'s name', 'phone' => 'Phone', 'delivery' => 'Delivery', 'payment' => 'Payment method'],
     'status' => ['new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
     'tabs' => ['all' => 'All', 'new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
+    'export' => ['number' => 'Number', 'created_at' => 'Date', 'status' => 'Status', 'name' => 'Buyer', 'phone' => 'Phone', 'email' => 'Email', 'goods' => 'Goods', 'total' => 'Total', 'delivery' => 'Delivery', 'payment' => 'Payment', 'source' => 'Source', 'comment' => 'Comment', 'manager_note' => 'Manager\'s note'],
+    'widgets' => ['waiting' => 'New orders', 'month_orders' => 'Orders this month', 'month_sum' => 'Sales this month', 'by_day' => 'Orders over 30 days', 'orders' => 'Orders', 'latest' => 'Latest orders'],
     'status_field' => 'Status',
     'note' => 'Manager\'s note',
     'actions' => ['confirm' => 'Confirm', 'save' => 'Save', 'stale' => 'The order has been changed meanwhile', 'ship' => 'Mark as shipped', 'complete' => 'Mark as completed', 'change_status' => 'Change status', 'note' => 'Note', 'changed' => 'The status is changed', 'saved' => 'The note is saved'],
