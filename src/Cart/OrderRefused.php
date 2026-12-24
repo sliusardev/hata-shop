@@ -20,6 +20,11 @@ final class OrderRefused extends RuntimeException
     public const string DELIVERY = 'delivery';
 
     /**
+     * The payment method is missing, unknown or not offered.
+     */
+    public const string PAYMENT = 'payment';
+
+    /**
      * @param  self::*  $reason
      */
     public function __construct(public readonly string $reason, public readonly ?Quote $quote = null)

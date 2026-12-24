@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 abstract class OrderMessage extends OutgoingMessage
 {
-    private const array PLACEHOLDERS = ['number', 'total', 'name', 'phone', 'delivery'];
+    private const array PLACEHOLDERS = ['number', 'total', 'name', 'phone', 'delivery', 'payment'];
 
     /**
      * `team` or `customer`: the lines `shop.messages.<this>`.
@@ -48,6 +48,7 @@ abstract class OrderMessage extends OutgoingMessage
             'name' => $record->name,
             'phone' => $record->phone,
             'delivery' => (string) $this->delivery($record),
+            'payment' => (string) $this->payment($record),
         ];
     }
 
@@ -74,7 +75,8 @@ abstract class OrderMessage extends OutgoingMessage
      */
     public function viewData(Model $record): array
     {
-        return ['order' => $record, 'items' => $record->items, 'delivery' => $this->delivery($record), 'phones' => Shop::phones()];
+        return ['order' => $record, 'items' => $record->items, 'delivery' => $this->delivery($record), 'phones' => Shop::phones(),
+            'payment' => $this->payment($record), 'instructions' => $this->instructions($record)];
     }
 
     public function sample(): Order
@@ -83,7 +85,7 @@ abstract class OrderMessage extends OutgoingMessage
             'id' => 0, 'number' => 1024, 'source' => 'cart', 'locale' => app()->getLocale(),
             'name' => 'Olena Koval', 'phone' => '+380500000000', 'email' => 'olena@example.com',
             'delivery_method' => 'nova-poshta', 'delivery' => ['city' => 'Київ', 'branch' => '1'],
-            'comment' => null, 'currency' => Shop::currency(), 'total' => '480.00', 'created_at' => now(),
+            'payment_method' => 'on-delivery', 'comment' => null, 'currency' => Shop::currency(), 'total' => '480.00', 'created_at' => now(),
         ]);
         $item = (new OrderItem)->forceFill(['title' => 'Crackers', 'variant_name' => '12 × 100 g', 'sku' => 'CR-12', 'url' => null, 'unit_price' => '240.00', 'quantity' => 2, 'total' => '480.00']);
 
@@ -105,6 +107,16 @@ abstract class OrderMessage extends OutgoingMessage
         // a method's summary starts with its name; a method the site no longer offers has only its key
         return Shop::deliveryMethods()->find($order->delivery_method)?->summary($order->delivery ?? [], $locale)
             ?? implode(': ', array_filter([$order->delivery_method, implode(', ', $order->delivery ?? [])], filled(...)));
+    }
+
+    protected function payment(Order $order): ?string
+    {
+        return $order->payment_method === null ? null : Shop::paymentMethods()->labelOf($order->payment_method, app()->getLocale());
+    }
+
+    protected function instructions(Order $order): string
+    {
+        return Shop::paymentMethods()->find((string) $order->payment_method)?->instructions(app()->getLocale()) ?? '';
     }
 
     protected function adminUrl(Order $order): ?string

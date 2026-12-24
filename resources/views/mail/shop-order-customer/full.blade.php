@@ -10,6 +10,14 @@
             <x-hata::mail.rows :rows="[__('hata-shop::shop.letter.delivery') => $delivery]" />
         </x-hata::mail.panel>
     @endif
+    @if ($payment !== null)
+        <x-hata::mail.panel>
+            <x-hata::mail.rows :rows="[__('hata-shop::shop.letter.payment') => $payment]" />
+            @if ($instructions !== '')
+                <p style="margin:8px 0 0;white-space:pre-line;">{{ $instructions }}</p>
+            @endif
+        </x-hata::mail.panel>
+    @endif
     @if ($outro !== '')
         <p style="margin:20px 0 0;white-space:pre-line;">{{ $outro }}</p>
     @endif

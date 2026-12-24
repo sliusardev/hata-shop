@@ -8,6 +8,7 @@ use Hata\Models\ChannelConnection;
 use Hata\Models\ChannelDelivery;
 use Hata\Models\OutgoingSetting;
 use Hata\Outbox\Composer;
+use Hata\Support\Settings\SiteSettings;
 use HataShop\Messages\OrderForCustomer;
 use HataShop\Messages\OrderForTeam;
 use HataShop\Models\Order;
@@ -158,4 +159,20 @@ it('names the delivery method once', function () {
     $label = Shop::deliveryMethods()->find('nova-poshta')->label('en');
 
     expect(app(OrderForTeam::class)->values(placedOrder())['delivery'])->toBe("{$label}: Kyiv, 4");
+});
+
+it('tells both letters how the order is paid, and the buyer what to do', function () {
+    tellTheTeam();
+    tellTheBuyer();
+    app(SiteSettings::class)->put(['shop_payment' => ['card'], 'shop_payment_card' => ['uk' => 'Картка 0000']]);
+    placedOrder(['email' => 'ann@example.com', 'locale' => 'uk']);
+
+    $letters = collect(letters())->map(fn (LetterMail $mail) => $mail->letter);
+    $buyer = $letters->firstOrFail(fn ($letter): bool => str_contains($letter->text, 'Картка 0000'));
+    $team = $letters->firstOrFail(fn ($letter): bool => $letter !== $buyer);
+
+    expect($letters)->toHaveCount(2)
+        ->and($buyer->html)->toContain('Переказ на картку')->toContain('Картка 0000')
+        ->and($team->html)->toContain('Переказ на картку')->not->toContain('Картка 0000')
+        ->and($team->text)->toContain('Переказ на картку');
 });

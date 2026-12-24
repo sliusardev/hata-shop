@@ -11,6 +11,12 @@
 @if ($delivery !== null)
 {!! __('hata-shop::shop.letter.delivery') !!}: {!! $delivery !!}
 @endif
+@if ($payment !== null)
+{!! __('hata-shop::shop.letter.payment') !!}: {!! $payment !!}
+@if (($toBuyer ?? false) && $instructions !== '')
+{!! $instructions !!}
+@endif
+@endif
 @unless ($toBuyer ?? false)
 
 {!! $order->name !!}, {!! $order->phone !!}

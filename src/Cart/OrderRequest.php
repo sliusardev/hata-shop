@@ -35,5 +35,6 @@ final readonly class OrderRequest
         public ?string $comment = null,
         public ?string $pageUrl = null,
         public ?string $ip = null,
+        public ?string $paymentMethod = null,
     ) {}
 }

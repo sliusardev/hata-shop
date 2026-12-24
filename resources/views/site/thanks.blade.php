@@ -22,6 +22,8 @@
             @endforeach
         </ul>
 
+        @include('hata-shop::site.partials.payment')
+
         <div class="shop-sum">
             <p class="shop-price"><span>{{ __('hata-shop::shop.cart.total') }}:</span> <span>{{ $order->total()->format() }}</span></p>
             <p class="shop-muted">{{ __('hata-shop::shop.cart.delivery_note') }}</p>

@@ -6,6 +6,7 @@ use Closure;
 use Hata\Hata;
 use Hata\Resources\Resource;
 use HataShop\Delivery\DeliveryMethods;
+use HataShop\Payment\PaymentMethods;
 use HataShop\Resources\CategoryResource;
 use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
@@ -66,6 +67,14 @@ final class Shop
     }
 
     /**
+     * The payment methods, for a provider's `boot()`: `Shop::paymentMethods()->add(new Instalments('parts'))`.
+     */
+    public static function paymentMethods(): PaymentMethods
+    {
+        return app(PaymentMethods::class);
+    }
+
+    /**
      * Whether anything can be ordered on the site: from the cart or at once.
      */
     public static function sells(): bool
@@ -101,15 +110,25 @@ final class Shop
     }
 
     /**
+     * Whether the site gives the phones in code, so the shop's settings do not ask for them.
+     */
+    public static function phonesInCode(): bool
+    {
+        return app()->bound('hata-shop.phones');
+    }
+
+    /**
      * The phones a buyer may order by, as they are written.
      *
      * @return list<string>
      */
     public static function phones(): array
     {
-        $phones = app()->bound('hata-shop.phones') ? app('hata-shop.phones')() : [];
+        $phones = self::phonesInCode()
+            ? app('hata-shop.phones')()
+            : preg_split('/[\n,;]+/', (string) config('hata-shop.phones'));
 
-        return array_values(array_filter([...$phones], fn (mixed $phone): bool => is_string($phone) && trim($phone) !== ''));
+        return array_values(array_filter(array_map(fn (mixed $phone): string => is_string($phone) ? trim($phone) : '', [...$phones]), filled(...)));
     }
 
     /**

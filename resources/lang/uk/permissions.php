@@ -2,6 +2,7 @@
 
 return [
     'groups' => [
+        'shop-settings' => 'Налаштування магазину',
         'shop-order-changes' => 'Зміна замовлень',
         'shop-order-messages' => 'Повідомлення замовлень',
         'shop-orders' => 'Замовлення магазину',
@@ -9,6 +10,9 @@ return [
         'shop-products' => 'Товари магазину',
     ],
     'items' => [
+        'shop-settings' => [
+            'edit' => 'Змінювати налаштування магазину',
+        ],
         'shop-order-changes' => [
             'edit' => 'Змінювати статус і нотатку замовлення',
         ],
