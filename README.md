@@ -4,6 +4,7 @@ A shop for [Hata](https://github.com/sliusardev/hata), the content management fr
 catalogue (categories, products, variants and their public pages), the cart, orders with their messages and
 statuses, export, dashboard widgets, the shop's settings and payment methods work. Nothing is paid on the site yet.
 
+- How it works, by section: [docs/specs](docs/specs/README.md)
 - Installing and changing it: [docs/setup.md](docs/setup.md)
 - Design: [docs/superpowers/specs](docs/superpowers/specs)
 

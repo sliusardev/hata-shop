@@ -1,0 +1,41 @@
+# Catalogue
+
+## Records
+
+**Category** (`Models\Category`, admin `shop-categories`): `title`, `parent_id`, `description`, picture, order.
+A record per content language, linked in a group. The parent is of the same language. The picture and the place in the
+order are one for the group. The parent list in the form leaves out the category and everything below it.
+
+**Product** (`Models\Product`, admin `shop-products`): `title`, `category_id`, `summary`, `body`, `sections` (rows of
+title and rich text), picture, gallery, `weight_g`, `is_featured`, order. A record per language. Texts and category are
+each language's own; variants, pictures, gallery, weight, "featured" and order are shared.
+
+**Variant** (`Models\Variant`, rows inside the product's form): `units` (a box of N packs), `label`, `sku` (unique),
+`price`, `old_price`, `is_active`, order. It belongs to the product's **translation group**, so a price is entered once.
+
+## Rules
+
+- A product has at least one variant row.
+- `price` has at most two decimals after a point (`120,50` is refused). `old_price` must be higher than `price`.
+- With two or more active variants each needs a name of its own in every language (`Rules\DistinctVariant`).
+- A variant's name is "Box of N packs" when it has `units`, else its `label`.
+- A category or product keeps its translations: they cannot be unlinked or moved to another language.
+- New records go last (`HasPosition`); a translation takes its group's place. The list is ordered by drag.
+- A product is copied with Replicate; the copy goes last.
+- Categories and products have a trash. Deleting a category for good leaves its products and subcategories without a
+  category. The variants go with the last product of their group.
+
+## Public pages
+
+Addresses start at `catalog_bases`, per language: `/catalog`, `/catalog/<category>`, `/catalog/<category>/<product>`. A
+category's parents are in the trail, not in the address. `?variant=<id>` preselects a variant and is not canonical.
+
+- The catalogue's first page lists the top categories.
+- A category lists its subcategories and the products of **itself and everything public below it**, 24 a page.
+- A category that is not public takes its products off the lists; their own pages still open.
+- A product with no active variant says it is not available.
+- A product page prints schema.org `Product` with an `Offer` per active variant, always "in stock".
+- Sections are cleaned again before printing (`Support\ProductSections`), since a row may be written past the form.
+
+`HataShop\Shop::catalogue()` gives a theme the category tree with counts in three queries a request. The trees are read by
+one recursive query each (`Support\CategoryTree`), safe against a loop in the data.
