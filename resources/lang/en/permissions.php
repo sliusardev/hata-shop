@@ -2,6 +2,7 @@
 
 return [
     'groups' => [
+        'shop-settings' => 'Shop settings',
         'shop-order-changes' => 'Order changes',
         'shop-order-messages' => 'Order messages',
         'shop-orders' => 'Shop orders',
@@ -9,6 +10,9 @@ return [
         'shop-products' => 'Shop products',
     ],
     'items' => [
+        'shop-settings' => [
+            'edit' => 'Change the shop settings',
+        ],
         'shop-order-changes' => [
             'edit' => 'Change an order\'s status and note',
         ],

@@ -400,6 +400,7 @@
             comment: value('comment'),
             _gotcha: value('_gotcha'),
             delivery_method: method,
+            payment_method: value('payment_method') || null,
             delivery: Object.fromEntries([...(group?.querySelectorAll('input[name], select[name], textarea[name]') ?? [])].map((field) => [field.name, field.value])),
         }).catch(() => null);
         done();

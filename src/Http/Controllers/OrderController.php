@@ -83,7 +83,7 @@ class OrderController
             return $this->invalid(['items' => (string) __('hata-shop::shop.errors.items')]);
         } catch (OrderRefused $refused) {
             return $refused->quote === null
-                ? $this->invalid(['delivery_method' => (string) __('hata-shop::shop.errors.delivery')])
+                ? $this->invalid(["{$refused->reason}_method" => (string) __("hata-shop::shop.errors.{$refused->reason}")])
                 : response()->json(['error' => $refused->reason, 'message' => __('hata-shop::shop.errors.changed'), 'quote' => QuoteAnswer::of($refused->quote)], 409);
         }
 
@@ -147,6 +147,7 @@ class OrderController
             comment: $valid['comment'] ?? null,
             pageUrl: self::pageUrl($request),
             ip: $request->ip(),
+            paymentMethod: is_string($data['payment_method'] ?? null) ? $data['payment_method'] : null,
         );
     }
 

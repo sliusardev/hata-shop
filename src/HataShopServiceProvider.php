@@ -4,6 +4,7 @@ namespace HataShop;
 
 use Hata\Features\Feature;
 use Hata\Hata;
+use Hata\Support\Settings\SiteSettings;
 use HataShop\Console\OrderNumberCommand;
 use HataShop\Delivery\DeliveryMethods;
 use HataShop\Events\OrderCorrected;
@@ -13,6 +14,7 @@ use HataShop\Listeners\SendOrderMessages;
 use HataShop\Messages\OrderForCustomer;
 use HataShop\Messages\OrderForTeam;
 use HataShop\Models\Order;
+use HataShop\Payment\PaymentMethods;
 use HataShop\Support\Catalogue;
 use HataShop\Support\ShopPages;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -30,6 +32,7 @@ class HataShopServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/hata-shop.php', 'hata-shop');
         $this->app->scoped(Catalogue::class);
         $this->app->singleton(DeliveryMethods::class);
+        $this->app->singleton(PaymentMethods::class);
         $this->app->singleton(ShopPages::class);
     }
 
@@ -44,6 +47,19 @@ class HataShopServiceProvider extends ServiceProvider
         Event::listen([OrderPlaced::class, OrderCorrected::class], SendOrderMessages::class);
         Relation::morphMap(['shop_order' => Order::class]);
         Hata::outbox()->add(OrderForTeam::class)->add(OrderForCustomer::class);
+
+        // after every provider's boot(), so a method a site adds has its setting too
+        $this->app->booted(function (): void {
+            $settings = $this->app->make(SiteSettings::class)
+                ->define('shop_delivery', 'hata-shop.delivery', 'array')
+                ->define('shop_payment', 'hata-shop.payment', 'array')
+                ->define('shop_nova_poshta_key', 'hata-shop.nova_poshta.key', encrypted: true)
+                ->define('shop_phones', 'hata-shop.phones');
+
+            foreach ($this->app->make(PaymentMethods::class)->all() as $method) {
+                $settings->define("shop_payment_{$method->key}", "hata-shop.payment_instructions.{$method->key}", 'array');
+            }
+        });
 
         Hata::publicSources()->add($this->app->make(ShopPages::class));
         Hata::features()->category('shop', 'hata-shop::features.category', order: 20);

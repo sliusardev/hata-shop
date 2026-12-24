@@ -1,0 +1,40 @@
+<?php
+
+namespace HataShop\Payment;
+
+use Closure;
+use Hata\Support\Admin\Registry\Entry;
+
+/**
+ * A way the buyer pays (`Shop::paymentMethods()`). Nothing is paid on the site: the method is chosen with the order, and
+ * its instructions are told on the thank-you page and in the buyer's letter.
+ */
+abstract class PaymentMethod implements Entry
+{
+    public string|Closure|null $permission {
+        get => null;
+    }
+
+    public function __construct(public readonly string $key, public readonly int $order = 0) {}
+
+    abstract public function label(?string $locale = null): string;
+
+    /**
+     * What the shop says where the site's owner has written nothing.
+     */
+    public function defaultInstructions(?string $locale = null): string
+    {
+        return '';
+    }
+
+    /**
+     * The owner's words in this language, else the shop's own.
+     */
+    public function instructions(?string $locale = null): string
+    {
+        $written = config("hata-shop.payment_instructions.{$this->key}");
+        $text = is_array($written) ? ($written[$locale ?? app()->getLocale()] ?? null) : null;
+
+        return is_string($text) && trim($text) !== '' ? trim($text) : $this->defaultInstructions($locale);
+    }
+}

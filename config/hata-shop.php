@@ -68,6 +68,35 @@ return [
 
     'delivery' => ['nova-poshta', 'ukrposhta'],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Payment
+    |--------------------------------------------------------------------------
+    |
+    | The payment methods a buyer is offered, in this order: `on-delivery`,
+    | `card`, `bank`. With one the choice is not shown; with none an order has no
+    | payment method. The shop's settings in the admin are written over this, as
+    | over the delivery methods above and the key below.
+    |
+    */
+
+    'payment' => [],
+
+    // the words of a method by language; a language left out has the shop's own
+    'payment_instructions' => [],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Phones
+    |--------------------------------------------------------------------------
+    |
+    | The phones a buyer may call, one a line, where the site does not give them
+    | in code with `Shop::phonesUsing()`.
+    |
+    */
+
+    'phones' => null,
+
     // for the suggestions of cities and branches; they are asked for without a key too
     'nova_poshta' => [
         'key' => env('NOVA_POSHTA_KEY'),

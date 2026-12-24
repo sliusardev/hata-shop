@@ -39,6 +39,28 @@
         </fieldset>
     @endif
 
+    @php($payments = HataShop\Shop::paymentMethods()->enabled())
+    @if ($payments !== [])
+        <fieldset class="shop-delivery shop-payment">
+            <legend>{{ __('hata-shop::shop.checkout.payment') }}</legend>
+
+            @foreach ($payments as $payment)
+                <div>
+                    @if (count($payments) > 1)
+                        <label class="shop-choice"><input type="radio" name="payment_method" value="{{ $payment->key }}" @checked($loop->first)> {{ $payment->label() }}</label>
+                    @else
+                        <input type="hidden" name="payment_method" value="{{ $payment->key }}">
+                        <p class="shop-pay-name">{{ $payment->label() }}</p>
+                    @endif
+                    @if ($payment->instructions() !== '')
+                        <p class="shop-pay-text">{{ $payment->instructions() }}</p>
+                    @endif
+                </div>
+            @endforeach
+            <p class="shop-error" data-shop-error="payment_method"></p>
+        </fieldset>
+    @endif
+
     <div class="shop-field">
         <label for="shop-{{ $source }}-comment">{{ __('hata-shop::shop.checkout.comment') }} <small>({{ __('hata-shop::shop.checkout.optional') }})</small></label>
         <textarea id="shop-{{ $source }}-comment" name="comment" rows="3" maxlength="2000" aria-describedby="shop-{{ $source }}-comment-error"></textarea>

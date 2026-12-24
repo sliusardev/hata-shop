@@ -1,8 +1,8 @@
 # Hata Shop
 
 A shop for [Hata](https://github.com/sliusardev/hata), the content management framework for Laravel. In development: the
-catalogue (categories, products, variants and their public pages), the cart, and orders with their messages and
-statuses work; shop settings and payment methods come next.
+catalogue (categories, products, variants and their public pages), the cart, orders with their messages and
+statuses, the shop's settings and payment methods work. Nothing is paid on the site yet.
 
 - Installing and changing it: [docs/setup.md](docs/setup.md)
 - Design: [docs/superpowers/specs](docs/superpowers/specs)

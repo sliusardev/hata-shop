@@ -8,6 +8,7 @@
         <x-hata::mail.rows :rows="array_filter([
             __('hata-shop::shop.letter.total') => $order->total()->format(),
             __('hata-shop::shop.letter.delivery') => $delivery,
+            __('hata-shop::shop.letter.payment') => $payment,
             __('hata-shop::shop.letter.source') => __('hata-shop::shop.letter.sources.'.$order->source).', '.strtoupper($order->locale),
             __('hata-shop::shop.letter.date') => $order->created_at?->tz(config('hata.panel.timezone'))->isoFormat('LLL'),
         ], filled(...))" />

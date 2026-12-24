@@ -263,3 +263,7 @@ Licence: MIT, as Hata (owner, 2026-12-22).
   leads to the cart. A page asks for a quote only when the panel opens: one per adding, one per first look.
 - **2026-12-24, the owner's decision:** the templates of messages to customers are a section of Hata itself; the shop adds its events
   to it (order accepted, confirmed, sent).
+- **2026-12-24, the owner's decision while building the settings:** the payment methods are a classic shop's: pay on
+  delivery (added), transfer to a card, bank transfer. All off at first. The only enabled one is stored without asking.
+  Online payment stays out of v1. The settings page holds no letter recipients, channels or branding: the templates of
+  Hata have them.

@@ -13,6 +13,11 @@ return [
         'nova_poshta' => ['label' => 'Nova Poshta', 'city' => 'City', 'branch' => 'Branch or parcel locker'],
         'ukrposhta' => ['label' => 'Ukrposhta', 'city' => 'City', 'address' => 'Postcode or address'],
     ],
+    'payment' => [
+        'on_delivery' => ['label' => 'Pay on delivery', 'instructions' => 'Pay for the order when you receive it.'],
+        'card' => ['label' => 'Transfer to a card', 'instructions' => 'The manager sends the card number after confirming the order.'],
+        'bank' => ['label' => 'Bank transfer', 'instructions' => 'The manager sends an invoice with the bank details after confirming the order.'],
+    ],
     'cart' => [
         'title' => 'Cart',
         'empty' => 'Your cart is empty.',
@@ -36,6 +41,7 @@ return [
         'comment' => 'Comment',
         'optional' => 'optional',
         'delivery' => 'Delivery',
+        'payment' => 'Payment',
         'submit' => 'Place the order',
         'sending' => 'Sending…',
         'trap' => 'Do not fill this in',
@@ -65,6 +71,7 @@ return [
         'long' => 'Too long',
         'invalid' => 'Wrong value',
         'delivery' => 'Choose a delivery method',
+        'payment' => 'Choose how you will pay',
         'items' => 'Check the goods and their quantities',
         'changed' => 'Prices or goods have changed. Look at the new total and place the order again.',
         'limit' => 'Too many orders in a short time. Try again in ten minutes or call us.',
@@ -80,6 +87,7 @@ return [
     'letter' => [
         'total' => 'Total',
         'delivery' => 'Delivery',
+        'payment' => 'Payment',
         'source' => 'Source',
         'date' => 'Date',
         'name' => 'Name',

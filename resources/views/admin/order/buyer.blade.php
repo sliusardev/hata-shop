@@ -18,6 +18,9 @@
         {{-- the summary starts with the method's name --}}
         <flux:text class="font-medium">{{ $method?->summary($record->delivery ?? []) ?? implode(': ', array_filter([$record->delivery_method, implode(', ', $record->delivery ?? [])])) }}</flux:text>
     @endif
+    @if ($record?->payment_method !== null)
+        <flux:text data-test="order-payment">{{ __('hata-shop::orders.payment') }}: <span class="font-medium">{{ HataShop\Shop::paymentMethods()->labelOf($record->payment_method) }}</span></flux:text>
+    @endif
     @if ($record?->comment !== null)
         <div>
             <flux:heading size="sm">{{ __('hata-shop::orders.comment') }}</flux:heading>

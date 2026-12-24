@@ -94,6 +94,23 @@ text. A method of one's own extends `HataShop\Delivery\DeliveryMethod`:
 Shop::deliveryMethods()->add(new Courier('courier')); // then 'courier' in the config's `delivery`
 ```
 
+### Payment and the shop's settings
+
+Site settings → Shop (permission `shop-settings.edit`): the delivery methods and the Nova Poshta key, the payment methods
+and their words for the buyer in each language, and the shop's phones (not asked where the site gives them with
+`Shop::phonesUsing()`). What is saved there is written over `config/hata-shop.php`.
+
+The methods are `on-delivery`, `card` and `bank`, all off at first. Nothing is paid on the site: with more than one the
+buyer chooses, the only one is taken without asking, with none the order has no payment method. The words are shown at
+checkout, on the thank-you page and in the buyer's letter. A method of one's own extends
+`HataShop\Payment\PaymentMethod` and is added in a provider's `boot()`:
+
+```php
+Shop::paymentMethods()->add(new Instalments('parts')); // switched on in the settings like the others
+```
+
+A theme's own thank-you page includes `hata-shop::site.partials.payment`.
+
 ### In a theme
 
 Print the script once in the layout's head: `{{ HataShop\Shop::scripts() }}`. It needs no build and no library. In a language

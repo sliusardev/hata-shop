@@ -13,6 +13,7 @@ use HataShop\Events\OrderCorrected;
 use HataShop\Events\OrderPlaced;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
+use HataShop\Payment\PaymentMethod;
 use HataShop\Shop;
 use HataShop\Support\OrderNumbers;
 use Illuminate\Support\Facades\DB;
@@ -70,13 +71,25 @@ final class PlaceOrder
             return [];
         }
 
-        // the method the order already has stays valid, though the site may have stopped offering it
-        $method = $request->deliveryMethod !== null && $request->deliveryMethod === $order->delivery_method
-            ? Shop::deliveryMethods()->find($request->deliveryMethod)
-            : $this->deliveryMethod($request->deliveryMethod);
+        // a repeat that names no method says nothing of it, and the one the order has stays valid, though the site may have
+        // stopped offering it since
+        $method = match ($request->deliveryMethod) {
+            null, $order->delivery_method => Shop::deliveryMethods()->find((string) $order->delivery_method),
+            default => $this->deliveryMethod($request->deliveryMethod),
+        };
+        $payment = match ($request->paymentMethod) {
+            null, $order->payment_method => $order->payment_method,
+            default => $this->paymentMethod($request->paymentMethod),
+        };
+
+        $said = self::contacts($request, $method, $payment);
+
+        if ($request->deliveryMethod === null) {
+            unset($said['delivery_method'], $said['delivery']);
+        }
 
         return array_filter(
-            self::contacts($request, $method),
+            $said,
             fn (mixed $value, string $column): bool => self::sorted($value) !== self::sorted($order->getAttribute($column)),
             ARRAY_FILTER_USE_BOTH,
         );
@@ -110,7 +123,7 @@ final class PlaceOrder
     /**
      * @return array<string, mixed>
      */
-    private static function contacts(OrderRequest $request, ?DeliveryMethod $method): array
+    private static function contacts(OrderRequest $request, ?DeliveryMethod $method, ?string $payment): array
     {
         return [
             'name' => $request->name,
@@ -118,6 +131,7 @@ final class PlaceOrder
             'email' => $request->email,
             'delivery_method' => $method?->key,
             'delivery' => $method === null ? null : array_filter(array_intersect_key($request->delivery, array_flip($method->fields())), filled(...)),
+            'payment_method' => $payment,
             'comment' => $request->comment,
         ];
     }
@@ -131,6 +145,7 @@ final class PlaceOrder
         }
 
         $method = $this->deliveryMethod($request->deliveryMethod);
+        $payment = $this->paymentMethod($request->paymentMethod);
 
         $order = Order::query()->create([
             'number' => $this->numbers->take(),
@@ -139,7 +154,7 @@ final class PlaceOrder
             'status' => OrderStatus::New,
             'source' => $request->source,
             'locale' => $request->locale,
-            ...self::contacts($request, $method),
+            ...self::contacts($request, $method, $payment),
             'currency' => Shop::currency(),
             'total' => $quote->total()->toDecimal(),
             'page_url' => $request->pageUrl,
@@ -174,5 +189,19 @@ final class PlaceOrder
         }
 
         return array_find($enabled, fn (DeliveryMethod $method): bool => $method->key === $key) ?? throw new OrderRefused(OrderRefused::DELIVERY);
+    }
+
+    /**
+     * Null only where the site offers no method at all; the only one there is needs no naming.
+     */
+    private function paymentMethod(?string $key): ?string
+    {
+        $enabled = array_map(fn (PaymentMethod $method): string => $method->key, Shop::paymentMethods()->enabled());
+
+        if ($key === null && count($enabled) < 2) {
+            return $enabled[0] ?? null;
+        }
+
+        return in_array($key, $enabled, true) ? $key : throw new OrderRefused(OrderRefused::PAYMENT);
     }
 }
