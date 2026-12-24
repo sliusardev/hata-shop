@@ -27,7 +27,7 @@
     @if ($record?->manager_note !== null)
         <flux:callout color="amber" icon="pencil-square" data-test="order-note">
             <flux:callout.heading>{{ __('hata-shop::orders.note') }}</flux:callout.heading>
-            <flux:callout.text class="whitespace-pre-line">{{ $record->manager_note }}</flux:callout.text>
+            <flux:callout.text><span class="whitespace-pre-line">{{ $record->manager_note }}</span></flux:callout.text>
         </flux:callout>
     @endif
 </div>
