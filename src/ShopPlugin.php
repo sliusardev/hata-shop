@@ -27,6 +27,7 @@ final class ShopPlugin implements Plugin
         $panel->resources([Shop::resource('categories'), Shop::resource('products'), Shop::resource('orders')]);
         // "Send again" under an order: a read-only resource has `view` alone, and its key takes no more actions
         app(PermissionRegistry::class)->register('shop-order-messages', ['send'], 'hata-shop::permissions');
+        app(PermissionRegistry::class)->register('shop-order-changes', ['edit'], 'hata-shop::permissions');
     }
 
     public function boot(Panel $panel): void

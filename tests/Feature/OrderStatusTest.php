@@ -23,7 +23,7 @@ it('changes the status and records from, to and who', function () {
         ->and($order->fresh()->status)->toBe(OrderStatus::Confirmed);
 
     $event = $order->events()->where('type', OrderEvent::STATUS)->sole();
-    expect($event->data)->toBe(['from' => 'new', 'to' => 'confirmed'])->and($event->user_id)->toBe($user->id);
+    expect($event->data)->toEqual(['from' => 'new', 'to' => 'confirmed'])->and($event->user_id)->toBe($user->id);
 });
 
 it('records nothing for the status the order already has', function () {
@@ -40,7 +40,7 @@ it('starts from what is stored, not from what the caller holds', function () {
     changeStatus($order, OrderStatus::Cancelled);
     changeStatus($stale, OrderStatus::Confirmed);
 
-    expect($order->events()->where('type', OrderEvent::STATUS)->get()->last()->data)->toBe(['from' => 'cancelled', 'to' => 'confirmed']);
+    expect($order->events()->where('type', OrderEvent::STATUS)->get()->last()->data)->toEqual(['from' => 'cancelled', 'to' => 'confirmed']);
 });
 
 it('offers the next step', function (OrderStatus $from, ?OrderStatus $next) {

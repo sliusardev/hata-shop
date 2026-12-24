@@ -2,17 +2,25 @@
 
 namespace HataShop\Resources;
 
+use Hata\Actions\Action;
 use Hata\Forms\Components\Placeholder;
 use Hata\Forms\Components\Section;
+use Hata\Forms\Components\Select;
+use Hata\Forms\Components\Textarea;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Resources\Resource;
 use Hata\Tables\Columns\TextColumn;
+use Hata\Tables\Tab;
+use HataShop\Actions\ChangeOrderStatus;
+use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
 use HataShop\Shop;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The shop's orders, read only: an order is placed at the checkout and shown here, with where its messages went.
+ * The shop's orders, read only: an order is placed at the checkout and shown here, with where its messages went. Its
+ * status and the manager's note change by actions of their own.
  */
 class OrderResource extends Resource
 {
@@ -43,6 +51,8 @@ class OrderResource extends Resource
         return 5;
     }
 
+    protected static bool $automaticTabs = false;
+
     public function readOnly(): bool
     {
         return true;
@@ -60,8 +70,13 @@ class OrderResource extends Resource
 
     public function table(): array
     {
+        $statuses = OrderStatus::cases();
+
         return [
             TextColumn::make('number')->sortable()->formatStateUsing(fn (int $state): string => "№ {$state}"),
+            TextColumn::make('status')
+                ->badge(array_combine(array_column($statuses, 'value'), array_map(fn (OrderStatus $status): string => $status->color(), $statuses)))
+                ->labels(array_combine(array_column($statuses, 'value'), array_map(fn (OrderStatus $status): string => $status->label(), $statuses))),
             TextColumn::make('created_at')->date()->sortable()->visibleFrom('md'),
             TextColumn::make('name')->searchable(),
             TextColumn::make('phone')->visibleFrom('md'),
@@ -80,6 +95,66 @@ class OrderResource extends Resource
             Section::make('hata-shop::orders.sections.buyer')->schema([$card('buyer')]),
             Section::make('hata-shop::orders.sections.summary')->schema([$card('summary')]),
             Section::make('hata-shop::orders.sections.history')->schema([$card('history')]),
+        ];
+    }
+
+    public function getTabs(): array
+    {
+        $tabs = ['all' => Tab::make('hata-shop::orders.tabs.all')->badge()];
+
+        foreach (OrderStatus::cases() as $status) {
+            $tabs[$status->value] = Tab::make("hata-shop::orders.tabs.{$status->value}")
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('status', $status))
+                ->badge();
+        }
+
+        return $tabs;
+    }
+
+    public function getHeaderActions(string $page): array
+    {
+        if ($page !== 'edit') {
+            return [];
+        }
+
+        $allowed = fn (): bool => auth()->user()?->can('shop-order-changes.edit') === true;
+        $change = fn (Order $order, OrderStatus $to): bool => app(ChangeOrderStatus::class)->handle($order, $to, (int) auth()->id());
+
+        // one button per step, so a page left open cannot push an order that has moved on
+        $step = fn (string $name, OrderStatus $from): Action => Action::make($name)
+            ->label("hata-shop::orders.actions.{$name}")
+            ->button()
+            ->authorize($allowed)
+            ->visible(fn (Order $record): bool => $record->status === $from)
+            ->successNotificationTitle('hata-shop::orders.actions.changed')
+            ->action(fn (Order $record): bool => $change($record, $from->next() ?? $from));
+
+        return [
+            $step('confirm', OrderStatus::New),
+            $step('ship', OrderStatus::Confirmed),
+            $step('complete', OrderStatus::Shipped),
+            Action::make('changeStatus')
+                ->label('hata-shop::orders.actions.change_status')
+                ->icon('arrows-right-left')
+                ->inMenu()
+                ->authorize($allowed)
+                ->schema([
+                    Select::make('status')->label('hata-shop::orders.status_field')->required()->options(array_combine(
+                        array_column(OrderStatus::cases(), 'value'),
+                        array_map(fn (OrderStatus $status): string => $status->label(), OrderStatus::cases()),
+                    )),
+                ])
+                ->fillForm(fn (Order $record): array => ['status' => $record->status->value])
+                ->successNotificationTitle('hata-shop::orders.actions.changed')
+                ->action(fn (Order $record, array $data): bool => $change($record, OrderStatus::from($data['status']))),
+            Action::make('note')
+                ->label('hata-shop::orders.actions.note')
+                ->icon('pencil-square')
+                ->authorize($allowed)
+                ->schema([Textarea::make('manager_note')->label('hata-shop::orders.note')->rules(['max:2000'])])
+                ->fillForm(fn (Order $record): array => ['manager_note' => $record->manager_note])
+                ->successNotificationTitle('hata-shop::orders.actions.saved')
+                ->action(fn (Order $record, array $data): bool => $record->update(['manager_note' => blank($data['manager_note'] ?? null) ? null : $data['manager_note']])),
         ];
     }
 

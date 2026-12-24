@@ -24,4 +24,10 @@
             <flux:text class="whitespace-pre-line">{{ $record->comment }}</flux:text>
         </div>
     @endif
+    @if ($record?->manager_note !== null)
+        <div class="rounded-lg bg-amber-50 p-3 dark:bg-amber-950/40" data-test="order-note">
+            <flux:heading size="sm">{{ __('hata-shop::orders.note') }}</flux:heading>
+            <flux:text class="whitespace-pre-line">{{ $record->manager_note }}</flux:text>
+        </div>
+    @endif
 </div>

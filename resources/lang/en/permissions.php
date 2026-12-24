@@ -2,12 +2,16 @@
 
 return [
     'groups' => [
+        'shop-order-changes' => 'Order changes',
         'shop-order-messages' => 'Order messages',
         'shop-orders' => 'Shop orders',
         'shop-categories' => 'Shop categories',
         'shop-products' => 'Shop products',
     ],
     'items' => [
+        'shop-order-changes' => [
+            'edit' => 'Change an order\'s status and note',
+        ],
         'shop-order-messages' => [
             'send' => 'Send an order\'s messages again',
         ],

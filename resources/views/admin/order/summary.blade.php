@@ -2,6 +2,7 @@
 @if ($record !== null)
     <dl class="space-y-2" data-test="order-summary">
         @foreach ([
+            __('hata-shop::orders.status_field') => $record->status->label(),
             __('hata-shop::orders.summary.placed') => $record->created_at?->tz(config('hata.panel.timezone'))->isoFormat('LLL'),
             __('hata-shop::orders.summary.source') => __("hata-shop::orders.source.{$record->source}"),
             __('hata-shop::orders.summary.language') => strtoupper($record->locale),

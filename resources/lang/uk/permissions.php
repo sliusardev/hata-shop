@@ -2,12 +2,16 @@
 
 return [
     'groups' => [
+        'shop-order-changes' => 'Зміна замовлень',
         'shop-order-messages' => 'Повідомлення замовлень',
         'shop-orders' => 'Замовлення магазину',
         'shop-categories' => 'Категорії магазину',
         'shop-products' => 'Товари магазину',
     ],
     'items' => [
+        'shop-order-changes' => [
+            'edit' => 'Змінювати статус і нотатку замовлення',
+        ],
         'shop-order-messages' => [
             'send' => 'Надсилати повідомлення замовлення ще раз',
         ],

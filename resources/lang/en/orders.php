@@ -13,4 +13,8 @@ return [
     'messages' => ['team' => 'New order, for the team', 'customer' => 'Order received, for the buyer'],
     'placeholders' => ['number' => 'Order number', 'total' => 'Total', 'name' => 'Buyer\'s name', 'phone' => 'Phone', 'delivery' => 'Delivery'],
     'status' => ['new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
+    'tabs' => ['all' => 'All', 'new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
+    'status_field' => 'Status',
+    'note' => 'Manager\'s note',
+    'actions' => ['confirm' => 'Confirm', 'ship' => 'Mark as shipped', 'complete' => 'Complete', 'change_status' => 'Change status', 'note' => 'Note', 'changed' => 'The status is changed', 'saved' => 'The note is saved'],
 ];
