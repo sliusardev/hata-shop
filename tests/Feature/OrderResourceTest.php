@@ -171,7 +171,7 @@ it('ignores a button the order has moved past', function () {
     $page = orderPage($order);
 
     app(ChangeOrderStatus::class)->handle($order, OrderStatus::Cancelled);
-    $page->callAction('confirm');
+    $page->callAction('confirm')->assertOk()->assertNotified(__('hata-shop::orders.actions.stale'));
 
     expect($order->fresh()->status)->toBe(OrderStatus::Cancelled);
 });

@@ -127,6 +127,7 @@ class OrderResource extends Resource
             ->authorize($allowed)
             ->visible(fn (Order $record): bool => $record->status === $from)
             ->successNotificationTitle('hata-shop::orders.actions.changed')
+            ->staleNotificationTitle('hata-shop::orders.actions.stale')
             ->failureNotificationTitle('hata-shop::orders.actions.stale')
             ->action(function (Order $record, Action $action) use ($change, $from): void {
                 if (! $change($record, $from->next() ?? $from, $from)) {
@@ -170,7 +171,7 @@ class OrderResource extends Resource
     }
 
     /**
-     * Nothing over the card: what may be changed has its own buttons (Hata 0.45.1; older shows its line).
+     * Nothing over the card: what may be changed has its own buttons.
      */
     public function getReadOnlyNotice(): ?string
     {
