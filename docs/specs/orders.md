@@ -27,6 +27,13 @@ Menu "Shop" → "Orders". An order is not created or edited by hand: the card sh
 where the messages went. The status, the manager's note and, while the order is `new` or `confirmed`, the goods change. A
 note saved over one someone else has changed meanwhile is refused, and the dialog keeps what was typed.
 
+- The card, after the team's letter: at the top the status, when, from where, three tiles (to pay, goods, delivery), the
+  buyer's comment and the manager's note; then the goods, each with its picture, a link to its page on the site and to
+  the product in the admin, variant, SKU, quantity × price and sum, and the total. Beside them the buyer with "Call" and
+  "Write", and the history. Names, prices and the link are the order's own; the picture is the product's now (an order
+  keeps none), and an icon stands in its place once the variant is deleted.
+- A row of the list shows up to three pictures, the first title and how many more; a click on it opens the order. The
+  goods and pictures of a page cost four queries, whatever its length.
 - List: a tab per status with counts; search by number, name, phone (typed any way); filters by date, delivery, payment,
   source.
 - Export (XLSX, CSV): a row an order, goods in one cell; the note is off by default (`Exports\OrderExporter`).

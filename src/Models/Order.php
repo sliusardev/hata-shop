@@ -4,7 +4,9 @@ namespace HataShop\Models;
 
 use Hata\Channels\HasDeliveries;
 use Hata\Resources\Concerns\Searchable;
+use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
+use HataShop\Shop;
 use HataShop\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -100,6 +102,24 @@ class Order extends Model
     public function events(): HasMany
     {
         return $this->hasMany(OrderEvent::class, 'order_id')->orderBy('id');
+    }
+
+    /**
+     * How the goods go; null for an order without delivery and for a method the site has no more.
+     */
+    public function deliveryMethod(): ?DeliveryMethod
+    {
+        return $this->delivery_method === null ? null : Shop::deliveryMethods()->find($this->delivery_method);
+    }
+
+    /**
+     * Where they go, in one line without the method's name; null when the buyer named nothing.
+     */
+    public function deliveryPlace(): ?string
+    {
+        $place = implode(', ', array_filter($this->delivery ?? [], filled(...)));
+
+        return $place === '' ? null : $place;
     }
 
     public function total(): Money

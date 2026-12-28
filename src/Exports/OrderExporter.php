@@ -40,6 +40,6 @@ class OrderExporter extends Exporter
 
     public static function modifyQuery(Builder $query): Builder
     {
-        return $query->with('items');
+        return $query->withoutEagerLoads()->with('items');
     }
 }

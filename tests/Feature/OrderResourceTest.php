@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Hata\Models\Media;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Support\Permissions\PermissionRegistry;
 use HataShop\Actions\ChangeOrderGoods;
@@ -56,6 +57,44 @@ it('draws an order without email, delivery or comment, whose product is gone', f
     Product::query()->firstOrFail()->forceDelete();
 
     orderPage($order)->assertOk()->assertSee('Crackers')->assertDontSee('mailto:');
+});
+
+it('shows the picture and the links of what was ordered, and an icon once the variant is gone', function () {
+    $this->actingAs(User::factory()->withPermissions(['admin.access', 'shop-orders.view', 'shop-products.view'])->create());
+    $order = placedOrder();
+    $picture = Media::factory()->create();
+    $product = Product::query()->firstOrFail();
+    $product->update(['image_id' => $picture->id]);
+    $src = 'src="'.e($picture->thumbUrl() ?? $picture->url()).'"';
+
+    ordersList()->assertSeeHtml($src);
+    orderPage($order)->assertSeeHtml($src)
+        ->assertSeeHtml('href="'.e($order->items()->firstOrFail()->url).'"')
+        ->assertSeeHtml(shopResource('shop-products')->getUrl('edit', ['record' => $product->id]));
+
+    Variant::query()->delete();
+    orderPage($order)->assertOk()->assertSee('Crackers')->assertDontSeeHtml($src);
+    ordersList()->assertOk()->assertSee('Crackers')->assertDontSeeHtml($src);
+});
+
+it('reads the goods of the list in the same number of queries for any number of orders', function () {
+    shopUser(['view']);
+    $count = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        ordersList()->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+    placedOrder();
+    $count();
+    $one = $count();
+    foreach (range(1, 4) as $n) {
+        placedOrder(['phone' => "+38067123456{$n}"]);
+    }
+
+    expect($count())->toBe($one);
 });
 
 it('has no way to create, change or delete an order, whatever the permissions', function () {

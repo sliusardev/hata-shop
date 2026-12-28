@@ -1,38 +1,37 @@
 {{-- Who ordered and where it goes. Receives $record, an Order. --}}
-@php($method = $record?->delivery_method === null ? null : HataShop\Shop::deliveryMethods()->find($record->delivery_method))
-<div class="space-y-4" data-test="order-buyer">
-    <div>
-        <flux:heading>{{ $record?->name }}</flux:heading>
-        <flux:text>{{ $record?->phone }}</flux:text>
-        @if ($record?->email !== null)
-            <flux:text class="break-all">{{ $record->email }}</flux:text>
+@if ($record !== null)
+    @php
+        $method = $record->deliveryMethod();
+        $rows = array_filter([
+            __('hata-shop::orders.export.phone') => $record->phone,
+            __('hata-shop::orders.export.email') => $record->email,
+        ], filled(...));
+
+        foreach ($record->delivery ?? [] as $field => $value) {
+            $rows[$method !== null && in_array($field, $method->fields(), true) ? $method->fieldLabel($field) : $field] = $value;
+        }
+    @endphp
+    <div class="space-y-4" data-test="order-buyer">
+        @if (filled($record->name))
+            <flux:heading size="lg" class="break-words">{{ $record->name }}</flux:heading>
         @endif
+        @if (filled($record->phone) || $record->email !== null)
+            <div class="flex flex-wrap gap-2">
+                @if (filled($record->phone))
+                    <flux:button size="sm" variant="primary" icon="phone" href="tel:{{ $record->phone }}">{{ __('hata-shop::orders.call') }}</flux:button>
+                @endif
+                @if ($record->email !== null)
+                    <flux:button size="sm" icon="envelope" href="mailto:{{ $record->email }}">{{ __('hata-shop::orders.write') }}</flux:button>
+                @endif
+            </div>
+        @endif
+        <dl class="space-y-3">
+            @foreach ($rows as $name => $value)
+                <div>
+                    <dt class="text-xs text-zinc-500 dark:text-zinc-400">{{ $name }}</dt>
+                    <dd class="text-sm break-words text-zinc-900 dark:text-white">{{ $value }}</dd>
+                </div>
+            @endforeach
+        </dl>
     </div>
-    <div class="flex flex-wrap gap-2">
-        @if (filled($record?->phone))
-            <flux:button size="sm" icon="phone" href="tel:{{ $record->phone }}">{{ __('hata-shop::orders.call') }}</flux:button>
-        @endif
-        @if ($record?->email !== null)
-            <flux:button size="sm" icon="envelope" href="mailto:{{ $record->email }}">{{ __('hata-shop::orders.write') }}</flux:button>
-        @endif
-    </div>
-    @if ($record?->delivery_method !== null)
-        {{-- the summary starts with the method's name --}}
-        <flux:text class="font-medium">{{ $method?->summary($record->delivery ?? []) ?? implode(': ', array_filter([$record->delivery_method, implode(', ', $record->delivery ?? [])])) }}</flux:text>
-    @endif
-    @if ($record?->payment_method !== null)
-        <flux:text data-test="order-payment">{{ __('hata-shop::orders.payment') }}: <span class="font-medium">{{ HataShop\Shop::paymentMethods()->labelOf($record->payment_method) }}</span></flux:text>
-    @endif
-    @if ($record?->comment !== null)
-        <div>
-            <flux:heading size="sm">{{ __('hata-shop::orders.comment') }}</flux:heading>
-            <flux:text class="whitespace-pre-line">{{ $record->comment }}</flux:text>
-        </div>
-    @endif
-    @if ($record?->manager_note !== null)
-        <flux:callout color="amber" icon="pencil-square" data-test="order-note">
-            <flux:callout.heading>{{ __('hata-shop::orders.note') }}</flux:callout.heading>
-            <flux:callout.text><span class="whitespace-pre-line">{{ $record->manager_note }}</span></flux:callout.text>
-        </flux:callout>
-    @endif
-</div>
+@endif
