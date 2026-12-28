@@ -9,7 +9,7 @@
                     {{ HataShop\Enums\OrderStatus::tryFrom($event->data['to'] ?? '')?->label() }}
                 @elseif ($event->type === HataShop\Models\OrderEvent::GOODS)
                     {{ __('hata-shop::orders.history.goods') }}
-                    <span class="whitespace-nowrap">{{ HataShop\Support\Money::fromDecimal($event->data['total'] ?? '0')->format() }} → {{ HataShop\Support\Money::fromDecimal($event->data['new_total'] ?? '0')->format() }}</span>
+                    <span class="whitespace-nowrap">{{ HataShop\Support\Money::fromDecimal($event->data['total'] ?? '0', $record->currency)->format() }} → {{ HataShop\Support\Money::fromDecimal($event->data['new_total'] ?? '0', $record->currency)->format() }}</span>
                 @else
                     {{ __("hata-shop::orders.history.{$event->type}") }}
                 @endif

@@ -9,6 +9,7 @@ use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
 use HataShop\Models\OrderItem;
 use HataShop\Models\Variant;
+use HataShop\Shop;
 use HataShop\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -16,13 +17,13 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Changes what a `new` or `confirmed` order holds. A variant already in the order keeps the price and names it was sold
- * at; an added one gets today's. A row names a variant by its id, or `line:<id>` a line whose variant is gone.
+ * at; an added one gets today's, so an order in another currency than the shop's now is not changed. A row names a variant by its id, or `line:<id>` a line whose variant is gone.
  */
 final class ChangeOrderGoods
 {
     public static function allows(Order $order): bool
     {
-        return in_array($order->status, [OrderStatus::New, OrderStatus::Confirmed], true);
+        return in_array($order->status, [OrderStatus::New, OrderStatus::Confirmed], true) && $order->currency === Shop::currency();
     }
 
     /**

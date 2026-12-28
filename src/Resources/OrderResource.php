@@ -18,6 +18,7 @@ use Hata\Tables\Filters\SelectFilter;
 use Hata\Tables\Tab;
 use HataShop\Actions\ChangeOrderGoods;
 use HataShop\Actions\ChangeOrderStatus;
+use HataShop\Actions\EraseOrderBuyer;
 use HataShop\Cart\Quote;
 use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
@@ -27,6 +28,8 @@ use HataShop\Payment\PaymentMethod;
 use HataShop\Shop;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The shop's orders, read only: an order is placed at the checkout and shown here, with where its messages went. Its
@@ -236,10 +239,41 @@ class OrderResource extends Resource
                 ->icon('pencil-square')
                 ->authorize($allowed)
                 ->schema([Textarea::make('manager_note')->label('hata-shop::orders.note')->rules(['max:2000'])])
-                ->fillForm(fn (Order $record): array => ['manager_note' => $record->manager_note])
+                // the dialog keeps the note it was opened over, so it cannot write over someone else's
+                ->mountUsing(function (Form $form, Order $record, Action $action): void {
+                    $action->mergeArguments(['from' => hash('xxh128', (string) $record->manager_note)]);
+                    $form->fill(['manager_note' => $record->manager_note]);
+                })
                 ->modalSubmitActionLabel('hata-shop::orders.actions.save')
                 ->successNotificationTitle('hata-shop::orders.actions.saved')
-                ->action(fn (Order $record, array $data): bool => $record->update(['manager_note' => blank($data['manager_note'] ?? null) ? null : $data['manager_note']])),
+                ->action(fn (Order $record, array $data, array $arguments) => DB::transaction(function () use ($record, $data, $arguments): void {
+                    $stored = Order::query()->lockForUpdate()->findOrFail($record->id);
+
+                    if (hash('xxh128', (string) $stored->manager_note) !== ($arguments['from'] ?? null)) {
+                        // the dialog stays open: what was typed is not lost
+                        throw ValidationException::withMessages(['manager_note' => __('hata-shop::orders.actions.note_stale')]);
+                    }
+
+                    $stored->update(['manager_note' => blank($data['manager_note'] ?? null) ? null : $data['manager_note']]);
+                    $record->refresh();
+                })),
+            Action::make('erase')
+                ->label('hata-shop::orders.actions.erase')
+                ->icon('user-minus')
+                ->color('danger')
+                ->inMenu()
+                ->authorize(fn (): bool => auth()->user()?->can('shop-order-buyers.erase') === true)
+                ->visible(fn (Order $record): bool => EraseOrderBuyer::allows($record))
+                ->requiresConfirmation()
+                ->modalDescription('hata-shop::orders.actions.erase_text')
+                ->successNotificationTitle('hata-shop::orders.actions.erased')
+                ->staleNotificationTitle('hata-shop::orders.actions.stale')
+                ->failureNotificationTitle('hata-shop::orders.actions.stale')
+                ->action(function (Order $record, Action $action): void {
+                    if (! app(EraseOrderBuyer::class)->handle($record, (int) auth()->id())) {
+                        $action->failure();
+                    }
+                }),
         ];
     }
 

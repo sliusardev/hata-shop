@@ -17,7 +17,8 @@ methods; another order can be set in the config and survives a save that changes
 Built in:
 
 - **Nova Poshta** (`nova-poshta`): city and branch suggestions from the carrier, with or without an API key. Each question
-  is cached for a day; when the carrier does not answer it is left alone for 30 seconds and the fields take free text.
+  is cached for a day; when the carrier does not answer it is left alone for 30 seconds and the fields take free text. A
+  question it refuses is not repeated for 30 seconds, others are asked; the log gets the codes of the refusal.
 - **Ukrposhta** (`ukrposhta`): city, and postcode or address, typed. No suggestions: its directory needs a token given
   under a contract.
 

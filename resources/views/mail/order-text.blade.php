@@ -4,7 +4,7 @@
 {!! $intro !!}
 
 @foreach ($items as $item)
-- {!! $item->title !!} {!! $item->variant_name !!}: {{ $item->quantity }} × {!! HataShop\Support\Money::fromDecimal($item->unit_price)->format() !!} = {!! HataShop\Support\Money::fromDecimal($item->total)->format() !!}
+- {!! $item->title !!} {!! $item->variant_name !!}: {{ $item->quantity }} × {!! $item->unitPrice()->format() !!} = {!! $item->total()->format() !!}
 @endforeach
 
 {!! __('hata-shop::shop.letter.total') !!}: {!! $order->total()->format() !!}

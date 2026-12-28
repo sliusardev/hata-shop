@@ -88,7 +88,8 @@ class Order extends Model
      */
     public function items(): HasMany
     {
-        return $this->hasMany(OrderItem::class, 'order_id')->orderBy('id');
+        // a line reads its order's currency
+        return $this->hasMany(OrderItem::class, 'order_id')->chaperone('order')->orderBy('id');
     }
 
     /**
@@ -101,6 +102,14 @@ class Order extends Model
 
     public function total(): Money
     {
-        return Money::fromDecimal($this->total);
+        return Money::fromDecimal($this->total, $this->currency);
+    }
+
+    /**
+     * Whether who the buyer is was erased (`EraseOrderBuyer`): no order is placed without a phone.
+     */
+    public function buyerErased(): bool
+    {
+        return $this->phone === '';
     }
 }

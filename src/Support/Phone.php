@@ -9,13 +9,15 @@ final class Phone
 {
     /**
      * Ukrainian numbers in any usual form (`067 123-45-67`, `80671234567`, `380671234567`) become `+380671234567`; any
-     * other needs its `+` and 10 to 15 digits. Null for what is no phone.
+     * other needs its `+` (or `00`) and 10 to 15 digits. Null for what is no phone. A number pasted from a page or a contact
+     * card may carry typographic spaces and dashes and invisible marks.
      */
     public static function normalize(string $value): ?string
     {
-        $value = trim($value);
+        // null for a text that is not UTF-8
+        $value = trim((string) preg_replace(['/\p{Cf}+/u', '/\p{Z}+/u', '/\p{Pd}/u', '/^\s*00/'], ['', ' ', '-', '+'], $value));
 
-        if (preg_match('/^\+?[0-9 ().\-]+$/D', $value) !== 1) {
+        if (preg_match('~^\+?[0-9 ()./\-]+$~D', $value) !== 1) {
             return null;
         }
 

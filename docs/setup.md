@@ -69,9 +69,10 @@ Shop::phonesUsing(fn (): array => array_column(global_field('phones', []), 'numb
 ### Orders in the admin, and messages
 
 "Orders" is a list with a tab per status and a card: goods, buyer, delivery, history and where the messages went. The
-statuses are new, confirmed, shipped, completed, cancelled; any change is recorded. The rest of an order is read only. Permissions:
-`shop-orders.view`, `shop-order-changes.edit` to change the status and the manager's note, and
-`shop-order-messages.send` for "Send again"; after an update run
+statuses are new, confirmed, shipped, completed, cancelled; any change is recorded. The goods of a new or confirmed order
+can be changed, and with them its total. Who the buyer of a closed order is can be erased for good. Permissions:
+`shop-orders.view`, `shop-order-changes.edit` to change the status, the note and the goods, `shop-order-messages.send` for
+"Send again" and `shop-order-buyers.erase` to erase a buyer's data; after an update run
 `php artisan migrate` (until then a new order is refused) and `php artisan hata:permissions-sync`. A new order rings the bell of everyone who may view orders.
 
 | Message ("Templates") | To | At the start |

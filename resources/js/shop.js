@@ -8,6 +8,7 @@
     const config = JSON.parse(tag.dataset.hataShop);
     const text = config.text;
     const KEY = 'hata-shop';
+    const KEY_LIVES = 3 * 60 * 60 * 1000;
     const MAX_LINES = 50;
     const MAX_QUANTITY = 999;
     const PEEK_AFTER_ADDING = 5000;
@@ -17,7 +18,9 @@
     const memory = {};
     const storage = (kind) => ({
         get(key) {
-            try { return window[kind].getItem(key) ?? memory[kind + key] ?? null; } catch { return memory[kind + key] ?? null; }
+            // what could not be stored is newer than what is
+            if (kind + key in memory) return memory[kind + key];
+            try { return window[kind].getItem(key); } catch { return null; }
         },
         set(key, value) {
             memory[kind + key] = value;
@@ -26,6 +29,8 @@
                 delete memory[kind + key];
             } catch { /* kept in memory */ }
         },
+        // another tab has stored something newer
+        forget(key) { delete memory[kind + key]; },
         remove(key) {
             delete memory[kind + key];
             try { window[kind].removeItem(key); } catch { /* nothing was stored */ }
@@ -321,14 +326,17 @@
         return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
     }
 
-    /* One key for the same goods until they are ordered, so an answer lost on the way never makes a second order. */
+    /*
+     * One key for the same goods until they are ordered, so an answer lost on the way never makes a second order. After some
+     * hours it is a new order: the shop may have closed the first one long ago.
+     */
     function keyFor(basket, items) {
         const goods = JSON.stringify(items);
         let kept = null;
         try { kept = JSON.parse(session.get(`${KEY}-${basket.source}`)); } catch { /* a new one */ }
-        if (kept?.goods === goods && typeof kept.key === 'string') return kept.key;
+        if (kept?.goods === goods && typeof kept.key === 'string' && Math.abs(Date.now() - kept.at) < KEY_LIVES) return kept.key;
         const key = uuid();
-        session.set(`${KEY}-${basket.source}`, JSON.stringify({ key, goods }));
+        session.set(`${KEY}-${basket.source}`, JSON.stringify({ key, goods, at: Date.now() }));
         return key;
     }
 
@@ -549,6 +557,7 @@
 
     window.addEventListener('storage', (event) => {
         if (event.key === KEY || event.key === null) {
+            local.forget(KEY);
             count();
             refresh(cart);
         }

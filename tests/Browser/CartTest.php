@@ -137,3 +137,16 @@ it('shows the cart for a while after adding', function () {
     $this->waitUntil($page, 'document.querySelector("[data-shop-panel]").hidden');
     $page->assertNoJavaScriptErrors();
 });
+
+it('keeps what is added while the storage is full, until another tab changes the cart', function () {
+    $page = visit($this->path)->assertNoJavaScriptErrors();
+    $this->withCart($page, [$this->large->id => 1], $this->path);
+    $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "1"');
+    $page->script('(() => { Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; })()');
+
+    $page->click('[data-shop-add]');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "2"');
+
+    $page->script('window.dispatchEvent(new StorageEvent("storage", { key: "hata-shop" }))');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "1"');
+});

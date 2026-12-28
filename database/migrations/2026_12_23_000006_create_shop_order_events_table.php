@@ -1,5 +1,6 @@
 <?php
 
+use Hata\Hata;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -13,7 +14,8 @@ return new class extends Migration
             $table->foreignId('order_id')->constrained('shop_orders')->cascadeOnDelete();
             $table->string('type', 64);
             $table->json('data')->nullable();
-            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            // the site's own user model, whatever its table
+            $table->foreignId('user_id')->nullable()->constrained((new (Hata::userModel()))->getTable())->nullOnDelete();
             $table->timestamp('created_at')->nullable();
         });
     }

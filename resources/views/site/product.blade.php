@@ -96,7 +96,7 @@
         @endforeach
     </article>
 
-    @if ($variant !== null && hata_feature('quick-order'))
+    @if ($variant !== null && hata_feature('quick-order') && HataShop\Shop::sells())
         @include(app(Hata\Themes\ThemeViews::class)->page('shop.quick-order', 'hata-shop::site.quick-order'))
     @endif
 @endsection

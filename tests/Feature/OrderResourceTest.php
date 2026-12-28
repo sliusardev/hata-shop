@@ -11,6 +11,7 @@ use HataShop\Models\OrderEvent;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
 use HataShop\Shop;
+use HataShop\Support\ShopPages;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
@@ -321,4 +322,32 @@ it('says the order changed, rather than failing, when it was shipped under an op
     $page->callMountedAction()->assertOk()->assertNotified(__('hata-shop::orders.actions.stale'))->assertActionNotMounted();
 
     expect($order->fresh()->total)->toBe('240.00');
+});
+
+it('does not write over a note someone else has changed, and keeps what was typed', function () {
+    orderManager();
+    $order = placedOrder();
+    $page = orderPage($order)->mountAction('note');
+    $order->update(['manager_note' => 'Theirs']);
+
+    $page->setActionData(['manager_note' => 'Mine'])->callMountedAction()
+        ->assertSee(__('hata-shop::orders.actions.note_stale'));
+
+    expect($order->fresh()->manager_note)->toBe('Theirs');
+});
+
+it('shows and keeps an old order in the currency it was placed in', function () {
+    orderManager();
+    $order = placedOrder();
+    config(['hata-shop.currency' => 'EUR']);
+    $order = $order->fresh();
+
+    expect($order->total()->format('en'))->toContain('UAH')
+        ->and($order->items[0]->total()->format('en'))->toContain('UAH')
+        ->and($order->items[0]->unitPrice()->format('en'))->toContain('UAH')
+        ->and(ChangeOrderGoods::allows($order))->toBeFalse();
+
+    orderPage($order)->assertSee('UAH')->assertDontSee('€');
+    ordersList()->assertSee('UAH')->assertDontSee('€');
+    $this->get(parse_url((string) app(ShopPages::class)->thanksUrl($order->token, 'en'), PHP_URL_PATH))->assertOk()->assertSee('UAH')->assertDontSee('€');
 });

@@ -36,6 +36,7 @@ final class ShopPlugin implements Plugin
         $panel->widgets([OrderStatsWidget::class, OrdersChartWidget::class, LatestOrdersWidget::class]);
         // "Send again" under an order: a read-only resource has `view` alone, and its key takes no more actions
         app(PermissionRegistry::class)->register('shop-order-messages', ['send'], 'hata-shop::permissions');
+        app(PermissionRegistry::class)->register('shop-order-buyers', ['erase'], 'hata-shop::permissions');
         app(PermissionRegistry::class)->register('shop-order-changes', ['edit'], 'hata-shop::permissions');
     }
 
