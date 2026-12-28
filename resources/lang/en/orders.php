@@ -13,7 +13,7 @@ return [
     'bell' => ['title' => 'New order', 'title_suspect' => 'An order that looks like spam', 'body' => '№ :number, :total', 'open' => 'Open'],
     'messages' => ['team' => 'New order, for the team', 'customer' => 'Order received, for the buyer'],
     'layouts' => ['table' => 'Table', 'full' => 'Plain'],
-    'placeholders' => ['number' => 'Order number', 'total' => 'Total', 'name' => 'Buyer\'s name', 'phone' => 'Phone', 'delivery' => 'Delivery', 'payment' => 'Payment method'],
+    'placeholders' => ['number' => 'Order number', 'total' => 'Total', 'name' => 'Buyer\'s name', 'phone' => 'Phone', 'delivery' => 'Delivery', 'payment' => 'Payment method', 'comment' => 'Buyer\'s comment', 'goods' => 'Goods with quantities, a line each'],
     'status' => ['new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
     'tabs' => ['all' => 'All', 'new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
     'export' => ['number' => 'Number', 'created_at' => 'Date', 'status' => 'Status', 'name' => 'Buyer', 'phone' => 'Phone', 'email' => 'Email', 'goods' => 'Goods', 'total' => 'Total', 'currency' => 'Currency', 'delivery' => 'Delivery', 'payment' => 'Payment', 'source' => 'Source', 'comment' => 'Comment', 'manager_note' => 'Manager\'s note'],

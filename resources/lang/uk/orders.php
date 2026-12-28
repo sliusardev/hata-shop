@@ -13,7 +13,7 @@ return [
     'bell' => ['title' => 'Нове замовлення', 'title_suspect' => 'Замовлення, схоже на спам', 'body' => '№ :number, :total', 'open' => 'Відкрити'],
     'messages' => ['team' => 'Нове замовлення, команді', 'customer' => 'Замовлення прийнято, покупцеві'],
     'layouts' => ['table' => 'Таблиця', 'full' => 'Звичайний'],
-    'placeholders' => ['number' => 'Номер замовлення', 'total' => 'Сума', 'name' => 'Імʼя покупця', 'phone' => 'Телефон', 'delivery' => 'Доставка', 'payment' => 'Спосіб оплати'],
+    'placeholders' => ['number' => 'Номер замовлення', 'total' => 'Сума', 'name' => 'Імʼя покупця', 'phone' => 'Телефон', 'delivery' => 'Доставка', 'payment' => 'Спосіб оплати', 'comment' => 'Коментар покупця', 'goods' => 'Товари з кількістю, кожен з нового рядка'],
     'status' => ['new' => 'Нове', 'confirmed' => 'Підтверджене', 'shipped' => 'Відправлене', 'completed' => 'Виконане', 'cancelled' => 'Скасоване'],
     'tabs' => ['all' => 'Усі', 'new' => 'Нові', 'confirmed' => 'Підтверджені', 'shipped' => 'Відправлені', 'completed' => 'Виконані', 'cancelled' => 'Скасовані'],
     'export' => ['number' => 'Номер', 'created_at' => 'Дата', 'status' => 'Статус', 'name' => 'Покупець', 'phone' => 'Телефон', 'email' => 'Email', 'goods' => 'Товари', 'total' => 'Сума', 'currency' => 'Валюта', 'delivery' => 'Доставка', 'payment' => 'Оплата', 'source' => 'Звідки', 'comment' => 'Коментар', 'manager_note' => 'Нотатка менеджера'],

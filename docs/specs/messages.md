@@ -7,7 +7,8 @@ The shop declares two messages to Hata's outbox; their words and channels are ed
 | `shop.order-team` | the channels picked for it (email, Telegram, webhook, …) | on, none picked | a new order; a corrected one and one that looks like spam, each marked |
 | `shop.order-customer` | the buyer's email, in the order's language | off | a new order that does not look like spam |
 
-**Placeholders:** `{number}`, `{total}`, `{name}`, `{phone}`, `{delivery}`, `{payment}`.
+**Placeholders:** `{number}`, `{total}`, `{name}`, `{phone}`, `{delivery}`, `{payment}`, `{comment}`, `{goods}` (each line's title with the
+variant, then quantity × price = sum). The messengers' text ends with the goods, so what a messenger's limit cuts off is never the buyer.
 
 **Layouts:** the team's `hata-shop::mail.shop-order-team.table` (the first, so the default: what to pay, how much of what
 and where it goes at the top, the goods in a table) and `.full`, the buyer's `…shop-order-customer.full`, each with a

@@ -208,3 +208,13 @@ it('sends the team the table until another layout is chosen', function () {
     expect(array_key_first(app(OrderForTeam::class)->layouts()))->toBe('table')
         ->and(array_keys(app(OrderForTeam::class)->layoutLabels()))->toBe(['table', 'full']);
 });
+
+it('lists the goods with their quantities in the messengers\' text', function () {
+    $message = app(OrderForTeam::class);
+    $order = $message->sample();
+    $second = $order->items->first()->replicate()->forceFill(['title' => 'Wafers {phone}', 'variant_name' => null, 'quantity' => 3]);
+    $order->setRelation('items', $order->items->push($second));
+    $text = app(Composer::class)->compose($message, new OutgoingSetting(['key' => OrderForTeam::key()]), $order, 'uk')->text(4096);
+
+    expect($text)->toContain("\n\n• Crackers (12 × 100 g)\n   2 × ")->toContain("\n• Wafers {phone}\n   3 × ");
+});
