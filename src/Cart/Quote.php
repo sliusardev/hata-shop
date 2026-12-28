@@ -36,7 +36,7 @@ final readonly class Quote
     {
         $quantities = self::quantities($items);
         $variants = $quantities === [] ? new Collection : Variant::query()->whereKey(array_keys($quantities))->where('is_active', true)->get()->keyBy('id');
-        $products = self::products(array_values(array_unique($variants->pluck('product_group')->all())), $locale);
+        $products = self::sold(array_values(array_unique($variants->pluck('product_group')->all())), $locale);
         $lines = new Collection;
         $gone = [];
 
@@ -96,12 +96,12 @@ final readonly class Quote
 
     /**
      * The public product of each group with its address: in the language asked for, else in the site's first language
-     * that has one, so a cart outlives a change of language.
+     * that has one, so a cart outlives a change of language. What it does not hold is not sold.
      *
      * @param  list<string>  $groups
      * @return array<string, array{Product, string}>
      */
-    private static function products(array $groups, string $locale): array
+    public static function sold(array $groups, string $locale): array
     {
         $resource = app(Resources::class)->byClass(Shop::resource('products'));
 

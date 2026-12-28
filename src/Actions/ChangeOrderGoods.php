@@ -8,6 +8,7 @@ use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
 use HataShop\Models\OrderItem;
+use HataShop\Models\Variant;
 use HataShop\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,38 @@ final class ChangeOrderGoods
      */
     public function rows(Order $order): array
     {
-        return array_values($order->items()->get()->map(fn (OrderItem $line): array => ['item' => self::key($line), 'qty' => $line->quantity])->all());
+        return array_values($order->items()->get()->map(fn (OrderItem $line): array => ['item' => (string) self::key($line), 'qty' => $line->quantity])->all());
+    }
+
+    /**
+     * What a row may name, by row key: the order's own lines under the names they were sold with, then every other
+     * variant on sale, by product. The same queries for any number of products.
+     *
+     * @return array<array-key, string> PHP keeps a variant's id as an int
+     */
+    public function options(Order $order): array
+    {
+        $options = [];
+
+        foreach ($order->items()->get() as $line) {
+            $options[self::key($line)] = self::label($line->title, $line->variant_name);
+        }
+
+        $variants = Variant::query()->where('is_active', true)->orderBy('position')->orderBy('id')->get();
+        $products = Quote::sold(array_values(array_unique($variants->pluck('product_group')->all())), $order->locale);
+        $others = [];
+
+        foreach ($variants as $variant) {
+            [$product] = $products[$variant->product_group] ?? [null];
+
+            if ($product !== null && ! isset($options[$variant->id])) {
+                $others[$variant->id] = self::label($product->title, $variant->name($order->locale));
+            }
+        }
+
+        asort($others, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $options + $others;
     }
 
     /**
@@ -161,9 +193,14 @@ final class ChangeOrderGoods
         return count($quantities) > Quote::MAX_LINES ? throw self::refused('many') : $quantities;
     }
 
-    private static function key(OrderItem $line): string
+    private static function label(string $title, ?string $variant): string
     {
-        return $line->variant_id === null ? "line:{$line->id}" : (string) $line->variant_id;
+        return $variant === null ? $title : "{$title} · {$variant}";
+    }
+
+    private static function key(OrderItem $line): int|string
+    {
+        return $line->variant_id ?? "line:{$line->id}";
     }
 
     private static function refused(string $reason): ValidationException

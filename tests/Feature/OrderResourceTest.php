@@ -3,11 +3,13 @@
 use App\Models\User;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Support\Permissions\PermissionRegistry;
+use HataShop\Actions\ChangeOrderGoods;
 use HataShop\Actions\ChangeOrderStatus;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
 use HataShop\Models\Product;
+use HataShop\Models\Variant;
 use HataShop\Shop;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -225,4 +227,87 @@ it('draws the history of a change by a user who is gone', function () {
     $html = orderPage($order)->assertOk()->html();
     expect(preg_match('/data-test="order-history".*?<\/ul>/s', $html, $history))->toBe(1)
         ->and($history[0])->toContain('Shipped')->not->toContain('·');
+});
+
+it('offers to change the goods of a new or confirmed order, to who may change orders', function (OrderStatus $status, bool $offered) {
+    orderManager();
+    $order = placedOrder();
+    $order->update(['status' => $status]);
+
+    $page = orderPage($order);
+    $offered ? $page->assertActionVisible('changeGoods') : $page->assertActionHidden('changeGoods');
+
+    shopUser(['view']);
+    orderPage($order)->assertActionHidden('changeGoods');
+})->with([[OrderStatus::New, true], [OrderStatus::Confirmed, true], [OrderStatus::Shipped, false], [OrderStatus::Completed, false], [OrderStatus::Cancelled, false]]);
+
+it('changes the goods in a dialog filled with the order\'s lines', function () {
+    orderManager();
+    $order = placedOrder();
+    $crackers = Variant::query()->firstOrFail();
+    $wafers = product('Wafers', category('Sweets'), variants: [['price' => '50']])->variants()->firstOrFail();
+
+    $page = orderPage($order)->mountAction('changeGoods')
+        ->assertActionDataSet(['lines.0.item' => (string) $crackers->id, 'lines.0.qty' => 2])
+        ->assertSee('Crackers')->assertSee('Wafers');
+
+    expect($page->html())->toMatch('/repeater-lines-header-0"[^>]*>\\s*Crackers\\s*</');
+
+    $page->setActionData(['lines' => [['item' => (string) $crackers->id, 'qty' => 1], ['item' => (string) $wafers->id, 'qty' => 3]]])
+        ->callMountedAction()
+        ->assertHasNoActionErrors()
+        ->assertNotified(__('hata-shop::orders.actions.goods_saved'))
+        ->assertActionNotMounted();
+
+    expect($order->fresh()->total)->toBe('270.00');
+    orderPage($order)->assertSee('Wafers')->assertSee(__('hata-shop::orders.history.goods'))
+        ->assertSee($order->total()->format())->assertSee($order->fresh()->total()->format());
+});
+
+it('shows what is wrong with a row or with the whole list, and writes nothing', function () {
+    orderManager();
+    $order = placedOrder();
+    $crackers = (string) Variant::query()->firstOrFail()->id;
+
+    $page = orderPage($order)->mountAction('changeGoods');
+    $page->setActionData(['lines' => [['item' => $crackers, 'qty' => 0]]])->callMountedAction()
+        ->assertHasErrors(['mountedActionsData.0.lines.0.qty']);
+    $page->setActionData(['lines' => [['item' => $crackers, 'qty' => 999], ['item' => $crackers, 'qty' => 1]]])->callMountedAction()
+        ->assertHasErrors(['mountedActionsData.0.lines']);
+    $page->setActionData(['lines' => []])->callMountedAction()->assertHasErrors(['mountedActionsData.0.lines']);
+
+    expect($order->fresh()->total)->toBe('240.00');
+});
+
+it('writes nothing from a goods dialog opened before someone else changed the order', function () {
+    orderManager();
+    $order = placedOrder();
+    $page = orderPage($order)->mountAction('changeGoods');
+
+    app(ChangeOrderStatus::class)->handle($order, OrderStatus::Confirmed);
+    $page->setActionData(['lines' => [['item' => (string) Variant::query()->firstOrFail()->id, 'qty' => 9]]])->callMountedAction()
+        ->assertNotified(__('hata-shop::orders.actions.stale'))->assertActionNotMounted();
+
+    expect($order->fresh()->total)->toBe('240.00');
+});
+
+it('lists what can be added with the same queries for any number of products', function () {
+    orderManager();
+    $order = placedOrder();
+    $queries = function () use ($order): int {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        app(ChangeOrderGoods::class)->options($order);
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+    $before = $queries();
+
+    foreach (['Wafers', 'Cookies', 'Sticks'] as $title) {
+        product($title, category("{$title} shelf"), variants: [['price' => '50']]);
+    }
+
+    expect($queries())->toBeLessThanOrEqual($before);
 });

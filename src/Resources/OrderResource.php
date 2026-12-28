@@ -4,9 +4,11 @@ namespace HataShop\Resources;
 
 use Hata\Actions\Action;
 use Hata\Forms\Components\Placeholder;
+use Hata\Forms\Components\Repeater;
 use Hata\Forms\Components\Section;
 use Hata\Forms\Components\Select;
 use Hata\Forms\Components\Textarea;
+use Hata\Forms\Components\TextInput;
 use Hata\Forms\Form;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Resources\Resource;
@@ -14,7 +16,9 @@ use Hata\Tables\Columns\TextColumn;
 use Hata\Tables\Filters\DateFilter;
 use Hata\Tables\Filters\SelectFilter;
 use Hata\Tables\Tab;
+use HataShop\Actions\ChangeOrderGoods;
 use HataShop\Actions\ChangeOrderStatus;
+use HataShop\Cart\Quote;
 use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
 use HataShop\Exports\OrderExporter;
@@ -192,6 +196,38 @@ class OrderResource extends Resource
                     }
 
                     $action->failure();
+                }),
+            Action::make('changeGoods')
+                ->label('hata-shop::orders.actions.change_goods')
+                ->icon('shopping-bag')
+                ->inMenu()
+                ->authorize($allowed)
+                ->visible(fn (Order $record): bool => ChangeOrderGoods::allows($record))
+                ->schema(function (Order $record): array {
+                    $options = app(ChangeOrderGoods::class)->options($record);
+
+                    return [
+                        Repeater::make('lines')->label('hata-shop::orders.sections.goods')->minItems(1)->maxItems(Quote::MAX_LINES)
+                            ->itemLabel(fn (?array $state): ?string => $options[$state['item'] ?? ''] ?? null)
+                            ->schema([
+                                Select::make('item')->label('hata-shop::orders.goods.item')->required()->searchable()->options($options),
+                                TextInput::make('qty')->label('hata-shop::orders.goods.qty')->numeric()->required()
+                                    ->rules(['integer', 'min:1', 'max:'.Quote::MAX_QUANTITY]),
+                            ]),
+                    ];
+                })
+                // the dialog keeps what it was opened over, so it cannot write over a change made meanwhile
+                ->mountUsing(function (Form $form, Order $record, Action $action): void {
+                    $form->fill(['lines' => app(ChangeOrderGoods::class)->rows($record)]);
+                    $action->mergeArguments(['from' => app(ChangeOrderGoods::class)->fingerprint($record)]);
+                })
+                ->modalSubmitActionLabel('hata-shop::orders.actions.save')
+                ->successNotificationTitle('hata-shop::orders.actions.goods_saved')
+                ->failureNotificationTitle('hata-shop::orders.actions.stale')
+                ->action(function (Order $record, array $data, array $arguments, Action $action): void {
+                    if (! app(ChangeOrderGoods::class)->handle($record, $data['lines'] ?? [], (int) auth()->id(), (string) ($arguments['from'] ?? ''))) {
+                        $action->failure();
+                    }
                 }),
             Action::make('note')
                 ->label('hata-shop::orders.actions.note')

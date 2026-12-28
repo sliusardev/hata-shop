@@ -4,7 +4,7 @@ return [
     'sections' => ['goods' => 'Goods', 'buyer' => 'Buyer and delivery', 'summary' => 'Order', 'history' => 'History'],
     'summary' => ['placed' => 'Placed', 'source' => 'Source', 'language' => 'Language'],
     'source' => ['cart' => 'Cart', 'quick' => 'Buy now'],
-    'history' => ['placed' => 'Placed', 'corrected' => 'Corrected by the buyer'],
+    'history' => ['placed' => 'Placed', 'corrected' => 'Corrected by the buyer', 'goods' => 'Goods changed'],
     'total' => 'Total',
     'call' => 'Call',
     'write' => 'Write',
@@ -19,8 +19,10 @@ return [
     'widgets' => ['waiting' => 'New orders', 'month_orders' => 'Orders this month', 'month_sum' => 'Sales this month', 'by_day' => 'Orders over 30 days', 'orders' => 'Orders', 'latest' => 'Latest orders'],
     'status_field' => 'Status',
     'note' => 'Manager\'s note',
-    'actions' => ['confirm' => 'Confirm', 'save' => 'Save', 'stale' => 'The order has been changed meanwhile', 'ship' => 'Mark as shipped', 'complete' => 'Mark as completed', 'change_status' => 'Change status', 'note' => 'Note', 'changed' => 'The status is changed', 'saved' => 'The note is saved'],
+    'actions' => ['change_goods' => 'Change goods', 'goods_saved' => 'The goods are saved', 'confirm' => 'Confirm', 'save' => 'Save', 'stale' => 'The order has been changed meanwhile', 'ship' => 'Mark as shipped', 'complete' => 'Mark as completed', 'change_status' => 'Change status', 'note' => 'Note', 'changed' => 'The status is changed', 'saved' => 'The note is saved'],
     'goods' => [
+        'item' => 'Product',
+        'qty' => 'Quantity',
         'errors' => [
             'empty' => 'Leave at least one product. To drop everything, cancel the order.',
             'many' => 'An order holds up to 50 lines.',

@@ -18,7 +18,7 @@ before someone else's change writes nothing (`Actions\ChangeOrderStatus` locks t
 ## Admin
 
 Menu "Shop" → "Orders". An order is not created or edited by hand: the card shows summary, goods, buyer, history and
-where the messages went. Only the status and the manager's note change.
+where the messages went. The status, the manager's note and, while the order is `new` or `confirmed`, the goods change.
 
 - List: a tab per status with counts; search by number, name, phone (typed any way); filters by date, delivery, payment,
   source.
@@ -28,8 +28,24 @@ where the messages went. Only the status and the manager's note change.
 |---|---|
 | `shop-orders.view` | the list, the card, the bell, the dashboard widgets |
 | `shop-orders.export` | export |
-| `shop-order-changes.edit` | status and note |
+| `shop-order-changes.edit` | status, note and goods |
 | `shop-order-messages.send` | "Send again" |
+
+## Changing the goods
+
+"Change goods" (the header's menu, `new` and `confirmed`) opens a dialog with a row a line: what is sold and how many
+(`Actions\ChangeOrderGoods`).
+
+- A variant that was in the order keeps the price and names it was sold at, whatever its quantity. An added one gets
+  today's price and the names in the order's language. The browser never names a price.
+- At least one line (to drop everything, cancel the order), at most 50, 1 to 999 of one. A variant named twice is one
+  line with the sum.
+- Only variants on sale can be added. A line whose variant was switched off or deleted stays, to be recounted or removed
+  (a deleted one is named by its line).
+- The order is locked while saving. If its lines or status changed since the dialog opened, nothing is written and the
+  manager is told. Saving unchanged writes nothing.
+- History gets "Goods changed" with the old and new total; the event keeps the lines and total before.
+- Nobody is told: no letter, channel message or bell. The thank-you page, export and widgets show the new goods.
 
 ## Dashboard
 
@@ -39,6 +55,5 @@ orders and sum, cancelled aside), `orders-chart` (30 days, cancelled aside, days
 ## Known limits
 
 - The history shows the new status of a change, not the old one (both are stored).
-- Goods of an order cannot be changed in the admin yet.
 - The month's sum adds amounts as they are stored: after a change of currency it would mix them.
 - The chart counts its days in PHP from every order of the 30 days.
