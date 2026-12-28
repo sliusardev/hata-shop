@@ -2,6 +2,7 @@
 @php
     $products = app(Hata\Resources\Resources::class)->byClass(HataShop\Shop::resource('products'));
     $viewer = auth()->user();
+    $record?->loadMissing(['items.variant:id,product_group', 'items.variant.products.image']);
 @endphp
 <div data-test="order-goods">
     <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">

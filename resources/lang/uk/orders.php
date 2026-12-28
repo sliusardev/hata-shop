@@ -2,7 +2,7 @@
 
 return [
     'sections' => ['goods' => 'Товари', 'buyer' => 'Покупець і доставка', 'summary' => 'Замовлення', 'history' => 'Історія'],
-    'summary' => ['pay' => 'До сплати', 'delivery' => 'Доставка', 'no_place' => 'Адресу не вказано, уточніть телефоном', 'positions' => ':count позиція|:count позиції|:count позицій', 'units' => ':count шт. разом', 'more' => 'ще :count'],
+    'summary' => ['pay' => 'До сплати', 'delivery' => 'Доставка', 'no_place' => 'Адресу не вказано, уточніть телефоном', 'positions' => ':count позиція|:count позиції|:count позицій', 'units' => ':count шт. разом', 'pieces' => ':count шт.'],
     'source' => ['cart' => 'З кошика', 'quick' => 'Швидке замовлення'],
     'history' => ['placed' => 'Оформлено', 'corrected' => 'Покупець виправив', 'goods' => 'Змінено товари', 'erased' => 'Дані покупця стерто'],
     'total' => 'Разом',

@@ -2,7 +2,7 @@
 
 return [
     'sections' => ['goods' => 'Goods', 'buyer' => 'Buyer and delivery', 'summary' => 'Order', 'history' => 'History'],
-    'summary' => ['pay' => 'To pay', 'delivery' => 'Delivery', 'no_place' => 'No address given, ask by phone', 'positions' => ':count item|:count items', 'units' => ':count pcs in all', 'more' => ':count more'],
+    'summary' => ['pay' => 'To pay', 'delivery' => 'Delivery', 'no_place' => 'No address given, ask by phone', 'positions' => ':count item|:count items', 'units' => ':count pcs in all', 'pieces' => ':count pcs'],
     'source' => ['cart' => 'Cart', 'quick' => 'Buy now'],
     'history' => ['placed' => 'Placed', 'corrected' => 'Corrected by the buyer', 'goods' => 'Goods changed', 'erased' => 'Buyer\'s data erased'],
     'total' => 'Total',

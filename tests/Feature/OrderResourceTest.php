@@ -67,14 +67,14 @@ it('shows the picture and the links of what was ordered, and an icon once the va
     $product->update(['image_id' => $picture->id]);
     $src = 'src="'.e($picture->thumbUrl() ?? $picture->url()).'"';
 
-    ordersList()->assertSeeHtml($src);
+    ordersList()->assertDontSeeHtml($src)->assertDontSee('Crackers')->assertSee('2 pcs')->assertSee('1 item');
     orderPage($order)->assertSeeHtml($src)
         ->assertSeeHtml('href="'.e($order->items()->firstOrFail()->url).'"')
         ->assertSeeHtml(shopResource('shop-products')->getUrl('edit', ['record' => $product->id]));
 
     Variant::query()->delete();
     orderPage($order)->assertOk()->assertSee('Crackers')->assertDontSeeHtml($src);
-    ordersList()->assertOk()->assertSee('Crackers')->assertDontSeeHtml($src);
+    ordersList()->assertOk()->assertSee('2 pcs');
 });
 
 it('reads the goods of the list in the same number of queries for any number of orders', function () {
