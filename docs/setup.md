@@ -81,7 +81,8 @@ Off at the start. To open them:
 | An order | `/account/<number>` |
 | Details | `/account/details` |
 
-`account_bases` and `account_segments` hold the addresses per content language. Put the link in the site's header:
+`account_bases` and `account_segments` hold the addresses per content language. They are the shop's while the feature is off too, as
+the cart's are: a site with a page of its own at such an address gives the account another one, or `null`. Put the link in the site's header:
 
 ```blade
 @if (HataShop\Shop::accountUrl())

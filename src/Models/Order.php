@@ -134,7 +134,7 @@ class Order extends Model
 
             if ($user->hasConfirmedEmail()) {
                 $query->orWhere(fn (Builder $guest) => $guest->whereNull('user_id')->where('email', Str::lower((string) $user->email))
-                    ->where(fn (Builder $sure) => $sure->where('is_suspect', false)->orWhere('status', '!=', OrderStatus::New->value)));
+                    ->where(fn (Builder $sure) => $sure->where('is_suspect', false)->orWhereNotIn('status', [OrderStatus::New->value, OrderStatus::Cancelled->value])));
             }
         });
     }

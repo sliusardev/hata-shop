@@ -145,7 +145,7 @@ in them knows of a theme. The site's theme gets its own three pages and `auth.bl
 1. Hata: part 1, with specs, the guide and a release, v0.50.0.
 2. hata-shop: `user_id`, whose order it is, the checkout's session, the buyer's data and filling in.
 3. hata-shop: the pages, the forms, the feature, "Order again", specs (`docs/specs/account.md`) and `setup.md`.
-4. the site: the theme's pages and the sign-in frame, looked at in a browser at desktop and phone width.
+4. The site: the theme's pages and the sign-in frame, looked at in a browser at desktop and phone width.
 
 One final review after step 4, before merging.
 

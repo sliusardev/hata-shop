@@ -23,9 +23,10 @@ confirm the email, nor for who may `shop-orders.view`: a manager types in orders
 
 A buyer sees (`Order::ofBuyer($user)`) the orders with their `user_id`, and a guest's orders (`user_id` null) with the same email, only while
 `hasConfirmedEmail()`. Asked on reading, so changing the email changes which guest orders are seen. Not by email: an order
-marked as spam and still new. Never by phone: nobody checks it.
+marked as spam, until the shop confirms it (new or cancelled, it is nobody's). Never by phone: nobody checks it.
 
-A deleted account leaves its orders (`nullOnDelete`). An unconfirmed account with an order is not cleaned up (the foreign key).
+A deleted account leaves its orders (`nullOnDelete`). From then on they are as a guest's: seen by whoever has
+confirmed the email the order names, which is how the same person finds them again. An unconfirmed account with an order is not cleaned up (the foreign key).
 
 The pages: [account](account.md).
 

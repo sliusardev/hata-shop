@@ -5,6 +5,7 @@ use Hata\Hata;
 use HataShop\Models\Customer;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 use Spatie\Permission\Models\Role;
 
@@ -162,4 +163,21 @@ it('sends no letter to an email that is confirmed', function () {
 
     sendForm('confirm')->assertRedirect(url('/account'));
     Notification::assertNothingSent();
+});
+
+it('leaves the link that confirms the email its own limit', function () {
+    config(['hata.panel.registration_confirms_email' => true]);
+    $this->user->forceFill(['email_verified_at' => null])->save();
+
+    foreach (range(1, 7) as $time) {
+        sendForm('details', ['name' => 'Vira'])->assertRedirect(url('/account/details'));
+    }
+
+    $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $this->user->id, 'hash' => sha1('vira@example.com')]))->assertRedirect();
+    expect($this->user->fresh()->hasVerifiedEmail())->toBeTrue();
+
+    foreach (range(8, 10) as $time) {
+        sendForm('details', ['name' => 'Vira'])->assertRedirect();
+    }
+    sendForm('details', ['name' => 'Vira'])->assertTooManyRequests();
 });

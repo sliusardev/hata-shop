@@ -208,7 +208,7 @@ Repository `/Users/vitalii/Herd/hata-shop`, branch `customers-area`.
 
 ### Task 4: The site's theme, the look in a browser, the release
 
-Repository `the site`, branch `site`. `design/` is never committed.
+The site's own repository; the paths are its theme's.
 
 **Files:**
 - Create: `shop/account/{orders,order,details}.blade.php`, `auth.blade.php`

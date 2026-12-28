@@ -26,7 +26,10 @@ return new class extends Migration
     {
         Schema::table('shop_orders', function (Blueprint $table) {
             $table->dropIndex(['email']);
-            $table->dropConstrainedForeignId('user_id');
+            $table->dropForeign(['user_id']);
+            // SQLite does not drop a column that is indexed
+            $table->dropIndex(['user_id']);
+            $table->dropColumn('user_id');
         });
     }
 };

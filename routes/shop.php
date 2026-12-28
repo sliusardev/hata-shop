@@ -23,9 +23,10 @@ Route::prefix('_shop/{locale}')->middleware([ShopLanguage::class, ShopRequest::c
 });
 
 /*
-| The forms of the buyer's account: plain POSTs with the session and a CSRF token.
+| The forms of the buyer's account: plain POSTs with the session and a CSRF token. Their limit has a name: one without is
+| shared with the link that confirms the email.
 */
-Route::prefix('_shop/{locale}/account')->middleware(['web', 'auth', 'verified', ShopLanguage::class, 'throttle:10,1'])->controller(AccountController::class)->name('hata-shop.account.')->group(function () {
+Route::prefix('_shop/{locale}/account')->middleware(['web', 'auth', 'verified', ShopLanguage::class, 'throttle:10,1,shop-account'])->controller(AccountController::class)->name('hata-shop.account.')->group(function () {
     foreach (['details', 'email', 'password', 'confirm', 'delete'] as $form) {
         Route::post($form, $form)->name($form);
     }

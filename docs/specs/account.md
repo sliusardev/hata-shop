@@ -29,7 +29,7 @@ forms, and no order is tied to anybody. Whose order it is: [orders](orders.md). 
 ## Forms
 
 `Http\Controllers\AccountController`: plain POSTs under `/_shop/<language>/account/`, middleware `web`, `auth`, `verified`, `ShopLanguage`, 10 a
-minute together. They work without a script. Errors go back to the form in a bag of its name.
+minute together, apart from Hata's limit on the link that confirms the email. They work without a script. Errors go back to the form in a bag of its name.
 
 | Form | Changes | Asks for the password |
 |---|---|---|

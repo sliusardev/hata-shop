@@ -153,6 +153,10 @@ it('does not show an order that looks like spam by its email until the shop conf
 
     $order->update(['status' => OrderStatus::Confirmed]);
     expect(ordersOf($user))->toBe([$order->id]);
+
+    // refused by the shop, it was never this person's
+    $order->update(['status' => OrderStatus::Cancelled]);
+    expect(ordersOf($user))->toBe([]);
 });
 
 it('never shows an order by its phone', function () {
