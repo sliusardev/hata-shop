@@ -6,6 +6,7 @@ use Closure;
 use Hata\Hata;
 use Hata\Resources\Resource;
 use HataShop\Delivery\DeliveryMethods;
+use HataShop\Http\Middleware\KnowsBuyer;
 use HataShop\Payment\PaymentMethods;
 use HataShop\Resources\CategoryResource;
 use HataShop\Resources\OrderResource;
@@ -165,6 +166,8 @@ final class Shop
             'quote' => route('hata-shop.quote', ['locale' => $locale]),
             'orders' => route('hata-shop.orders', ['locale' => $locale]),
             'delivery' => url("/_shop/{$locale}/delivery"),
+            // what fills in the order form; a guest's page does not ask
+            ...KnowsBuyer::signedIn() === null ? [] : ['buyer' => route('hata-shop.buyer', ['locale' => $locale])],
             'text' => [
                 'added' => __('hata-shop::shop.add.added'),
                 'full' => __('hata-shop::shop.add.full'),

@@ -60,6 +60,8 @@ class HataShopServiceProvider extends ServiceProvider
         Hata::features()->category('shop', 'hata-shop::features.category', order: 20);
         Hata::features()->add(Feature::make('cart')->label('hata-shop::features.cart.label')->description('hata-shop::features.cart.description')->category('shop')->order(10));
         Hata::features()->add(Feature::make('quick-order')->label('hata-shop::features.quick_order.label')->description('hata-shop::features.quick_order.description')->category('shop')->order(20));
+        // off until the owner opens sign-up
+        Hata::features()->add(Feature::make('customer-accounts')->label('hata-shop::features.customer_accounts.label')->description('hata-shop::features.customer_accounts.description')->category('shop')->default(false)->order(30));
 
         if ($this->app->runningInConsole()) {
             $this->commands([OrderNumberCommand::class]);

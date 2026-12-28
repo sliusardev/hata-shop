@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use Hata\Hata;
+use HataShop\Models\Customer;
 use HataShop\Models\Order;
 use Illuminate\Support\Facades\Http;
 use Pest\Browser\Api\AwaitableWebpage;
@@ -168,4 +171,25 @@ it('orders the same goods anew when the lost answer is hours old', function () {
     $this->waitUntil($page, 'document.body.textContent.includes("Order No. 2 is placed")');
 
     expect(Order::query()->count())->toBe(2);
+});
+
+it('fills in what the shop knows of a signed-in buyer, and nothing over what was typed', function () {
+    Hata::features()->switch(['customer-accounts' => true]);
+    $user = User::factory()->create(['name' => 'Vira Buyer', 'email' => 'vira@example.com']);
+    Customer::of($user)->fill(['phone' => '+380671234567', 'delivery_method' => 'ukrposhta', 'delivery' => ['city' => 'Lviv', 'address' => '79000']])->save();
+    $this->actingAs($user);
+    $value = fn (string $field): string => "document.querySelector('#shop-cart-{$field}').value";
+
+    $page = checkout();
+    $this->waitUntil($page, $value('phone').' === "+380671234567"');
+    expect($page->script("[{$value('name')}, {$value('email')}, {$value('ukrposhta-city')}, {$value('ukrposhta-address')}]"))->toBe(['Vira Buyer', 'vira@example.com', 'Lviv', '79000'])
+        ->and($page->script('document.querySelector("[name=delivery_method]:checked").value + document.querySelector("[data-shop-method=ukrposhta]").hidden'))->toBe('ukrposhtafalse');
+
+    // the answer comes after the buyer has begun
+    $this->withInitScript($page, 'const send = window.fetch; window.fetch = async (url, options) => { if (String(url).includes("/buyer")) await new Promise((go) => { window.goOn = go; }); return send(url, options); };');
+    $page->navigate('/cart/checkout');
+    $this->waitUntil($page, 'typeof window.goOn === "function"');
+    $page->fill('#shop-cart-name', 'Ann')->script('window.goOn()');
+    $this->waitUntil($page, $value('phone').' === "+380671234567"');
+    expect($page->script($value('name')))->toBe('Ann');
 });

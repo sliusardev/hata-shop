@@ -212,6 +212,7 @@
         quick.write([{ id, qty: chosen(button) }]);
         say('', quick);
         dialog().showModal();
+        fillIn(dialog().querySelector('[data-shop-form]'));
         refresh(quick);
     }
 
@@ -314,6 +315,30 @@
     function chooseMethod(form) {
         const method = methodOf(form);
         form.querySelectorAll('[data-shop-method]').forEach((group) => { group.hidden = group.dataset.shopMethod !== method; });
+    }
+
+    /*
+     * What the shop knows of a signed-in buyer, asked for once a page, when an order form is there to be filled in. Only into
+     * what is still empty: the buyer may have begun to type.
+     */
+    let buyer = null;
+
+    async function fillIn(form) {
+        if (!config.buyer || !form || form.dataset.shopFilled) return;
+        form.dataset.shopFilled = '1';
+        buyer ??= fetch(config.buyer, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } }).then((response) => response.json()).catch(() => ({}));
+        const known = await buyer;
+        const fill = (field, value) => { if (field && !field.value && value) field.value = value; };
+        for (const name of ['name', 'phone', 'email']) fill(form.elements.namedItem(name), known[name]);
+        const groups = [...form.querySelectorAll('[data-shop-method]')];
+        const group = groups.find((element) => element.dataset.shopMethod === known.delivery_method);
+        if (!group || groups.some((element) => [...element.querySelectorAll('input, select, textarea')].some((field) => field.value))) return;
+        const radio = [...form.querySelectorAll('[name="delivery_method"][type="radio"]')].find((element) => element.value === known.delivery_method);
+        // another method chosen by hand stays
+        if (radio && form.querySelector('[name="delivery_method"]:checked')?.defaultChecked === false) return;
+        if (radio) radio.checked = true;
+        chooseMethod(form);
+        for (const [name, value] of Object.entries(known.delivery ?? {})) fill(group.querySelector(`[name="${CSS.escape(name)}"]`), value);
     }
 
     function uuid() {
@@ -553,6 +578,7 @@
         document.querySelectorAll('[data-shop-peek]').forEach(watch);
         count();
         refresh(cart);
+        if (cart.read().length) fillIn(document.querySelector('[data-shop-form]:not([data-shop-form="quick"])'));
     }
 
     window.addEventListener('storage', (event) => {

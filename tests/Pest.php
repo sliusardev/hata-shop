@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Hata\Actions\Resources\SaveRecord;
+use Hata\Hata;
 use Hata\Resources\NewTranslation;
 use Hata\Resources\Resource;
 use Hata\Resources\Resources;
@@ -201,4 +202,30 @@ function placedOrder(array $changes = []): Order
         'comment' => 'Call after six',
         ...$changes,
     ]));
+}
+
+/**
+ * A signed-in buyer in a shop with accounts, as a browser is: the session is stored, and every later request of the
+ * test carries its cookie, the ones without the "web" middleware too.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function buyer(array $attributes = []): User
+{
+    Hata::features()->switch(['customer-accounts' => true]);
+    $user = User::factory()->create(['name' => 'Vira Buyer', 'email' => 'vira@example.com', ...$attributes]);
+    signIn($user);
+
+    return $user;
+}
+
+function signIn(User $user): void
+{
+    $session = app('session')->driver();
+    $session->setId(Str::random(40));
+    $session->start();
+    $session->put(auth()->guard('web')->getName(), $user->id);
+    $session->save();
+    app('auth')->forgetGuards();
+    test()->withCredentials()->withCookie($session->getName(), $session->getId());
 }
