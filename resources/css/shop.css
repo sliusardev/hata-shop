@@ -210,3 +210,7 @@
         .shop-filters > summary::-webkit-details-marker { display: none; }
     }
 }
+
+.shop-characteristics > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; padding: .625rem 0; border-bottom: 1px solid var(--shop-line); }
+.shop-characteristics dt { color: var(--shop-muted); }
+.shop-characteristics dd { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; overflow-wrap: anywhere; }

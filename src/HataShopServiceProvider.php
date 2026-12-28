@@ -7,6 +7,8 @@ use Hata\Features\Feature;
 use Hata\Hata;
 use Hata\Support\Localization\ContentLocales;
 use Hata\Support\Settings\SiteSettings;
+use HataShop\Characteristics\CharacteristicIndex;
+use HataShop\Characteristics\Characteristics;
 use HataShop\Console\OrderNumberCommand;
 use HataShop\Delivery\DeliveryMethods;
 use HataShop\Events\OrderCorrected;
@@ -35,6 +37,8 @@ class HataShopServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/hata-shop.php', 'hata-shop');
         $this->app->scoped(Catalogue::class);
+        $this->app->scoped(Characteristics::class);
+        $this->app->scoped(CharacteristicIndex::class);
         $this->app->singleton(DeliveryMethods::class);
         $this->app->singleton(PaymentMethods::class);
         $this->app->singleton(ShopPages::class);

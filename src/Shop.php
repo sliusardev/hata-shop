@@ -9,6 +9,7 @@ use HataShop\Delivery\DeliveryMethods;
 use HataShop\Http\Middleware\KnowsBuyer;
 use HataShop\Payment\PaymentMethods;
 use HataShop\Resources\CategoryResource;
+use HataShop\Resources\CharacteristicResource;
 use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
 use HataShop\Support\AccountPages;
@@ -30,6 +31,7 @@ final class Shop
     private const array RESOURCES = [
         'categories' => CategoryResource::class,
         'products' => ProductResource::class,
+        'characteristics' => CharacteristicResource::class,
         'orders' => OrderResource::class,
     ];
 

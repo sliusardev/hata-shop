@@ -163,13 +163,13 @@ Its look stays. Call: its header gets a search icon that opens the field; the ow
 
 One branch in each repository, tests first, suites on SQLite, MySQL and PostgreSQL, one final review.
 
-- [ ] **1. Hata: the hook.** `Resource::filterPublicRecords()`, called by `ResourcePage` for the record's own page alone. Tests: the page is narrowed,
+- [x] **1. Hata: the hook.** `Resource::filterPublicRecords()`, called by `ResourcePage` for the record's own page alone. Tests: the page is narrowed,
       its pager too, `resource_records(under:)` is not. Whatever the forms lack for part 3 (names per language in rows) is added here too. Specs, the
       website's guide, roadmap.
-- [ ] **2. hata-shop: ready filters, sorting, the settings.** `src/Filters`, `publicFilters()`, the category page and its plain view, `noindex`, the
+- [x] **2. hata-shop: ready filters, sorting, the settings.** `src/Filters`, `publicFilters()`, the category page and its plain view, `noindex`, the
       "Catalogue" tab. Tests: each filter, one variant meets all, a wrong address, what is offered and how many, goods not sold, `FieldFilter` over a product's and a
       variant's column, switched off and reordered, the number of queries, texts in uk, ru and en.
-- [ ] **3. hata-shop: characteristics.** Tables, the resource, the product's form, the product's page, `CharacteristicFilter`. Tests: each kind, by
+- [x] **3. hata-shop: characteristics.** Tables, the resource, the product's form, the product's page, `CharacteristicFilter`. Tests: each kind, by
       product and by variant, categories and what is below them, names per language, what is locked once used, deletion, a change of category, a copy
       of a product (Replicate), rights.
 - [ ] **4. hata-shop: search.** The page, the feature, the box, `Shop::searchUrl()`. Tests: title, SKU, case in Cyrillic, several words, `%`, no word,
@@ -186,3 +186,11 @@ One branch in each repository, tests first, suites on SQLite, MySQL and PostgreS
 - `FieldFilter` over an empty column, and over a value that has left the field's options.
 - A characteristic with a hundred values, with a name in one language only, or with the code of a ready filter.
 - Two managers saving the same product, one of them with a characteristic that was deleted meanwhile.
+
+## Changes while building
+
+- The values goods have are kept on the product and the variant (a JSON column each); the table is an index of them for
+  filters, rebuilt on save. The forms, translations, copies and the trash then work as for any other field. Values and
+  categories of a characteristic are JSON in its own row, so there are two new tables and not four.
+- "Several values" is locked too once goods have it: switching it off would lose all but one.
+- `CharacteristicFilter` became three, one for each kind.

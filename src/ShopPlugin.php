@@ -31,7 +31,7 @@ final class ShopPlugin implements Plugin
     public function register(Panel $panel): void
     {
         // a product's address is under its category's, so the categories come first
-        $panel->resources([Shop::resource('categories'), Shop::resource('products'), Shop::resource('orders')]);
+        $panel->resources([Shop::resource('categories'), Shop::resource('products'), Shop::resource('characteristics'), Shop::resource('orders')]);
         $panel->pages([ShopDeliverySettingsPage::class, ShopPaymentSettingsPage::class, ShopContactsSettingsPage::class, ShopCatalogueSettingsPage::class]);
         app(PermissionRegistry::class)->register('shop-settings', ['edit'], 'hata-shop::permissions');
         $panel->widgets([OrderStatsWidget::class, OrdersChartWidget::class, LatestOrdersWidget::class]);

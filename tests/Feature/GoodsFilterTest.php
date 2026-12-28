@@ -26,7 +26,7 @@ beforeEach(function () {
  * @param  array<string, mixed>  $query
  * @return list<string>
  */
-function goodsOf(Category $category, array $query = []): array
+function goodsIn(Category $category, array $query = []): array
 {
     return shownTitles(test()->get($category->publicUrl().($query === [] ? '' : '?'.http_build_query($query)))->assertOk());
 }
@@ -47,24 +47,24 @@ function offeredBy(string $key, Category $category, array $query = []): ?array
 }
 
 it('narrows a category by its subcategories, packs, price and sale', function () {
-    expect(goodsOf($this->food))->toBe(['Oat', 'Corn', 'Nut', 'Gone'])
-        ->and(goodsOf($this->food, ['kind' => [$this->flakes->id]]))->toBe(['Oat', 'Corn'])
-        ->and(goodsOf($this->food, ['units' => ['5', '20']]))->toBe(['Oat', 'Nut'])
-        ->and(goodsOf($this->food, ['min' => '150', 'max' => '300']))->toBe(['Corn', 'Nut'])
-        ->and(goodsOf($this->food, ['sale' => '1']))->toBe(['Corn'])
-        ->and(goodsOf($this->food, ['kind' => [$this->flakes->id], 'max' => '200']))->toBe(['Oat']);
+    expect(goodsIn($this->food))->toBe(['Oat', 'Corn', 'Nut', 'Gone'])
+        ->and(goodsIn($this->food, ['kind' => [$this->flakes->id]]))->toBe(['Oat', 'Corn'])
+        ->and(goodsIn($this->food, ['units' => ['5', '20']]))->toBe(['Oat', 'Nut'])
+        ->and(goodsIn($this->food, ['min' => '150', 'max' => '300']))->toBe(['Corn', 'Nut'])
+        ->and(goodsIn($this->food, ['sale' => '1']))->toBe(['Corn'])
+        ->and(goodsIn($this->food, ['kind' => [$this->flakes->id], 'max' => '200']))->toBe(['Oat']);
 });
 
 it('counts a subcategory with everything below it', function () {
     product('Deep', category('Small', $this->flakes), variants: [[]]);
 
-    expect(goodsOf($this->food, ['kind' => [$this->flakes->id]]))->toBe(['Oat', 'Corn', 'Deep'])
+    expect(goodsIn($this->food, ['kind' => [$this->flakes->id]]))->toBe(['Oat', 'Corn', 'Deep'])
         ->and(offeredBy('kind', $this->food))->toBe(['Flakes' => 3, 'Bars' => 2]);
 });
 
 it('asks one variant to meet everything together, and shows that one', function () {
-    expect(goodsOf($this->food, ['units' => ['20'], 'max' => '500']))->toBe([])
-        ->and(goodsOf($this->food, ['units' => ['20'], 'min' => '500']))->toBe(['Oat']);
+    expect(goodsIn($this->food, ['units' => ['20'], 'max' => '500']))->toBe([])
+        ->and(goodsIn($this->food, ['units' => ['20'], 'min' => '500']))->toBe(['Oat']);
 
     $filter = $this->get($this->food->publicUrl().'?units[]=20')->viewData('filter');
     $oat = Product::query()->where('title', 'Oat')->sole();
@@ -78,7 +78,7 @@ it('shows and opens the variant that was found', function () {
 });
 
 it('puts the goods in order, what is not sold last', function (string $sort, array $titles) {
-    expect(goodsOf($this->food, ['sort' => $sort]))->toBe($titles);
+    expect(goodsIn($this->food, ['sort' => $sort]))->toBe($titles);
 })->with([
     ['cheap', ['Oat', 'Nut', 'Corn', 'Gone']],
     ['dear', ['Corn', 'Nut', 'Oat', 'Gone']],
@@ -92,7 +92,7 @@ it('leaves out what makes no sense in the address', function (string $query) {
 })->with(['kind=x', 'kind[][]=1', 'kind[]=999999', 'units[]=0', "units[]=1'%20or%201", 'min=-1&max=abc', 'min[]=1', 'sort[]=cheap', 'sale=no', 'sale[]=1', 'min=99999999999999999999']);
 
 it('swaps the prices given the other way round and reads a comma', function () {
-    expect(goodsOf($this->food, ['min' => '300,00', 'max' => '150']))->toBe(['Corn', 'Nut']);
+    expect(goodsIn($this->food, ['min' => '300,00', 'max' => '150']))->toBe(['Corn', 'Nut']);
 });
 
 it('offers only what there is a choice of, with the number of goods', function () {
@@ -157,9 +157,9 @@ it('takes filters over a site\'s own columns', function () {
     Variant::query()->where('units', 10)->update(['tastes' => json_encode(['honey', 'milk'])]);
     Variant::query()->where('units', 5)->update(['tastes' => json_encode(['honey'])]);
 
-    expect(goodsOf($this->food, ['brand' => ['Alpha']]))->toBe(['Oat', 'Nut'])
-        ->and(goodsOf($this->food, ['taste' => ['milk']]))->toBe(['Oat', 'Corn'])
-        ->and(goodsOf($this->food, ['taste' => ['milk'], 'min' => '500']))->toBe([])
+    expect(goodsIn($this->food, ['brand' => ['Alpha']]))->toBe(['Oat', 'Nut'])
+        ->and(goodsIn($this->food, ['taste' => ['milk']]))->toBe(['Oat', 'Corn'])
+        ->and(goodsIn($this->food, ['taste' => ['milk'], 'min' => '500']))->toBe([])
         ->and(offeredBy('brand', $this->food))->toBe(['Alpha' => 2, 'Beta' => 1])
         ->and(offeredBy('taste', $this->food, ['brand' => ['Alpha']]))->toBe(['With honey' => 2, 'milk' => 1]);
 });

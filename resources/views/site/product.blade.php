@@ -1,7 +1,7 @@
 {{--
     A product. A variant is chosen by a plain link (?variant=<id>), so the page works without JavaScript.
     Receives Hata's variables of a record's page, $variants (those sold), $variant (the chosen one, null when nothing is
-    sold) and $sections (title, html). Makes no query. A theme's own: resources/shop-products/show.
+    sold) $characteristics (code, name, value, colors) and $sections (title, html). Makes no query. A theme's own: resources/shop-products/show.
 --}}
 @extends('hata::layouts.site')
 
@@ -81,6 +81,17 @@
                 @endif
             </div>
         </div>
+
+        @if ($characteristics !== [])
+            <section class="shop-text">
+                <h2>{{ __('hata-shop::shop.characteristics.title') }}</h2>
+                <dl class="shop-characteristics">
+                    @foreach ($characteristics as $fact)
+                        <div><dt>{{ $fact->name }}</dt><dd>@foreach ($fact->colors as $color)<span class="shop-swatch" style="background: {{ $color }}"></span>@endforeach{{ $fact->value }}</dd></div>
+                    @endforeach
+                </dl>
+            </section>
+        @endif
 
         @foreach ($fields as $field)
             @if ($field['name'] === 'body')

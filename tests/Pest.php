@@ -10,6 +10,7 @@ use Hata\Support\Settings\SiteSettings;
 use HataShop\Actions\PlaceOrder;
 use HataShop\Cart\OrderRequest;
 use HataShop\Models\Category;
+use HataShop\Models\Characteristic;
 use HataShop\Models\Order;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
@@ -256,4 +257,22 @@ function queriesOf(string $url): int
     DB::disableQueryLog();
 
     return count(DB::getQueryLog());
+}
+
+/**
+ * A characteristic of the shop.
+ *
+ * @param  array<string, string>  $name  by language
+ * @param  array<array-key, string|null>  $options  a colour or null by the value's name in the default language
+ * @param  array<string, mixed>  $attributes
+ */
+function characteristic(array $name, string $kind = 'choice', array $options = [], array $attributes = []): Characteristic
+{
+    $rows = [];
+
+    foreach ($options as $value => $color) {
+        $rows[] = ['key' => '', 'name' => [array_key_first($name) => (string) $value], 'color' => $color];
+    }
+
+    return Characteristic::query()->create(['name' => $name, 'kind' => $kind, 'options' => $rows, ...$attributes]);
 }

@@ -18,7 +18,8 @@ each language's own; variants, pictures, gallery, weight, "featured" and order a
 - A product has at least one variant row.
 - `price` has at most two decimals after a point (`120,50` is refused). `old_price` must be higher than `price`.
 - With two or more active variants each needs a name of its own in every language (`Rules\DistinctVariant`).
-- A variant's name is "Box of N packs" when it has `units`, else its `label`.
+- A variant's name is "Box of N packs" when it has `units`, else its `label`, else the values of its
+  [characteristics](characteristics.md).
 - A category or product keeps its translations: they cannot be unlinked or moved to another language.
 - New records go last (`HasPosition`); a translation takes its group's place. The list is ordered by drag.
 - A product is copied with Replicate; the copy goes last.

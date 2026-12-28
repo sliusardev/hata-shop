@@ -23,11 +23,15 @@ use Hata\Tables\Columns\ImageColumn;
 use Hata\Tables\Columns\TextColumn;
 use Hata\Tables\Filters\SelectFilter;
 use Hata\Tables\Filters\TernaryFilter;
+use HataShop\Characteristics\Characteristics;
+use HataShop\Characteristics\Fact;
 use HataShop\Filters\CategoryFilter;
 use HataShop\Filters\Filter;
 use HataShop\Filters\PriceFilter;
 use HataShop\Filters\SaleFilter;
 use HataShop\Filters\UnitsFilter;
+use HataShop\Forms\AddCharacteristicValue;
+use HataShop\Forms\CharacteristicsField;
 use HataShop\Models\Category;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
@@ -78,11 +82,14 @@ class ProductResource extends Resource
             Tabs::make()->tabs([
                 Tab::make($this->translationKey('tabs.main'))->id('main')->schema([
                     TextInput::make('title')->required()->searchable(),
-                    Select::make('category_id')->searchable()->required()->relationship('category', 'title'),
+                    Select::make('category_id')->searchable()->required()->live()->relationship('category', 'title'),
                     Textarea::make('summary'),
                     RichEditor::make('body'),
                 ]),
                 Tab::make($this->translationKey('tabs.variants'))->id('variants')->schema([$this->variantsField()]),
+                Tab::make($this->translationKey('tabs.characteristics'))->id('characteristics')->schema([
+                    CharacteristicsField::make('characteristics')->label(false)->shared()->hintAction(AddCharacteristicValue::make()),
+                ]),
                 Tab::make($this->translationKey('tabs.sections'))->id('sections')->schema([
                     Repeater::make('sections')->schema([
                         TextInput::make('title')->required(),
@@ -114,7 +121,9 @@ class ProductResource extends Resource
                 TextInput::make('price')->numeric()->required()->rules(['decimal:0,2', 'min:0', 'max:9999999999.99']),
                 TextInput::make('old_price')->numeric()->rules(['decimal:0,2', 'max:9999999999.99', 'gt:children.variants.*.price']),
                 Toggle::make('is_active')->default(true),
-            ]);
+                CharacteristicsField::make('characteristics')->ofVariant(),
+            ])
+            ->hintAction(AddCharacteristicValue::make()->ofVariant());
     }
 
     private function sectionText(): RichEditor
@@ -227,8 +236,8 @@ class ProductResource extends Resource
     }
 
     /**
-     * `variants` (what is sold), `variant` (the one `?variant=<id>` names, else the first, null when nothing is sold)
-     * and `sections` (`ProductSections`).
+     * `variants` (what is sold), `variant` (the one `?variant=<id>` names, else the first, null when nothing is sold),
+     * `characteristics` (`Fact`s of the product and of that variant) and `sections` (`ProductSections`).
      */
     public function publicViewData(Model $record): array
     {
@@ -238,10 +247,12 @@ class ProductResource extends Resource
 
         $variants = $record->activeVariants();
         $asked = request()->query('variant');
+        $variant = $variants->first(fn (Variant $variant): bool => (string) $variant->id === $asked) ?? $variants->first();
 
         return [
             'variants' => $variants,
-            'variant' => $variants->first(fn (Variant $variant): bool => (string) $variant->id === $asked) ?? $variants->first(),
+            'variant' => $variant,
+            'characteristics' => app(Characteristics::class)->facts($record, $variant),
             'sections' => app(ProductSections::class)->of($record, $this->sectionText()->allowedButtons()),
         ];
     }
@@ -265,6 +276,10 @@ class ProductResource extends Resource
             'description' => PageMeta::normalizeDescription($record->summary),
             'image' => $image instanceof Media && PageMeta::isShareable($image) ? url($image->url()) : null,
             'url' => $url,
+            'additionalProperty' => array_map(
+                fn (Fact $fact): array => ['@type' => 'PropertyValue', 'name' => $fact->name, 'value' => $fact->value],
+                app(Characteristics::class)->facts($record),
+            ) ?: null,
             'offers' => $record->activeVariants()->map(fn (Variant $variant): array => [
                 '@type' => 'Offer',
                 'name' => $variant->name(),

@@ -2,6 +2,15 @@
 
 return [
     'menu' => 'Shop',
+    'in_language' => ':label (:language)',
+    'characteristics' => [
+        'none' => 'There are no characteristics for this category. They are made in “Shop → Characteristics”.',
+        'add_value' => 'Add a value',
+        'value' => 'Value',
+        'color' => 'Colour',
+        'new_value' => 'New value',
+        'value_added' => 'The value is added. Choose it in the list.',
+    ],
     'settings' => [
         'title' => 'Settings',
         'catalogue' => 'Catalogue',

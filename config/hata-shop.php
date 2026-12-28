@@ -1,6 +1,7 @@
 <?php
 
 use HataShop\Resources\CategoryResource;
+use HataShop\Resources\CharacteristicResource;
 use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
 
@@ -197,6 +198,7 @@ return [
     'resources' => [
         'categories' => CategoryResource::class,
         'products' => ProductResource::class,
+        'characteristics' => CharacteristicResource::class,
         'orders' => OrderResource::class,
     ],
 

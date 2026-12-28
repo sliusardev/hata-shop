@@ -2,6 +2,8 @@
 
 namespace HataShop\Models;
 
+use HataShop\Characteristics\Characteristics;
+use HataShop\Models\Concerns\HasCharacteristics;
 use HataShop\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,10 +20,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $price
  * @property string|null $old_price
  * @property bool $is_active
+ * @property array<int, mixed>|null $characteristics
  * @property int $position
  */
 class Variant extends Model
 {
+    use HasCharacteristics;
+
     protected $table = 'shop_variants';
 
     protected $guarded = ['id'];
@@ -47,12 +52,21 @@ class Variant extends Model
     }
 
     /**
-     * How the buyer tells it from the others: "Box of 25 packs", else its label; null when it has neither (the only
-     * variant of its product).
+     * How the buyer tells it from the others: its label, else the packs of its box and the characteristics it has ("Box of
+     * 25 packs", "42, black"); null when it has none of them (the only variant of its product).
      */
     public function name(?string $locale = null): ?string
     {
-        return $this->units === null ? $this->label : trans_choice('hata-shop::shop.box', $this->units, [], $locale);
+        if ($this->units === null && filled($this->label)) {
+            return $this->label;
+        }
+
+        $words = array_filter([
+            $this->units === null ? null : trans_choice('hata-shop::shop.box', $this->units, [], $locale),
+            app(Characteristics::class)->nameOf($this->characteristics, $locale),
+        ], filled(...));
+
+        return $words === [] ? $this->label : implode(', ', $words);
     }
 
     public function price(): Money

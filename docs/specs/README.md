@@ -6,6 +6,7 @@ What the package does today, by section. Read the section before changing it, an
 |---|---|
 | [catalogue](catalogue.md) | categories, products, variants, their public pages |
 | [filters](filters.md) | filters and order of a list of goods, their settings, a site's own filter |
+| [characteristics](characteristics.md) | what a manager describes goods by: colour, size, weight; they are filters too |
 | [cart-checkout](cart-checkout.md) | the cart, "Buy now", the endpoints the script asks, placing an order |
 | [orders](orders.md) | the order, its numbers, statuses, history, the admin screen, export, dashboard |
 | [account](account.md) | the buyer's account: pages, forms, ways in |

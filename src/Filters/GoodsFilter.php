@@ -4,6 +4,9 @@ namespace HataShop\Filters;
 
 use Closure;
 use Hata\Resources\Resources;
+use HataShop\Characteristics\CharacteristicIndex;
+use HataShop\Characteristics\Characteristics;
+use HataShop\Enums\CharacteristicKind;
 use HataShop\Models\Category;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
@@ -11,6 +14,7 @@ use HataShop\Resources\ProductResource;
 use HataShop\Shop;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
 
 /**
@@ -132,6 +136,16 @@ final class GoodsFilter
     public static function names(): array
     {
         return array_map(fn (Filter $filter): string => $filter->getLabel(), self::all());
+    }
+
+    /**
+     * The names in the address a characteristic may not take: what the lists use themselves and the filters in code.
+     *
+     * @return list<string>
+     */
+    public static function takenNames(): array
+    {
+        return self::namesOf(self::inCode());
     }
 
     /**
@@ -397,6 +411,58 @@ final class GoodsFilter
     }
 
     /**
+     * How many goods there are before anything is asked.
+     */
+    public function total(): int
+    {
+        return $this->remember('total', null, false, fn (): int => $this->products(null, false)->toBase()->count());
+    }
+
+    /**
+     * How many goods have each value of each characteristic, and the bounds of the numbers; one query for all of them while the
+     * same filters are on.
+     *
+     * @return array<int, array{values: array<array-key, int>, goods: int, lowest: string|null, highest: string|null}>
+     */
+    public function characteristics(?Filter $except, bool $narrowed): array
+    {
+        return $this->remember('characteristics', $except, $narrowed, function () use ($except, $narrowed): array {
+            $index = CharacteristicIndex::TABLE;
+            $goods = $this->products($except, $narrowed);
+            $category = $goods->qualifyColumn('category_id');
+            $variants = $this->variants($except, $narrowed);
+            $rows = $goods->toBase()
+                ->join($index, "{$index}.product_group", '=', $goods->qualifyColumn('translation_group'))
+                ->where(fn (QueryBuilder $query) => $query->whereNull("{$index}.variant_id")
+                    ->orWhereIn("{$index}.variant_id", $variants->select($variants->qualifyColumn('id'))->toBase()));
+
+            foreach (app(Characteristics::class)->all() as $id => $characteristic) {
+                $categories = app(Characteristics::class)->categoryIds($characteristic);
+
+                if ($categories !== null) {
+                    $rows->where(fn (QueryBuilder $query) => $query->where("{$index}.characteristic_id", '!=', $id)->orWhereIn($category, $categories));
+                }
+            }
+
+            $rows->select(["{$index}.characteristic_id as characteristic", "{$index}.value as choice", "{$index}.number as number", $this->productKey().' as product']);
+            $found = [];
+
+            foreach ($rows->newQuery()->fromSub($rows, 'having_it')->selectRaw('characteristic, choice, count(distinct product) as goods, min(number) as lowest, max(number) as highest')->groupBy('characteristic', 'choice')->get() as $row) {
+                $id = (int) $row->characteristic;
+                $found[$id] ??= ['values' => [], 'goods' => 0, 'lowest' => null, 'highest' => null];
+
+                if ($row->choice === null) {
+                    $found[$id] = [...$found[$id], 'goods' => (int) $row->goods, 'lowest' => self::plain($row->lowest), 'highest' => self::plain($row->highest)];
+                } else {
+                    $found[$id]['values'][$row->choice] = (int) $row->goods;
+                }
+            }
+
+            return $found;
+        });
+    }
+
+    /**
      * What a query gave, asked once for the same filters: with none on, the narrowed and the whole are one.
      *
      * @template T
@@ -417,6 +483,14 @@ final class GoodsFilter
     public static function text(mixed $value): string
     {
         return is_bool($value) ? ($value ? '1' : '0') : (is_scalar($value) ? (string) $value : '');
+    }
+
+    /**
+     * `1.500` of the database as a buyer types it: `1.5`.
+     */
+    private static function plain(mixed $number): ?string
+    {
+        return is_numeric($number) ? (string) round((float) $number, 3) : null;
     }
 
     /**
@@ -522,9 +596,46 @@ final class GoodsFilter
      */
     private static function all(): array
     {
+        $filters = self::inCode();
+        $taken = self::namesOf($filters);
+
+        foreach (app(Characteristics::class)->all() as $characteristic) {
+            // a filter the site has added in code since keeps its name
+            if ($characteristic->is_filter && ! in_array($characteristic->code, $taken, true)) {
+                $filters[$characteristic->code] = match ($characteristic->kind) {
+                    CharacteristicKind::Choice => ChoiceCharacteristicFilter::of($characteristic),
+                    CharacteristicKind::Number => NumberCharacteristicFilter::of($characteristic),
+                    CharacteristicKind::Flag => FlagCharacteristicFilter::of($characteristic),
+                };
+            }
+        }
+
+        return $filters;
+    }
+
+    /**
+     * @return array<string, Filter>
+     */
+    private static function inCode(): array
+    {
         $products = app(Resources::class)->byClass(Shop::resource('products'));
 
         return $products instanceof ProductResource ? self::named($products->publicFilters()) : [];
+    }
+
+    /**
+     * @param  array<string, Filter>  $filters
+     * @return list<string>
+     */
+    private static function namesOf(array $filters): array
+    {
+        $names = self::RESERVED;
+
+        foreach ($filters as $filter) {
+            $names = [...$names, $filter->key, ...$filter->parameters()];
+        }
+
+        return array_values(array_unique($names));
     }
 
     /**

@@ -27,6 +27,7 @@ return [
         'clear' => 'Clear all',
         'nothing' => 'Nothing found. Take something off or clear the filters.',
     ],
+    'characteristics' => ['title' => 'Characteristics', 'yes' => 'Yes'],
     'sorts' => [
         'title' => 'Order',
         'default' => 'Recommended',

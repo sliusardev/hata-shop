@@ -10,6 +10,12 @@ and a narrowed page can be sent to somebody. Code: `src/Filters`; one request is
 | `UnitsFilter` | `units[]` | packs in a box |
 | `SaleFilter` | `sale=1` | a variant with an old price |
 | `FieldFilter` | `<key>[]` | a column of the site's own |
+| `ChoiceCharacteristicFilter` | `<code>[]` | a [characteristic](characteristics.md) with values |
+| `NumberCharacteristicFilter` | `<code>[min]`, `<code>[max]` | one that is a number |
+| `FlagCharacteristicFilter` | `<code>=1` | goods that have it |
+
+A characteristic marked as a filter is offered by itself, after the filters in code. A filter in code with its name takes
+its place.
 
 Orders (`sort`): `default` (the shop's own), `cheap`, `dear`, `name`, `new`. By price it is the lowest one that fits, as
 a card shows it; what is not sold comes last both ways.
@@ -72,3 +78,4 @@ Ready pieces: `hata-shop::site.partials.goods` (the whole list), `.filters`, `.s
 
 A category with goods makes two queries more than without filters (packs; prices and sale), three more when it has subcategories.
 With filters on, every offered filter counts its values again beside the others. A `multiple()` field is counted in PHP.
+The characteristics are one query together, however many there are, and one to read them.
