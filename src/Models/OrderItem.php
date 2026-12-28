@@ -28,6 +28,11 @@ class OrderItem extends Model
 
     protected $guarded = ['id'];
 
+    /**
+     * A line written out as an array does not carry the buyer with it.
+     */
+    protected $hidden = ['order'];
+
     protected function casts(): array
     {
         return [

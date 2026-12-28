@@ -20,11 +20,15 @@ Under `/_shop/<language>/`, without session or cookies. A POST must be JSON and 
 | Request | Answer | Limit |
 |---|---|---|
 | `POST quote` | current lines, total, ids no longer sold, the lines' HTML (`shop.lines`) | none |
-| `POST orders` | 201 `{url}`; 409 changed, with a new quote; 422 field errors; 429 | 5 orders in 10 minutes per visitor; 30 a minute for the whole site (`max_orders_per_minute`, 0 is no ceiling) |
+| `POST orders` | 201 `{url}`; 409 changed, with a new quote; 422 field errors; 429 | 5 orders in 10 minutes per visitor; 30 new ones a minute for the whole site (`max_orders_per_minute`, 0 is no ceiling) |
 | `GET delivery/<method>/<field>` | suggestions while typing | 60 a minute |
 
 A quote prices in the page's language, else in the first language that has the product, in three queries for any number
 of lines. A variant is gone when it is switched off, unknown or its product has no public page.
+
+The ceiling of the whole site keeps a script with many addresses from flooding the list and the channels. The price: while
+it is reached real buyers are turned away too, with a message of their own, and the log gets a line once a minute. A
+repeat of an order already placed is not held by it.
 
 ## The form
 
@@ -33,7 +37,7 @@ a person gets, nothing is stored and the log gets a line without what was typed 
 as `+` and digits (`Support\Phone`): Ukrainian numbers in any usual form, others with `+` or `00`; typographic spaces and
 dashes, slashes and invisible marks of a pasted number are taken. A phone that is typed but wrong has a message of its own.
 
-In a language without a cart address nothing can be ordered: the product page shows the shop's phones and no buttons.
+In a language without a cart address, or with the cart and "Buy now" both off, nothing can be ordered: the product page shows the shop's phones and no buttons.
 
 ## Placing an order (`Actions\PlaceOrder`)
 

@@ -15,7 +15,7 @@ final class Phone
     public static function normalize(string $value): ?string
     {
         // null for a text that is not UTF-8
-        $value = trim((string) preg_replace(['/\p{Cf}+/u', '/\p{Z}+/u', '/\p{Pd}/u', '/^\s*00/'], ['', ' ', '-', '+'], $value));
+        $value = trim((string) preg_replace(['/[\p{Cf}\x{FE00}-\x{FE0F}]+/u', '/[\p{Z}\t]+/u', '/[\p{Pd}\x{2212}]/u', '/^\s*00/'], ['', ' ', '-', '+'], $value));
 
         if (preg_match('~^\+?[0-9 ()./\-]+$~D', $value) !== 1) {
             return null;

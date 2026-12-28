@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Livewire\Component;
 
 /**
  * The shop's orders, read only: an order is placed at the checkout and shown here, with where its messages went. Its
@@ -269,10 +270,13 @@ class OrderResource extends Resource
                 ->successNotificationTitle('hata-shop::orders.actions.erased')
                 ->staleNotificationTitle('hata-shop::orders.actions.stale')
                 ->failureNotificationTitle('hata-shop::orders.actions.stale')
-                ->action(function (Order $record, Action $action): void {
+                ->action(function (Order $record, Action $action, Component $livewire): void {
                     if (! app(EraseOrderBuyer::class)->handle($record, (int) auth()->id())) {
                         $action->failure();
                     }
+
+                    // the list of what was sent, under the card, named the buyer's address
+                    $livewire->dispatch('hata-relations-refresh');
                 }),
         ];
     }

@@ -64,7 +64,8 @@ forgotten and for old orders (`Actions\EraseOrderBuyer`). There is no way back.
 ## Currency
 
 An order is shown everywhere in the currency it was placed in (`Order::total()`, `OrderItem::unitPrice()`, `total()`);
-the month's sum counts only orders in the shop's currency now.
+the month's sum counts only orders in the shop's currency now. The export writes sums as numbers; its column "Currency" is
+off at the start.
 
 ## Dashboard
 

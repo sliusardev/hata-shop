@@ -73,13 +73,14 @@ class OrderController
 
         $visitor = 'hata-shop-orders:'.hash_hmac('sha256', MaskedIp::visitor($request->ip()), (string) config('app.key'));
 
-        $ceiling = (int) config('hata-shop.max_orders_per_minute');
-
-        $limited = rescue(fn (): bool => $this->limiter->tooManyAttempts($visitor, self::LIMIT)
-            || ($ceiling > 0 && $this->limiter->tooManyAttempts(self::EVERYONE, $ceiling)), false);
+        $limited = rescue(fn (): bool => $this->limiter->tooManyAttempts($visitor, self::LIMIT), false);
 
         if ($limited && $placed === null) {
             return $this->limited();
+        }
+
+        if ($placed === null && $this->full()) {
+            return $this->limited('busy');
         }
 
         try {
@@ -181,9 +182,29 @@ class OrderController
         return response()->json(['error' => 'invalid', 'errors' => $errors], 422);
     }
 
-    private function limited(): JsonResponse
+    /**
+     * Whether the whole site has taken all the new orders of this minute. Buyers are turned away then, so the shop is told:
+     * once a minute, in the log.
+     */
+    private function full(): bool
     {
-        return response()->json(['error' => 'limit', 'message' => __('hata-shop::shop.errors.limit')], 429);
+        $ceiling = (int) config('hata-shop.max_orders_per_minute');
+
+        if ($ceiling < 1 || ! rescue(fn (): bool => $this->limiter->tooManyAttempts(self::EVERYONE, $ceiling), false)) {
+            return false;
+        }
+
+        rescue(fn () => $this->limiter->attempt('hata-shop-full', 1, fn () => Log::warning("Orders are refused: the site has taken {$ceiling} in a minute (hata-shop.max_orders_per_minute).")));
+
+        return true;
+    }
+
+    /**
+     * @param  'limit'|'busy'  $why
+     */
+    private function limited(string $why = 'limit'): JsonResponse
+    {
+        return response()->json(['error' => 'limit', 'message' => __("hata-shop::shop.errors.{$why}")], 429);
     }
 
     private function thanks(string $token): JsonResponse

@@ -6,6 +6,7 @@ use Hata\Forms\Components\TextInput;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -22,6 +23,11 @@ final class NovaPoshta extends DeliveryMethod
     private const string DOWN = 'hata-shop:nova-poshta:down';
 
     private const string REFUSED = 'hata-shop:nova-poshta:refused';
+
+    /**
+     * Refusals in a minute after which the carrier is left alone; one visitor may ask 60 questions.
+     */
+    private const int REFUSALS = 100;
 
     /**
      * Refusals of what was typed, not of the site: "CityName has invalid characters" (Latin letters are) and "City not
@@ -100,8 +106,15 @@ final class NovaPoshta extends DeliveryMethod
             rescue(function () use ($key, $refused): void {
                 Cache::put($key, [], 30);
 
-                if (Cache::add(self::REFUSED, true, 30)) {
+                $count = RateLimiter::hit(self::REFUSED, 60);
+
+                if ($count === 1) {
                     Log::warning('Nova Poshta refused a question.', ['codes' => $refused->getMessage()]);
+                }
+
+                // more than one visitor can ask: it is the site that is refused
+                if ($count > self::REFUSALS) {
+                    Cache::put(self::DOWN, true, 30);
                 }
             }, report: false);
 

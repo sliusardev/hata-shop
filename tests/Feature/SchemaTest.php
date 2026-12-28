@@ -10,6 +10,7 @@ it('has an index for every foreign key, on every database', function (string $ta
     ['shop_order_items', 'order_id'],
     ['shop_order_items', 'variant_id'],
     ['shop_order_events', 'order_id'],
+    ['shop_order_events', 'user_id'],
     ['shop_products', 'category_id'],
     ['shop_categories', 'parent_id'],
 ]);

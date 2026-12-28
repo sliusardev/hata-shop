@@ -147,10 +147,15 @@ it('holds everyone together to a ceiling of orders a minute', function () {
     $from('198.51.100.1');
     ask('orders', $last = orderForm($this->variant))->assertCreated();
     $from('192.0.2.1');
+    Log::spy();
+    ask('orders', orderForm($this->variant))->assertTooManyRequests()->assertJsonPath('message', 'Many orders are coming in right now. Try again in a minute or call us.');
     ask('orders', orderForm($this->variant))->assertTooManyRequests();
-    // a lost answer is given again all the same
+    // the shop can learn of it, once a minute
+    Log::shouldHaveReceived('warning')->once();
+    // a lost answer is given again all the same, and the contacts are corrected: it is no new order
     ask('orders', $last)->assertCreated();
-    expect(Order::query()->count())->toBe(2);
+    ask('orders', [...$last, 'phone' => '0501112233'])->assertCreated();
+    expect(Order::query()->count())->toBe(2)->and(Order::query()->latest('id')->first()->phone)->toBe('+380501112233');
 
     $this->travel(61)->seconds();
     ask('orders', orderForm($this->variant))->assertCreated();

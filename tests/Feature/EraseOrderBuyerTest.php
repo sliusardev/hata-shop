@@ -33,6 +33,7 @@ it('erases who the buyer is and keeps what was sold', function () {
         ->and($order->fresh()->only(['email', 'delivery', 'comment', 'manager_note', 'ip', 'page_url']))->each->toBeNull()
         ->and($order->fresh()->total)->toBe('240.00')
         ->and($order->items()->count())->toBe(1)
+        ->and(json_encode($order->items->toArray()))->not->toContain('idempotency_key')
         ->and($order->events()->get()->last()->only(['type', 'user_id']))->toBe(['type' => 'erased', 'user_id' => $user->id]);
 });
 
@@ -67,6 +68,7 @@ it('is offered on a closed order to who has the permission', function () {
     $this->actingAs(User::factory()->withPermissions(['admin.access', 'shop-orders.view', 'shop-order-buyers.erase'])->create());
     $page()->assertSee(__('hata-shop::orders.actions.erase'))
         ->callAction('erase')
+        ->assertDispatched('hata-relations-refresh')
         ->assertSee(__('hata-shop::orders.history.erased'))->assertDontSee('Ann Buyer')->assertDontSeeHtml('href="tel:');
 
     expect($order->fresh()->name)->not->toBe('Ann Buyer');

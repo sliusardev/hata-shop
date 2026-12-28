@@ -28,6 +28,7 @@ class OrderExporter extends Exporter
             $column('email'),
             $column('goods')->state(fn (Order $record): string => $record->items->map(fn (OrderItem $item): string => trim("{$item->title} {$item->variant_name}")." × {$item->quantity}")->implode('; ')),
             $column('total')->state(fn (Order $record): float => (float) $record->total),
+            $column('currency')->enabledByDefault(false),
             $column('delivery')->state(fn (Order $record): ?string => $record->delivery_method === null ? null
                 : (Shop::deliveryMethods()->find($record->delivery_method)?->summary($record->delivery ?? []) ?? $record->delivery_method)),
             $column('payment')->state(fn (Order $record): ?string => $record->payment_method === null ? null : Shop::paymentMethods()->labelOf($record->payment_method)),

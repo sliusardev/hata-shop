@@ -91,3 +91,9 @@ it('sums the month in the shop\'s currency alone', function () {
 
     Livewire::test(OrderStatsWidget::class)->assertSee('€240')->assertDontSee('480');
 });
+
+it('can name the currency of each order in the export', function () {
+    $column = collect(OrderExporter::getColumns())->first(fn ($column): bool => $column->name === 'currency');
+
+    expect($column)->not->toBeNull()->and($column->isEnabledByDefault())->toBeFalse();
+});
