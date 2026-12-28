@@ -2,7 +2,7 @@
 
 return [
     'sections' => ['goods' => 'Goods', 'buyer' => 'Buyer and delivery', 'summary' => 'Order', 'history' => 'History'],
-    'summary' => ['placed' => 'Placed', 'source' => 'Source', 'language' => 'Language'],
+    'summary' => ['pay' => 'To pay', 'delivery' => 'Delivery', 'no_place' => 'No address given, ask by phone', 'positions' => ':count item|:count items', 'units' => ':count pcs in all', 'more' => ':count more'],
     'source' => ['cart' => 'Cart', 'quick' => 'Buy now'],
     'history' => ['placed' => 'Placed', 'corrected' => 'Corrected by the buyer', 'goods' => 'Goods changed', 'erased' => 'Buyer\'s data erased'],
     'total' => 'Total',
@@ -23,6 +23,7 @@ return [
     'note' => 'Manager\'s note',
     'actions' => ['change_goods' => 'Change goods', 'goods_saved' => 'The goods are saved', 'confirm' => 'Confirm', 'save' => 'Save', 'stale' => 'The order has been changed meanwhile', 'ship' => 'Mark as shipped', 'complete' => 'Mark as completed', 'change_status' => 'Change status', 'note' => 'Note', 'changed' => 'The status is changed', 'saved' => 'The note is saved', 'note_stale' => 'Someone else has changed the note meanwhile. Copy your text, close this and open it again.', 'erase' => 'Erase the buyer\'s data', 'erase_text' => 'The name, phone, email, delivery, comment, note and the log of messages are erased for good. The number, goods and sums stay. What was already sent to email or messengers stays there.', 'erased' => 'The buyer\'s data is erased'],
     'goods' => [
+        'edit' => 'Product in the admin',
         'item' => 'Product',
         'qty' => 'Quantity',
         'errors' => [

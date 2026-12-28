@@ -2,6 +2,7 @@
 
 namespace HataShop\Models;
 
+use Hata\Models\Media;
 use HataShop\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -48,6 +49,32 @@ class OrderItem extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_id');
+    }
+
+    /**
+     * @return BelongsTo<Variant, $this>
+     */
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(Variant::class, 'variant_id');
+    }
+
+    /**
+     * The product as it is now, in the order's language when it has one there; null once its variant is deleted.
+     */
+    public function product(): ?Product
+    {
+        $products = $this->variant?->products;
+
+        return $products?->firstWhere('locale', $this->order?->locale) ?? $products?->first();
+    }
+
+    /**
+     * The product's picture now: an order keeps none of its own.
+     */
+    public function picture(): ?Media
+    {
+        return $this->product()?->image;
     }
 
     public function unitPrice(): Money

@@ -3,6 +3,7 @@
 namespace HataShop\Models;
 
 use Hata\Enums\EntryStatus;
+use Hata\Models\Media;
 use Hata\Resources\Concerns\HasPublicAddress;
 use Hata\Resources\Concerns\Publishable;
 use Hata\Resources\Concerns\Searchable;
@@ -39,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $path
  * @property Carbon|null $deleted_at
  * @property-read Category|null $category
+ * @property-read Media|null $image
  * @property-read Collection<int, Variant> $variants
  */
 class Product extends Model
@@ -71,6 +73,16 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    /**
+     * The picture as the admin shows it, whatever the page's rules for a public one.
+     *
+     * @return BelongsTo<Media, $this>
+     */
+    public function image(): BelongsTo
+    {
+        return $this->belongsTo(Media::class, 'image_id');
     }
 
     /**

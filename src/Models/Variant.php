@@ -4,6 +4,7 @@ namespace HataShop\Models;
 
 use HataShop\Support\Money;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * What a product is sold as: a box of so many packs, or anything a label names, with its price. It belongs to the
@@ -33,6 +34,16 @@ class Variant extends Model
             'old_price' => 'decimal:2',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * The product in each of its languages, a deleted one too: an old order still shows its picture.
+     *
+     * @return HasMany<Product, $this>
+     */
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class, 'translation_group', 'product_group')->withTrashed()->orderBy('id');
     }
 
     /**

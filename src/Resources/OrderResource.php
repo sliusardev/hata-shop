@@ -29,6 +29,7 @@ use HataShop\Payment\PaymentMethod;
 use HataShop\Shop;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
@@ -90,13 +91,31 @@ class OrderResource extends Resource
         return [
             TextColumn::make('number')->sortable()->formatStateUsing(fn (int $state): string => "№ {$state}"),
             ViewColumn::make('status')->view('hata-shop::admin.order.status'),
-            TextColumn::make('created_at')->date()->sortable()->visibleFrom('md'),
-            TextColumn::make('name')->searchable(),
-            TextColumn::make('phone')->visibleFrom('md'),
+            ViewColumn::make('goods')->view('hata-shop::admin.order.goods-cell')->visibleFrom('md'),
+            TextColumn::make('name')->searchable()->description(fn (Model $record): ?string => $record instanceof Order ? $record->phone : null),
             TextColumn::make('total')->formatStateUsing(fn (mixed $state, Model $record): ?string => $record instanceof Order ? $record->total()->format() : null),
-            TextColumn::make('delivery_method')->formatStateUsing(fn (?string $state): ?string => $state === null ? null : (Shop::deliveryMethods()->find($state)?->label() ?? $state))->visibleFrom('lg'),
-            TextColumn::make('source')->formatStateUsing(fn (string $state): string => (string) __("hata-shop::orders.source.{$state}"))->visibleFrom('lg'),
+            TextColumn::make('created_at')->sortable()
+                ->formatStateUsing(fn (mixed $state, Model $record): ?string => self::placedAt($record, 'll'))
+                ->description(fn (Model $record): ?string => self::placedAt($record, 'LT'))->visibleFrom('lg'),
+            TextColumn::make('delivery_method')->formatStateUsing(fn (?string $state): ?string => $state === null ? null : (Shop::deliveryMethods()->find($state)?->label() ?? $state))->visibleFrom('xl'),
         ];
+    }
+
+    /**
+     * With the goods and their pictures: four queries more for a page of any length.
+     */
+    public function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with([
+            'items.variant:id,product_group',
+            'items.variant.products' => fn (Relation $products) => $products->select(['id', 'translation_group', 'locale', 'image_id', 'deleted_at']),
+            'items.variant.products.image',
+        ]);
+    }
+
+    private static function placedAt(Model $record, string $format): ?string
+    {
+        return $record instanceof Order ? $record->created_at?->setTimezone((string) config('hata.panel.timezone'))->isoFormat($format) : null;
     }
 
     public function filters(): array
@@ -119,8 +138,8 @@ class OrderResource extends Resource
         return [
             Section::make('hata-shop::orders.sections.summary')->schema([$card('summary')]),
             Section::make('hata-shop::orders.sections.goods')->schema([$card('goods')]),
-            Section::make('hata-shop::orders.sections.buyer')->schema([$card('buyer')]),
-            Section::make('hata-shop::orders.sections.history')->schema([$card('history')]),
+            Section::make('hata-shop::orders.sections.buyer')->schema([$card('buyer')])->aside(),
+            Section::make('hata-shop::orders.sections.history')->schema([$card('history')])->aside(),
         ];
     }
 
