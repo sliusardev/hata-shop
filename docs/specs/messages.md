@@ -9,7 +9,9 @@ The shop declares two messages to Hata's outbox; their words and channels are ed
 
 **Placeholders:** `{number}`, `{total}`, `{name}`, `{phone}`, `{delivery}`, `{payment}`.
 
-**Layouts:** `hata-shop::mail.shop-order-team.full` and `…shop-order-customer.full`, each with a text version. A site
+**Layouts:** the team's `hata-shop::mail.shop-order-team.table` (the first, so the default: what to pay, how much of what
+and where it goes at the top, the goods in a table) and `.full`, the buyer's `…shop-order-customer.full`, each with a
+text version. The buyer's phone stands as text, to be copied. A site
 draws its own under `resources/views/hata/mail/` (`php artisan hata:mail-layout`). A layout gets `order`, `items`,
 `delivery`, `payment`, `instructions`, `phones`.
 

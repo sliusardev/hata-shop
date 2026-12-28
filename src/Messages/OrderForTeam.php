@@ -28,6 +28,11 @@ class OrderForTeam extends OrderMessage
         return 'team';
     }
 
+    public function layouts(): array
+    {
+        return ['table' => 'hata-shop::mail.shop-order-team.table', ...parent::layouts()];
+    }
+
     /**
      * @param  Order  $record
      */

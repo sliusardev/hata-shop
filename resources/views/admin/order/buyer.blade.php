@@ -1,15 +1,11 @@
 {{-- Who ordered and where it goes. Receives $record, an Order. --}}
 @if ($record !== null)
     @php
-        $method = $record->deliveryMethod();
         $rows = array_filter([
             __('hata-shop::orders.export.phone') => $record->phone,
             __('hata-shop::orders.export.email') => $record->email,
+            ...$record->deliveryRows(),
         ], filled(...));
-
-        foreach ($record->delivery ?? [] as $field => $value) {
-            $rows[$method !== null && in_array($field, $method->fields(), true) ? $method->fieldLabel($field) : $field] = $value;
-        }
     @endphp
     <div class="space-y-4" data-test="order-buyer">
         @if (filled($record->name))

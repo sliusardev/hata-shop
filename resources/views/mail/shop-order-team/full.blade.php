@@ -12,7 +12,7 @@
             __('hata-shop::shop.letter.date') => $order->created_at?->tz(config('hata.panel.timezone'))->isoFormat('LLL'),
         ], filled(...))" />
     </x-hata::mail.panel>
-    <x-hata::mail.button :url="'tel:'.$order->phone">{{ __('hata-shop::shop.letter.call') }} {{ $order->phone }}</x-hata::mail.button>
+    <p style="margin:20px 0 0;font-size:20px;line-height:28px;font-weight:600;">{{ $order->phone }}</p>
     @if ($order->email !== null)
         <x-hata::mail.button :url="'mailto:'.$order->email">{{ __('hata-shop::shop.letter.write') }}</x-hata::mail.button>
     @endif
