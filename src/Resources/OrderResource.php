@@ -218,11 +218,13 @@ class OrderResource extends Resource
                 })
                 // the dialog keeps what it was opened over, so it cannot write over a change made meanwhile
                 ->mountUsing(function (Form $form, Order $record, Action $action): void {
-                    $form->fill(['lines' => app(ChangeOrderGoods::class)->rows($record)]);
+                    // the fingerprint first: a change landing between the two reads then makes the dialog stale
                     $action->mergeArguments(['from' => app(ChangeOrderGoods::class)->fingerprint($record)]);
+                    $form->fill(['lines' => app(ChangeOrderGoods::class)->rows($record)]);
                 })
                 ->modalSubmitActionLabel('hata-shop::orders.actions.save')
                 ->successNotificationTitle('hata-shop::orders.actions.goods_saved')
+                ->staleNotificationTitle('hata-shop::orders.actions.stale')
                 ->failureNotificationTitle('hata-shop::orders.actions.stale')
                 ->action(function (Order $record, array $data, array $arguments, Action $action): void {
                     if (! app(ChangeOrderGoods::class)->handle($record, $data['lines'] ?? [], (int) auth()->id(), (string) ($arguments['from'] ?? ''))) {

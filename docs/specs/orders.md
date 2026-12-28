@@ -54,6 +54,8 @@ orders and sum, cancelled aside), `orders-chart` (30 days, cancelled aside, days
 
 ## Known limits
 
+- "Change goods" draws every variant on sale in every row: fine for a small catalogue, slow for hundreds of variants
+  and many lines. Hata's rows cannot search on the server yet.
 - The history shows the new status of a change, not the old one (both are stored).
 - The month's sum adds amounts as they are stored: after a change of currency it would mix them.
 - The chart counts its days in PHP from every order of the 30 days.

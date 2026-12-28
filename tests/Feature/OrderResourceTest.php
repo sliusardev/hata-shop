@@ -311,3 +311,14 @@ it('lists what can be added with the same queries for any number of products', f
 
     expect($queries())->toBeLessThanOrEqual($before);
 });
+
+it('says the order changed, rather than failing, when it was shipped under an open goods dialog', function () {
+    orderManager();
+    $order = placedOrder();
+    $page = orderPage($order)->mountAction('changeGoods');
+
+    app(ChangeOrderStatus::class)->handle($order, OrderStatus::Shipped);
+    $page->callMountedAction()->assertOk()->assertNotified(__('hata-shop::orders.actions.stale'))->assertActionNotMounted();
+
+    expect($order->fresh()->total)->toBe('240.00');
+});
