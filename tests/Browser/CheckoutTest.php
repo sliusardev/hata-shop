@@ -33,7 +33,7 @@ it('buys one at once and leaves the cart alone', function () {
     $this->waitUntil($page, 'document.querySelector("dialog[open] [data-shop-total]")?.textContent.includes("241")');
     $page->assertNoAccessibilityIssues();
     $page->fill('#shop-quick-name', 'Ann Buyer')->fill('#shop-quick-phone', '0671234567')->click(SUBMIT);
-    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 1 is placed")');
 
     expect($page->script('JSON.parse(localStorage.getItem("hata-shop")).items'))->toBe([['id' => $this->large->id, 'qty' => 4]])
         ->and(Order::query()->sole()->source)->toBe('quick');
@@ -47,7 +47,7 @@ it('shows the new price and waits for a second press', function () {
     expect(Order::query()->count())->toBe(0);
 
     $page->click(SUBMIT);
-    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 1 is placed")');
     expect(Order::query()->sole()->total)->toBe('130.00');
 });
 
@@ -55,7 +55,7 @@ it('makes one order of a double click', function () {
     $page = checkout();
     $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567');
     $page->script('(() => { const button = document.querySelector("[data-shop-form] [type=submit]"); button.click(); button.click(); })()');
-    $this->waitUntil($page, 'document.body.textContent.includes("is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("is placed")');
 
     expect(Order::query()->count())->toBe(1);
 });
@@ -67,7 +67,7 @@ it('sends the same key after an answer that was lost', function () {
     $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
     $this->waitUntil($page, STATUS.'.includes("was not sent")');
     $page->fill('#shop-cart-phone', '0501112233')->click(SUBMIT);
-    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 1 is placed")');
 
     expect(Order::query()->sole()->phone)->toBe('+380501112233');
 });
@@ -98,13 +98,13 @@ it('chooses a city and a branch by the keyboard, or takes what is typed', functi
     $this->waitUntil($page, $list('branch'));
     $page->keys('#shop-cart-nova-poshta-branch', ['ArrowDown', 'ArrowDown', 'Enter']);
     $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
-    $this->waitUntil($page, 'document.body.textContent.includes("is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("is placed")');
     expect(Order::query()->sole()->delivery)->toBe(['city' => 'Kyiv', 'branch' => 'Branch 6']);
 
     $page = checkout();
     $page->click('input[value="ukrposhta"]')->fill('#shop-cart-ukrposhta-city', 'Lviv')->fill('#shop-cart-ukrposhta-address', '79000');
     $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
-    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 2 is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 2 is placed")');
     expect(Order::query()->latest('id')->first()->delivery)->toBe(['city' => 'Lviv', 'address' => '79000']);
 });
 
@@ -125,7 +125,7 @@ it('sends a new quantity at once, but shows a new price or missing goods first',
     expect(Order::query()->count())->toBe(0);
 
     $page->script($press);
-    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 1 is placed")');
     expect(Order::query()->sole()->total)->toBe('3600.00');
 });
 
@@ -146,7 +146,7 @@ it('keeps what was put in the cart while the order was on its way', function () 
     $items = json_encode(json_encode(['v' => 1, 'items' => [['id' => $this->small->id, 'qty' => 3], ['id' => $this->large->id, 'qty' => 1]]]));
     $page->script('(() => { const send = window.fetch; window.fetch = async (url, options) => { const answer = await send(url, options); if (String(url).includes("/orders")) localStorage.setItem("hata-shop", '.$items.'); return answer; }; })()');
     $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
-    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 1 is placed")');
 
     expect($page->script('JSON.parse(localStorage.getItem("hata-shop")).items'))->toBe([['id' => $this->small->id, 'qty' => 2], ['id' => $this->large->id, 'qty' => 1]]);
 });
@@ -168,7 +168,7 @@ it('orders the same goods anew when the lost answer is hours old', function () {
 
     $page->script('(() => { const now = Date.now; Date.now = () => now() + 4 * 3600 * 1000; })()');
     $page->click(SUBMIT);
-    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 2 is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 2 is placed")');
 
     expect(Order::query()->count())->toBe(2);
 });

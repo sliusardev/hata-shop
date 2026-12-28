@@ -39,7 +39,7 @@ it('shows the fields of the chosen delivery, and an order', function () {
     $page->click('input[value="ukrposhta"]');
     $this->waitUntil($page, "{$shown} === 'ukrposhta'");
     $page->fill('[name="delivery[ukrposhta][city]"]', 'Lviv')->click('#shop-account-details [type=submit]');
-    $this->waitUntil($page, 'document.body.textContent.includes("Saved")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("Saved")');
 
     expect(Customer::of($this->user)->only(['delivery_method', 'delivery']))->toBe(['delivery_method' => 'ukrposhta', 'delivery' => ['city' => 'Lviv']]);
 });
