@@ -1,6 +1,6 @@
 # The customers' area: design
 
-Date: 2026-12-28. Status: designed, waits for the owner's approval. Packages: `sliusardev/hata` (part 1, v0.50.0), then
+Date: 2026-12-28. Status: approved by the owner on 2026-12-28. Packages: `sliusardev/hata` (part 1, v0.50.0), then
 `sliusardev/hata-shop`. "Call" marks a decision made by the author, open to correction.
 
 ## Intent
@@ -137,7 +137,7 @@ of those screens is not worth it.
 ## 7. What it leaves to the standard theme
 
 The owner wants Hata Shop to come with a standard theme, so well adjustable that a shop needs none of its own (2026-12-28). That is a project
-with its own design. For it, the views here get ready data and run no query, their markup carries stable `shop-…` classes, and nothing
+with its own design, and comes right after this one, before card payment (owner, 2026-12-28). For it, the views here get ready data and run no query, their markup carries stable `shop-…` classes, and nothing
 in them knows of a theme. The site's theme gets its own three pages and `auth.blade.php` for the sign-in pages in this work.
 
 ## 8. Order of work
