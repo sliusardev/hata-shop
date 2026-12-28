@@ -51,6 +51,8 @@ out of `cart_bases`.
 it. A layout prints the box with `@include('hata-shop::site.partials.search')`, or links `HataShop\Shop::searchUrl()`,
 which is null when there is no search.
 
+A shop that had goods before the search came makes them findable once: `php artisan hata:resources-reindex-search`.
+
 | Page | Address |
 |---|---|
 | Cart | `/cart` |
