@@ -6,10 +6,12 @@ use Closure;
 use Hata\Hata;
 use Hata\Resources\Resource;
 use HataShop\Delivery\DeliveryMethods;
+use HataShop\Http\Middleware\KnowsBuyer;
 use HataShop\Payment\PaymentMethods;
 use HataShop\Resources\CategoryResource;
 use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
+use HataShop\Support\AccountPages;
 use HataShop\Support\Catalogue;
 use HataShop\Support\ShopPages;
 use Illuminate\Support\HtmlString;
@@ -101,6 +103,15 @@ final class Shop
     }
 
     /**
+     * The buyer's account in the page's language, the same link for a guest, who is asked to sign in there; null while the shop
+     * has no accounts, or in a language without one.
+     */
+    public static function accountUrl(): ?string
+    {
+        return app(AccountPages::class)->ordersUrl(app()->getLocale());
+    }
+
+    /**
      * Where the shop's phones come from, for a provider's `boot()`: `Shop::phonesUsing(fn () => ['+380 …'])`. Asked only
      * by a page that prints them.
      *
@@ -165,6 +176,8 @@ final class Shop
             'quote' => route('hata-shop.quote', ['locale' => $locale]),
             'orders' => route('hata-shop.orders', ['locale' => $locale]),
             'delivery' => url("/_shop/{$locale}/delivery"),
+            // what fills in the order form; a guest's page does not ask
+            ...KnowsBuyer::signedIn() === null ? [] : ['buyer' => route('hata-shop.buyer', ['locale' => $locale])],
             'text' => [
                 'added' => __('hata-shop::shop.add.added'),
                 'full' => __('hata-shop::shop.add.full'),

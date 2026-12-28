@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
  */
 final class PlaceOrder
 {
-    public function __construct(private readonly OrderNumbers $numbers) {}
+    public function __construct(private readonly OrderNumbers $numbers, private readonly RememberBuyer $remember) {}
 
     /**
      * The numbers are locked first, so two sendings of one key wait for each other: the second finds the first's order
@@ -44,6 +44,7 @@ final class PlaceOrder
         }, attempts: 3);
 
         if ($order->wasRecentlyCreated) {
+            rescue(fn () => $this->remember->handle($order));
             rescue(fn () => OrderPlaced::dispatch($order));
         } elseif ($order->wasChanged()) {
             rescue(fn () => OrderCorrected::dispatch($order));
@@ -128,7 +129,8 @@ final class PlaceOrder
         return [
             'name' => $request->name,
             'phone' => $request->phone,
-            'email' => $request->email,
+            // compared with a buyer's own (`Order::scopeOfBuyer()`)
+            'email' => $request->email === null ? null : Str::lower($request->email),
             'delivery_method' => $method?->key,
             'delivery' => $method === null ? null : array_filter(array_intersect_key($request->delivery, array_flip($method->fields())), filled(...)),
             'payment_method' => $payment,
@@ -152,6 +154,7 @@ final class PlaceOrder
             'token' => strtolower((string) Str::ulid()),
             'idempotency_key' => strtolower($request->key),
             'status' => OrderStatus::New,
+            'user_id' => $request->userId,
             'source' => $request->source,
             'is_suspect' => $request->suspect,
             'locale' => $request->locale,

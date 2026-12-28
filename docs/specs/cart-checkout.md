@@ -14,13 +14,14 @@ thank-you page stays open when the cart is switched off and shows nothing about 
 
 ## Endpoints
 
-Under `/_shop/<language>/`, without session or cookies. A POST must be JSON and from the site's own pages
+Under `/_shop/<language>/`, without session or cookies (two of them read who is signed in, below). A POST must be JSON and from the site's own pages
 (`Sec-Fetch-Site`, else `Origin`); this stands in for a CSRF token (`Http\Middleware\ShopRequest`).
 
 | Request | Answer | Limit |
 |---|---|---|
 | `POST quote` | current lines, total, ids no longer sold, the lines' HTML (`shop.lines`) | none |
 | `POST orders` | 201 `{url}`; 409 changed, with a new quote; 422 field errors; 429 | 5 orders in 10 minutes per visitor; 30 new ones a minute for the whole site (`max_orders_per_minute`, 0 is no ceiling) |
+| `GET buyer` | name, phone, email and usual delivery of a signed-in buyer, else `{}` | none |
 | `GET delivery/<method>/<field>` | suggestions while typing | 60 a minute |
 
 A quote prices in the page's language, else in the first language that has the product, in three queries for any number
@@ -29,6 +30,17 @@ of lines. A variant is gone when it is switched off, unknown or its product has 
 The ceiling of the whole site keeps a script with many addresses from flooding the list and the channels. The price: while
 it is reached real buyers are turned away too, with a message of their own, and the log gets a line once a minute. A
 repeat of an order already placed is not held by it.
+
+**Who is signed in** (`Http\Middleware\KnowsBuyer`, on `orders` and `buyer`, with the feature `customer-accounts`). Only for a request with a session
+or "remember me" cookie: the session is read in a pipeline of its own, whose answer is thrown away, so no cookie goes out. A session that
+ended, a password changed elsewhere, or a session store that fails means a guest: an order is never refused because of an account.
+
+## The buyer's details
+
+`shop_customers`: phone, delivery method and its fields of a user. The first order placed while signed in fills what is empty (`Actions\RememberBuyer`), no
+later one changes it. The script asks `buyer` once a page, when an order form is there (the checkout with goods, or "Buy now" opened), and
+fills in only empty fields. A delivery is filled in whole or not at all: not when a method was chosen or a field of it typed, nor when the
+shop has stopped offering the method. Only a signed-in buyer's page has the address in the script's config.
 
 ## The form
 

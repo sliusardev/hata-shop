@@ -58,6 +58,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Address of the buyer's account
+    |--------------------------------------------------------------------------
+    |
+    | Per content language: /account, /account/<order number> and
+    | /account/details. A language left out has no account. The feature
+    | "Customer accounts" switches it on.
+    |
+    */
+
+    'account_bases' => [
+        'en' => 'account',
+        'uk' => 'kabinet',
+        'ru' => 'kabinet',
+    ],
+
+    'account_segments' => [
+        'en' => 'details',
+        'uk' => 'moi-dani',
+        'ru' => 'moi-dannye',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Ceiling of orders
     |--------------------------------------------------------------------------
     |

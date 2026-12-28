@@ -2,36 +2,33 @@
 
 namespace HataShop\Support;
 
-use Generator;
 use Hata\Contracts\HataUser;
 use Hata\Hata;
 use Hata\Support\Localization\ContentLocales;
 use Hata\Support\PublicSite\PublicLookup;
 use Hata\Support\PublicSite\PublicMatch;
-use Hata\Support\PublicSite\PublicSource;
 use Hata\Support\Seo\PageMeta;
 use Hata\Themes\ThemeViews;
 use HataShop\Models\Order;
 use HataShop\Shop;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The shop's own pages under one base per language: the cart, the checkout and an order's thank-you page
  * (`/cart/<token>`). Out of search and of every cache.
  */
-final class ShopPages extends PublicSource
+final class ShopPages extends PrivatePages
 {
     public function __construct()
     {
         parent::__construct('shop');
     }
 
-    public function bases(string $locale): array
+    protected function basesKey(): string
     {
-        $base = config('hata-shop.cart_bases')[$locale] ?? null;
-
-        return is_string($base) && $base !== '' ? [$base] : [];
+        return 'cart_bases';
     }
 
     public function cartUrl(string $locale): ?string
@@ -83,29 +80,12 @@ final class ShopPages extends PublicSource
         app(PageMeta::class)->setTitle(__("hata-shop::shop.{$page}.title").' - '.site_name())->setNoindex();
 
         $views = app(ThemeViews::class);
-        $response = $views->response($views->page("shop.{$page}", "hata-shop::site.{$page}"), "hata-shop::site.{$page}", match ($page) {
+
+        return self::unshared($views->response($views->page("shop.{$page}", "hata-shop::site.{$page}"), "hata-shop::site.{$page}", match ($page) {
             'checkout' => ['methods' => Shop::deliveryMethods()->enabled()],
-            'thanks' => ['order' => $order?->loadMissing('items')],
+            'thanks' => ['order' => $order?->loadMissing('items'), ...self::account($request)],
             default => [],
-        });
-
-        $response->headers->set('Cache-Control', 'no-store');
-        $response->headers->set('X-Robots-Tag', 'noindex');
-
-        return $response;
-    }
-
-    public function sitemap(array $activeLocales): Generator
-    {
-        yield from [];
-    }
-
-    /**
-     * Nothing here is ever in the sitemap, so the finished one may be kept.
-     */
-    public function sitemapVersion(array $activeLocales): string
-    {
-        return '';
+        }));
     }
 
     private function checkout(string $locale): string
@@ -113,10 +93,19 @@ final class ShopPages extends PublicSource
         return (string) (config('hata-shop.checkout_segments')[$locale] ?? 'checkout');
     }
 
-    private function url(string $locale, string $rest = ''): ?string
+    /**
+     * What the thank-you page offers: their orders to who is signed in, an account to a guest while sign-up is open.
+     *
+     * @return array{accountUrl: string|null, registerUrl: string|null}
+     */
+    private static function account(Request $request): array
     {
-        $base = $this->bases($locale)[0] ?? null;
+        $url = Shop::accountUrl();
+        $guest = $request->user() === null;
 
-        return $base === null ? null : app(ContentLocales::class)->route('content', ['path' => rtrim("{$base}/{$rest}", '/')], $locale);
+        return [
+            'accountUrl' => $guest ? null : $url,
+            'registerUrl' => $guest && $url !== null && config('hata.panel.registration_enabled') && Route::has('register') ? route('register') : null,
+        ];
     }
 }

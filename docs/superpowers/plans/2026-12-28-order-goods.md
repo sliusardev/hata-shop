@@ -79,5 +79,5 @@ Header action `changeGoods` after `changeStatus`: `Repeater::make('lines')->minI
 - [ ] Failing tests: shown for `new`/`confirmed` with `shop-order-changes.edit` only; dialog filled; save changes the
   card and history; stale notification; row errors; a constant number of queries for the options.
 - [ ] Implement; full shop suite on three databases; commit.
-- [ ] Browser pass on nyam-nyam (desktop, phone, dark), with Hata's released version.
+- [ ] Browser pass on a site (desktop, phone, dark), with Hata's released version.
 - [ ] Final review of both branches, fixes, then ask for merge and push.

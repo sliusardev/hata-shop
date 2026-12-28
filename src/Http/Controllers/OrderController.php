@@ -12,6 +12,7 @@ use HataShop\Cart\OrderRefused;
 use HataShop\Cart\OrderRequest;
 use HataShop\Cart\QuoteAnswer;
 use HataShop\Enums\OrderStatus;
+use HataShop\Http\Middleware\KnowsBuyer;
 use HataShop\Models\Order;
 use HataShop\Shop;
 use HataShop\Support\Money;
@@ -165,6 +166,7 @@ class OrderController
             paymentMethod: is_string($data['payment_method'] ?? null) ? $data['payment_method'] : null,
             // a browser's autofill may fill it in too, so the order is kept and marked, never dropped
             suspect: filled($data['_gotcha'] ?? null),
+            userId: KnowsBuyer::user($request)?->getKey(),
         );
     }
 

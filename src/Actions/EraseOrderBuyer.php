@@ -35,7 +35,7 @@ final class EraseOrderBuyer
             $stored->update([
                 'name' => '—',
                 'phone' => '',
-                ...array_fill_keys(['email', 'delivery', 'comment', 'manager_note', 'page_url', 'ip'], null),
+                ...array_fill_keys(['user_id', 'email', 'delivery', 'comment', 'manager_note', 'page_url', 'ip'], null),
             ]);
             // what the contacts were before the buyer corrected them
             $stored->events()->where('type', OrderEvent::CORRECTED)->update(['data' => null]);

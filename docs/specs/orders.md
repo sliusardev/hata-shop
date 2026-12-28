@@ -3,7 +3,7 @@
 ## The record
 
 `shop_orders`: number, token (the thank-you address), idempotency key, status, source (`cart`, `quick`), language, name,
-phone, email, delivery method and its fields, payment method, comment, currency, total, manager's note, page, masked IP.
+phone, email (in lower case), the buyer's account (`user_id`), delivery method and its fields, payment method, comment, currency, total, manager's note, page, masked IP.
 Lines in `shop_order_items`, history in `shop_order_events`.
 
 **Numbers** go up by one from a locked row (`shop_sequences`): two orders at once get two numbers, a refused one leaves no
@@ -14,6 +14,21 @@ gap. `php artisan hata:shop-order-number N` sets the next one, only above the hi
 `is_suspect`: the form's hidden field was filled in. While such an order is `new`, a red badge stands beside its status in the list, on the card
 (with what to do) and in the dashboard's latest orders. The team's message and the bell say it; the buyer is sent no letter, since a robot
 may name a stranger's address. Confirming or cancelling the order ends the warning. It counts in the statistics as any order until cancelled.
+
+## Whose order it is
+
+With the feature `customer-accounts` on (off at the start), an order placed by a signed-in buyer keeps their `user_id`. It is
+written once, from the session and never from the request; a repeat with the same key does not change it. Not kept for who has yet to
+confirm the email, nor for who may `shop-orders.view`: a manager types in orders for buyers who phone.
+
+A buyer sees (`Order::ofBuyer($user)`) the orders with their `user_id`, and a guest's orders (`user_id` null) with the same email, only while
+`hasConfirmedEmail()`. Asked on reading, so changing the email changes which guest orders are seen. Not by email: an order
+marked as spam, until the shop confirms it (new or cancelled, it is nobody's). Never by phone: nobody checks it.
+
+A deleted account leaves its orders (`nullOnDelete`). From then on they are as a guest's: seen by whoever has
+confirmed the email the order names, which is how the same person finds them again. An unconfirmed account with an order is not cleaned up (the foreign key).
+
+The pages: [account](account.md).
 
 ## Statuses
 
@@ -68,7 +83,7 @@ note saved over one someone else has changed meanwhile is refused, and the dialo
 "Erase the buyer's data" (the header's menu, `completed` and `cancelled`, after a question) is for a buyer who asks to be
 forgotten and for old orders (`Actions\EraseOrderBuyer`). There is no way back.
 
-- Erased: name, phone, email, delivery, comment, manager's note, page, IP, the contacts kept in the history and the log
+- Erased: name, phone, email, the tie to the account, delivery, comment, manager's note, page, IP, the contacts kept in the history and the log
   of sent messages. Kept: number, date, goods, sums, payment method; the dashboard and the export count the order as before.
 - What was already sent to an email, a messenger, a webhook or a file stays there: that is for the shop to erase.
 - The history gets "Buyer's data erased" with who did it. An order itself is never deleted.

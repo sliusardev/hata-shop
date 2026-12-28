@@ -3,6 +3,8 @@
 namespace HataShop\Models;
 
 use Hata\Channels\HasDeliveries;
+use Hata\Contracts\HataUser;
+use Hata\Hata;
 use Hata\Resources\Concerns\Searchable;
 use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
@@ -11,8 +13,11 @@ use HataShop\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * An order as the buyer left it, with a snapshot of its goods. Made by `PlaceOrder` alone.
@@ -21,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property int $number
  * @property string $token the thank-you page's address
  * @property string $idempotency_key
+ * @property int|null $user_id who was signed in when they placed it
  * @property OrderStatus $status
  * @property string $source `cart` or `quick`
  * @property bool $is_suspect its hidden field was filled in, as bots do
@@ -97,11 +103,40 @@ class Order extends Model
     }
 
     /**
+     * Who was signed in when they placed it.
+     *
+     * @return BelongsTo<HataUser&Authenticatable, $this>
+     */
+    public function buyer(): BelongsTo
+    {
+        return $this->belongsTo(Hata::userModel(), 'user_id');
+    }
+
+    /**
      * @return HasMany<OrderEvent, $this>
      */
     public function events(): HasMany
     {
         return $this->hasMany(OrderEvent::class, 'order_id')->orderBy('id');
+    }
+
+    /**
+     * The orders the user sees as their own: those placed while signed in, and those of a guest with the same email, once it
+     * is known to be the user's. Never by a phone, which nobody checks; and not what a robot may have sent in the name of
+     * the address, until the shop confirms it.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeOfBuyer(Builder $query, HataUser $user): void
+    {
+        $query->where(function (Builder $query) use ($user): void {
+            $query->where('user_id', $user->getKey());
+
+            if ($user->hasConfirmedEmail()) {
+                $query->orWhere(fn (Builder $guest) => $guest->whereNull('user_id')->where('email', Str::lower((string) $user->email))
+                    ->where(fn (Builder $sure) => $sure->where('is_suspect', false)->orWhereNotIn('status', [OrderStatus::New->value, OrderStatus::Cancelled->value])));
+            }
+        });
     }
 
     /**

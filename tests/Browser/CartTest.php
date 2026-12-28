@@ -25,7 +25,7 @@ it('adds a variant, counts it in every tab and orders it', function () {
     $page->navigate('/cart/checkout');
     $this->waitUntil($page, 'document.querySelector("[data-shop-total]").textContent.includes("241")');
     $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '067 123 45 67')->click('[data-shop-form] [type=submit]');
-    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 1 is placed")');
+    $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 1 is placed")');
 
     expect($page->script(CART_ITEMS))->toBe('')
         ->and(Order::query()->with('items')->sole()->items[0]->quantity)->toBe(2);

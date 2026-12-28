@@ -7,6 +7,7 @@ What the package does today, by section. Read the section before changing it, an
 | [catalogue](catalogue.md) | categories, products, variants, their public pages |
 | [cart-checkout](cart-checkout.md) | the cart, "Buy now", the endpoints the script asks, placing an order |
 | [orders](orders.md) | the order, its numbers, statuses, history, the admin screen, export, dashboard |
+| [account](account.md) | the buyer's account: pages, forms, ways in |
 | [delivery-payment](delivery-payment.md) | the methods, how to add one, its settings |
 | [messages](messages.md) | what is sent about an order, to whom, and the bell |
 | [settings](settings.md) | the settings tabs and the config |
@@ -42,11 +43,12 @@ variants    ─┘       quote ◄────┘             snapshot of goods 
 | `Pages` | the settings tabs |
 | `Messages`, `Listeners`, `Events` | what happens after an order |
 | `Exports`, `Widgets` | export and dashboard |
-| `Support` | money, phone, order numbers, category tree, public pages of the cart |
+| `Support` | money, phone, order numbers, category tree, public pages of the cart and of the account |
 
 ## Tables
 
 `shop_categories`, `shop_products`, `shop_variants`, `shop_orders`, `shop_order_items`, `shop_order_events`,
+`shop_customers` (a user's phone and usual delivery),
 `shop_sequences` (the next order number).
 
 ## Tests

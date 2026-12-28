@@ -6,6 +6,8 @@
             __('hata-shop::orders.export.email') => $record->email,
             ...$record->deliveryRows(),
         ], filled(...));
+        $users = $record->buyer === null ? null : app(Hata\Resources\Resources::class)->all()['users'] ?? null;
+        $viewer = auth()->user();
     @endphp
     <div class="space-y-4" data-test="order-buyer">
         @if (filled($record->name))
@@ -20,6 +22,15 @@
                     <flux:button size="sm" icon="envelope" href="mailto:{{ $record->email }}">{{ __('hata-shop::orders.write') }}</flux:button>
                 @endif
             </div>
+        @endif
+        @if ($record->buyer !== null)
+            <flux:text size="sm" data-test="order-account">
+                @if ($users !== null && $viewer instanceof Hata\Contracts\HataUser && $users->allows('view', $viewer, $record->buyer))
+                    <flux:link :href="$users->getUrl('edit', ['record' => $record->buyer->getKey()])" wire:navigate>{{ __('hata-shop::orders.has_account') }}</flux:link>
+                @else
+                    {{ __('hata-shop::orders.has_account') }}
+                @endif
+            </flux:text>
         @endif
         <dl class="space-y-3">
             @foreach ($rows as $name => $value)
