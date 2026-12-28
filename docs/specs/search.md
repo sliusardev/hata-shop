@@ -15,8 +15,8 @@ the feature `goods-search`, on at the start; off, or in a language without a bas
 - Without a word there is the box alone. When nothing is found the page says so and links the catalogue.
 - `noindex`, no canonical address, not in the sitemap. Its answer may be cached as any public page.
 
-A product written past the admin (an import) is found once it has its `search_index`: `php artisan
-hata:resources-reindex-search`.
+A product made in code is found by its title at once. After a change of titles by a query, or of what is `searchable()`:
+`php artisan hata:resources-reindex-search`.
 
 ## Another engine
 

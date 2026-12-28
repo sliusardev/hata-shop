@@ -105,6 +105,12 @@ it('finds public goods of the page\'s language alone', function () {
         ->and(found('вівсяні', path: '/uk/poshuk'))->toBe(['Oat ВІВСЯНІ пластівці']);
 });
 
+it('finds a product made in code, without the admin', function () {
+    product('Каша ГРЕЧАНА', category('Каші', attributes: ['locale' => 'uk']), variants: [[]]);
+
+    expect(found('гречана', path: '/uk/poshuk'))->toBe(['Каша ГРЕЧАНА']);
+});
+
 it('is out of search engines, and links itself in the other languages', function () {
     $page = $this->get('/search?q=oat')->assertOk()->assertSee('noindex', false)->assertSee('/uk/poshuk', false)->assertDontSee('rel="canonical"', false);
     expect((string) $page->headers->get('Cache-Control'))->not->toContain('no-store');

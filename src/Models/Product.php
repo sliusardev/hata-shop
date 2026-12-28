@@ -63,6 +63,12 @@ class Product extends Model
 
     protected static function booted(): void
     {
+        // the admin writes the whole index; a product made in code is found by its title at least
+        static::creating(function (self $product): void {
+            if (blank($product->getAttribute('search_index'))) {
+                $product->fillSearchIndex([$product->title]);
+            }
+        });
         static::forceDeleted(function (self $product): void {
             if (static::withTrashed()->where('translation_group', $product->translation_group)->doesntExist()) {
                 app(CharacteristicIndex::class)->forgetProduct($product->translation_group);
