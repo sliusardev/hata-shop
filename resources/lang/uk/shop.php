@@ -85,7 +85,7 @@ return [
     'messages' => [
         'corrected' => 'Виправлено:',
         'suspect' => 'Підозра на спам:',
-        'team' => ['subject' => 'Замовлення №{number}, {name}, {total}', 'intro' => 'Нове замовлення з сайту.', 'short' => 'Замовлення №{number}, {total}. {name}, {phone}'],
+        'team' => ['subject' => 'Замовлення №{number}, {name}, {total}', 'intro' => 'Нове замовлення з сайту.', 'short' => "🛒 *Замовлення №{number} · {total}*\n\n👤 {name}\n📞 `{phone}`\n🚚 {delivery}\n💳 {payment}\n💬 {comment}\n\n{goods}"],
         'customer' => ['subject' => 'Замовлення №{number} прийнято', 'intro' => 'Дякуємо за замовлення, {name}!', 'outro' => 'Менеджер зателефонує вам найближчим часом, щоб підтвердити деталі.'],
     ],
     'letter' => [

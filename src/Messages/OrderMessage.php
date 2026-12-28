@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 abstract class OrderMessage extends OutgoingMessage
 {
-    private const array PLACEHOLDERS = ['number', 'total', 'name', 'phone', 'delivery', 'payment'];
+    private const array PLACEHOLDERS = ['number', 'total', 'name', 'phone', 'delivery', 'payment', 'comment', 'goods'];
 
     /**
      * `team` or `customer`: the lines `shop.messages.<this>`.
@@ -49,6 +49,8 @@ abstract class OrderMessage extends OutgoingMessage
             'phone' => $record->phone,
             'delivery' => (string) $this->delivery($record),
             'payment' => (string) $this->payment($record),
+            'comment' => (string) $record->comment,
+            'goods' => $this->goods($record),
         ];
     }
 
@@ -115,6 +117,17 @@ abstract class OrderMessage extends OutgoingMessage
         // a method's summary starts with its name; a method the site no longer offers has only its key
         return Shop::deliveryMethods()->find($order->delivery_method)?->summary($order->delivery ?? [], $locale)
             ?? implode(': ', array_filter([$order->delivery_method, implode(', ', $order->delivery ?? [])], filled(...)));
+    }
+
+    /**
+     * Two lines for each: "• Crackers (Box of 12 packs)", "2 × 240 ₴ = 480 ₴".
+     */
+    private function goods(Order $order): string
+    {
+        return $order->items
+            ->map(fn (OrderItem $item): string => "• {$item->title}".($item->variant_name === null ? '' : " ({$item->variant_name})")
+                ."\n   {$item->quantity} × {$item->unitPrice()->format()} = {$item->total()->format()}")
+            ->implode("\n");
     }
 
     protected function payment(Order $order): ?string
