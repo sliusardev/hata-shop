@@ -1,6 +1,7 @@
 # Search, filters and sorting of goods: design and plan
 
-Date: 2026-12-28. Status: waits for the owner's approval. Packages: `sliusardev/hata` (one hook, v0.51.0), then `sliusardev/hata-shop`.
+Date: 2026-12-28. Status: approved by the owner on 2026-12-28; the four points marked "after approval" were added when the
+owner asked for the best approach there is. Packages: `sliusardev/hata` (one hook, v0.51.0), then `sliusardev/hata-shop`.
 "Call" marks a decision made by the author, open to correction.
 
 ## Intent
@@ -17,7 +18,7 @@ site that needed filters wrote them itself, and the next one would write them ag
 - A site may still add a filter in code, for what is not a characteristic.
 - Everything works without JavaScript and lives in the address, so a narrowed page can be sent to somebody.
 
-**Non-goals now:** suggestions while typing, the number of goods beside each value, correction of misspellings and word endings, search over
+**Non-goals now:** suggestions while typing, correction of misspellings and word endings, search over
 pages and news, separate choosers of size and of colour on a product's page (a variant is chosen from one list, as now), import of characteristics from a file.
 
 **Anti-goals:** a slower category page for who filters nothing; filtered pages in a search engine; a filter that offers nothing to choose.
@@ -69,6 +70,9 @@ public function publicFilters(): array
 - Values of one filter are "or", filters among themselves are "and".
 - A filter is offered when there is a choice in the category: two values or more; prices that differ; some goods on sale, not all. It is
   looked at before narrowing, so a chosen value never hides the others. One that is on is always shown, to be taken off.
+- **The number of goods beside each value** (after approval), with the other filters taken into account; a value that would find nothing is
+  drawn switched off. Filters that are off share one query, each that is on needs one of its own. A setting hides the numbers.
+- **What is chosen** (after approval) stands above the goods, each with a link that takes it off, and one that clears all.
 - What makes no sense in the address is left out, never an error: an unknown value, text for a price. `min` above `max` are swapped; a comma
   is a point. At most 50 values of a filter.
 - A key that the address already uses (`page`, `variant`, `q`, `sort`) or that is taken twice is refused as the class is read.
@@ -126,6 +130,8 @@ in one record: a characteristic is not a page, and separate records per language
 - First those whose title holds the whole phrase, then the shop's order; another order when asked.
 - The same filters, sorting and 24 goods a page. Without a word: the search box alone. Nothing found: says so, with a link to the catalogue.
 - Only public goods of the page's language.
+- The word is looked up behind a contract, `Search\GoodsSearch` (after approval): it narrows and orders the query. The package's own asks the
+  database; a site with a very large catalogue binds another (Meilisearch through Scout) and nothing else changes.
 
 ## 5. What a theme gets
 
@@ -141,7 +147,8 @@ in one record: a characteristic is not a page, and separate records per language
 
 ## 6. Search engines, load
 
-- A page with a filter, an order or a word: `noindex`, no canonical. Links that sort carry `rel="nofollow"`. Without them a category is as now.
+- A page with a filter, an order or a word: `noindex`, no canonical. The filters and the order are one form, not links, and the links that
+  take a filter off carry `rel="nofollow"` (after approval): Google advises to keep robots from crawling such addresses. Without them a category is as now.
 - An unfiltered category gains one query for what the variants offer (packs, prices, sale together) one for all the
   characteristics together, and one for each `FieldFilter`. The
   search is a count and a page over a text index without a word index: fine for thousands of goods; tens of thousands would need a full-text one.
@@ -160,7 +167,7 @@ One branch in each repository, tests first, suites on SQLite, MySQL and PostgreS
       its pager too, `resource_records(under:)` is not. Whatever the forms lack for part 3 (names per language in rows) is added here too. Specs, the
       website's guide, roadmap.
 - [ ] **2. hata-shop: ready filters, sorting, the settings.** `src/Filters`, `publicFilters()`, the category page and its plain view, `noindex`, the
-      "Catalogue" tab. Tests: each filter, one variant meets all, a wrong address, what is offered, goods not sold, `FieldFilter` over a product's and a
+      "Catalogue" tab. Tests: each filter, one variant meets all, a wrong address, what is offered and how many, goods not sold, `FieldFilter` over a product's and a
       variant's column, switched off and reordered, the number of queries, texts in uk, ru and en.
 - [ ] **3. hata-shop: characteristics.** Tables, the resource, the product's form, the product's page, `CharacteristicFilter`. Tests: each kind, by
       product and by variant, categories and what is below them, names per language, what is locked once used, deletion, a change of category, a copy
