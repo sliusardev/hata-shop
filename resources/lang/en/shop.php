@@ -89,6 +89,11 @@ return [
         'customer' => ['subject' => 'Order №{number} received', 'intro' => 'Thank you for your order, {name}!', 'outro' => 'A manager will call you shortly to confirm the details.'],
     ],
     'letter' => [
+        'buyer' => 'Buyer',
+        'product' => 'Product',
+        'quantity' => 'Qty',
+        'price' => 'Price',
+        'sum' => 'Sum',
         'total' => 'Total',
         'delivery' => 'Delivery',
         'payment' => 'Payment',

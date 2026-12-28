@@ -122,6 +122,23 @@ class Order extends Model
         return $place === '' ? null : $place;
     }
 
+    /**
+     * What the buyer named for the delivery, by the method's labels; by the fields' names once the site has no such method.
+     *
+     * @return array<string, string>
+     */
+    public function deliveryRows(): array
+    {
+        $method = $this->deliveryMethod();
+        $rows = [];
+
+        foreach (array_filter($this->delivery ?? [], filled(...)) as $field => $text) {
+            $rows[$method !== null && in_array($field, $method->fields(), true) ? $method->fieldLabel($field) : $field] = $text;
+        }
+
+        return $rows;
+    }
+
     public function total(): Money
     {
         return Money::fromDecimal($this->total, $this->currency);

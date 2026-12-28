@@ -62,7 +62,7 @@ it('tells the team of an order once', function () {
     expect($sent)->toHaveCount(1)->and(ChannelDelivery::query()->count())->toBe(1);
     $letter = $sent[0]->letter;
     expect($letter->subject)->toContain("№{$order->number}")->toContain('Ann Buyer')
-        ->and($letter->html)->toContain('Crackers')->toContain('CR-1')->toContain('Call after six')->toContain('href="tel:+380671234567"')
+        ->and($letter->html)->toContain('Crackers')->toContain('CR-1')->toContain('Call after six')->toContain('+380671234567')->not->toContain('tel:')
         ->toContain('href="mailto:ann@example.com"')->toContain("/admin/resources/shop-orders/{$order->id}/edit")->not->toContain('203.0.113')
         ->and($letter->text)->toContain('Crackers')->toContain('+380671234567')
         ->and($letter->replyTo)->toBe('ann@example.com');
@@ -187,4 +187,24 @@ it('tells both letters how the order is paid, and the buyer what to do', functio
         ->and($buyer->html)->toContain('Переказ на картку')->toContain('Картка 0000')
         ->and($team->html)->toContain('Transfer to a card')->not->toContain('Картка 0000')
         ->and($team->text)->toContain('Transfer to a card');
+});
+
+it('draws the team\'s letter in each of its layouts, whatever the order lacks', function (string $layout, array $changes) {
+    $message = app(OrderForTeam::class);
+    $order = $message->sample()->forceFill($changes);
+    $letter = app(Composer::class)->compose($message, new OutgoingSetting(['key' => OrderForTeam::key(), 'layout' => $layout]), $order, 'uk')->letter;
+
+    expect($letter->fellBack)->toBeFalse()
+        ->and($letter->html)->toContain('Crackers')->toContain('CR-12')->toContain('+380500000000')->not->toContain('tel:')
+        ->and(str_contains($letter->html, 'mailto:'))->toBe($order->email !== null)
+        ->and($letter->text)->toContain('Crackers');
+})->with(['table', 'full'])->with([
+    'whole' => [[]],
+    'the least' => [['email' => null, 'delivery_method' => null, 'delivery' => [], 'payment_method' => null]],
+    'a delivery method that is gone' => [['delivery_method' => 'pigeon', 'delivery' => ['roof' => '7']]],
+]);
+
+it('sends the team the table until another layout is chosen', function () {
+    expect(array_key_first(app(OrderForTeam::class)->layouts()))->toBe('table')
+        ->and(array_keys(app(OrderForTeam::class)->layoutLabels()))->toBe(['table', 'full']);
 });

@@ -65,6 +65,14 @@ abstract class OrderMessage extends OutgoingMessage
         return ['subject' => $line('subject'), 'intro' => $line('intro'), 'outro' => $line('outro'), 'short' => $line('short')];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public function layoutLabels(): array
+    {
+        return ['table' => (string) __('hata-shop::orders.layouts.table'), 'full' => (string) __('hata-shop::orders.layouts.full')];
+    }
+
     public function layouts(): array
     {
         return ['full' => "hata-shop::mail.shop-order-{$this->lines()}.full"];

@@ -12,6 +12,7 @@ return [
     'comment' => 'Коментар',
     'bell' => ['title' => 'Нове замовлення', 'title_suspect' => 'Замовлення, схоже на спам', 'body' => '№ :number, :total', 'open' => 'Відкрити'],
     'messages' => ['team' => 'Нове замовлення, команді', 'customer' => 'Замовлення прийнято, покупцеві'],
+    'layouts' => ['table' => 'Таблиця', 'full' => 'Звичайний'],
     'placeholders' => ['number' => 'Номер замовлення', 'total' => 'Сума', 'name' => 'Імʼя покупця', 'phone' => 'Телефон', 'delivery' => 'Доставка', 'payment' => 'Спосіб оплати'],
     'status' => ['new' => 'Нове', 'confirmed' => 'Підтверджене', 'shipped' => 'Відправлене', 'completed' => 'Виконане', 'cancelled' => 'Скасоване'],
     'tabs' => ['all' => 'Усі', 'new' => 'Нові', 'confirmed' => 'Підтверджені', 'shipped' => 'Відправлені', 'completed' => 'Виконані', 'cancelled' => 'Скасовані'],

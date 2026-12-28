@@ -82,7 +82,7 @@ can be changed, and with them its total. Who the buyer of a closed order is can 
 
 A new order sends both, a corrected one the team's again, marked. Set the channel up ("Channels") and pick it for the
 team's message. `reply_to` in `config/hata-shop.php` is where a buyer's answer goes. The letters are
-`hata-shop::mail.shop-order-team.full` and `…shop-order-customer.full`; a site draws its own under `resources/views/hata/mail/`
+`hata-shop::mail.shop-order-team.table` (the default) and `.full`, and `…shop-order-customer.full`; a site draws its own under `resources/views/hata/mail/`
 (`hata:mail-layout`), and the words are edited in the admin.
 
 ### Export, filters and the dashboard
