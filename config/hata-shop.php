@@ -36,6 +36,28 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Lists of goods
+    |--------------------------------------------------------------------------
+    |
+    | What Shop > Settings > Catalogue is written over. `filters` is a list of
+    | rows (`filter`, `on`, `look`, `open`, `title_<language>`); null is every
+    | filter there is. `sorts` are the orders a buyer may choose, `sort` the one a
+    | list opens with: `default` (the shop's own), `cheap`, `dear`, `name`, `new`.
+    | `unsold` shows goods that are not sold now.
+    |
+    */
+
+    'catalogue' => [
+        'filters' => null,
+        'filter_counts' => true,
+        'sorts' => ['default', 'cheap', 'dear', 'name', 'new'],
+        'sort' => 'default',
+        'per_page' => 24,
+        'unsold' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Address of the cart
     |--------------------------------------------------------------------------
     |

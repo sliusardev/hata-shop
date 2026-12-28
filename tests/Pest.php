@@ -13,8 +13,10 @@ use HataShop\Models\Category;
 use HataShop\Models\Order;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -228,4 +230,30 @@ function signIn(User $user): void
     $session->save();
     app('auth')->forgetGuards();
     test()->withCredentials()->withCookie($session->getName(), $session->getId());
+}
+
+/**
+ * The titles a page lists.
+ *
+ * @return list<string>
+ */
+function shownTitles(TestResponse $response, string $variable = 'records'): array
+{
+    $records = $response->viewData($variable);
+
+    return collect($records instanceof LengthAwarePaginator ? $records->items() : $records)->pluck('title')->all();
+}
+
+/**
+ * How many queries the page takes once it has been opened.
+ */
+function queriesOf(string $url): int
+{
+    test()->get($url)->assertOk();
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    test()->get($url)->assertOk();
+    DB::disableQueryLog();
+
+    return count(DB::getQueryLog());
 }

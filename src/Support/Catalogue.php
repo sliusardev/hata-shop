@@ -5,6 +5,7 @@ namespace HataShop\Support;
 use Hata\Resources\Resources;
 use HataShop\Models\Category;
 use HataShop\Models\Product;
+use HataShop\Resources\ProductResource;
 use HataShop\Shop;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -50,14 +51,28 @@ final class Catalogue
     {
         $this->products ??= $this->countProducts();
         $count = 0;
+
+        foreach ($this->branchIds($category->id) as $id) {
+            $count += $this->products[$id] ?? 0;
+        }
+
+        return $count;
+    }
+
+    /**
+     * The category's key and those of every public one below it.
+     *
+     * @return list<int>
+     */
+    public function branchIds(int $category): array
+    {
         $seen = [];
-        $next = [$category->id];
+        $next = [$category];
 
         // each category once, so a loop in the table (two parents changed at the same moment) ends
         while (($id = array_pop($next)) !== null) {
             if (! isset($seen[$id])) {
                 $seen[$id] = true;
-                $count += $this->products[$id] ?? 0;
 
                 foreach ($this->under($id) as $child) {
                     $next[] = $child->id;
@@ -65,7 +80,7 @@ final class Catalogue
             }
         }
 
-        return $count;
+        return array_keys($seen);
     }
 
     /**
@@ -93,13 +108,13 @@ final class Catalogue
     {
         $products = app(Resources::class)->byClass(Shop::resource('products'));
 
-        if ($products === null) {
+        if (! $products instanceof ProductResource) {
             return [];
         }
 
         $table = (new Product)->getTable();
 
-        return $products->getPublicEloquentQuery()
+        return $products->getPublicGoodsQuery()
             ->where("{$table}.locale", content_language()->code)
             ->whereNotNull("{$table}.path")
             ->reorder()

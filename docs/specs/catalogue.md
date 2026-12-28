@@ -31,7 +31,8 @@ Addresses start at `catalog_bases`, per language: `/catalog`, `/catalog/<categor
 category's parents are in the trail, not in the address. `?variant=<id>` preselects a variant and is not canonical.
 
 - The catalogue's first page lists the top categories.
-- A category lists its subcategories and the products of **itself and everything public below it**, 24 a page.
+- A category lists its subcategories and the products of **itself and everything public below it**, 24 a page, narrowed and ordered by the address
+  ([filters](filters.md)).
 - A category that is not public takes its products off the lists; their own pages still open.
 - A product with no active variant says it is not available.
 - A product page prints schema.org `Product` with an `Offer` per active variant, always "in stock".

@@ -23,6 +23,11 @@ use Hata\Tables\Columns\ImageColumn;
 use Hata\Tables\Columns\TextColumn;
 use Hata\Tables\Filters\SelectFilter;
 use Hata\Tables\Filters\TernaryFilter;
+use HataShop\Filters\CategoryFilter;
+use HataShop\Filters\Filter;
+use HataShop\Filters\PriceFilter;
+use HataShop\Filters\SaleFilter;
+use HataShop\Filters\UnitsFilter;
 use HataShop\Models\Category;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
@@ -185,6 +190,40 @@ class ProductResource extends Resource
         $category = $ancestors->last() ?? ($record instanceof Product ? Category::withTrashed()->find($record->category_id) : null);
 
         return $category instanceof Category ? app(CategoryTree::class)->parents($category)->concat($ancestors) : $ancestors;
+    }
+
+    /**
+     * The goods a buyer is shown in a list: a category's, the search's. A product that is not sold keeps its page when the
+     * shop's settings leave it out of the lists.
+     *
+     * @return Builder<Model>
+     */
+    public function getPublicGoodsQuery(): Builder
+    {
+        $goods = $this->getPublicEloquentQuery();
+
+        return config('hata-shop.catalogue.unsold', true) ? $goods : $goods->whereHas('variants', fn (Builder $variants) => $variants->where('is_active', true));
+    }
+
+    public function publicPerPage(): int
+    {
+        return max(1, min(100, (int) config('hata-shop.catalogue.per_page', 24)));
+    }
+
+    /**
+     * What a buyer narrows a list of goods by, an override map: a site adds a filter over its own column, changes one or
+     * takes it out. The shop's settings then switch them, put them in order and choose how they look.
+     *
+     * @return array<string, Filter>
+     */
+    public function publicFilters(): array
+    {
+        return [
+            'kind' => new CategoryFilter('kind'),
+            'price' => new PriceFilter('price'),
+            'units' => new UnitsFilter('units'),
+            'sale' => new SaleFilter('sale'),
+        ];
     }
 
     /**

@@ -1,20 +1,8 @@
 <?php
 
 use HataShop\Models\Category;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Testing\TestResponse;
 
 beforeEach(fn () => useLanguages('en', 'uk'));
-
-/**
- * @return list<string>
- */
-function shownTitles(TestResponse $response, string $variable = 'records'): array
-{
-    $records = $response->viewData($variable);
-
-    return collect($records instanceof LengthAwarePaginator ? $records->items() : $records)->pluck('title')->all();
-}
 
 it('lists the top categories at the base', function () {
     category('Cereals', category('Food'));

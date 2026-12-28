@@ -241,7 +241,7 @@ Without them the package's plain pages are drawn. A theme replaces each with a v
 | View | Receives, besides Hata's variables |
 |---|---|
 | `resources/shop-categories/list.blade.php` | `records`: the top categories, `publicImage` loaded |
-| `resources/shop-categories/show.blade.php` | `subcategories` (public, `publicImage` loaded); `records`: the products of the category and of everything below it, 24 a page, `publicImage` and `variants` loaded |
+| `resources/shop-categories/show.blade.php` | `subcategories` (public, `publicImage` loaded); `records`: the products of the category and of everything below it, 24 a page, `publicImage` and `variants` loaded; `filter`: what the address asks of them and what there is to choose ([filters](specs/filters.md)) |
 | `resources/shop-products/show.blade.php` | `variants`: those sold; `variant`: the chosen one, null when nothing is sold; `sections`: a list of `title` and `html` |
 | `shop/cart.blade.php` | nothing: the script fills it |
 | `shop/checkout.blade.php` | `methods`: the delivery methods offered |

@@ -56,7 +56,13 @@ class HataShopServiceProvider extends ServiceProvider
         $this->app->make(SiteSettings::class)
             ->define('shop_delivery', 'hata-shop.delivery', 'array')
             ->define('shop_payment', 'hata-shop.payment', 'array')
-            ->define('shop_phones', 'hata-shop.phones');
+            ->define('shop_phones', 'hata-shop.phones')
+            ->define('shop_filters', 'hata-shop.catalogue.filters', 'array')
+            ->define('shop_filter_counts', 'hata-shop.catalogue.filter_counts', 'bool')
+            ->define('shop_sorts', 'hata-shop.catalogue.sorts', 'array')
+            ->define('shop_sort', 'hata-shop.catalogue.sort')
+            ->define('shop_per_page', 'hata-shop.catalogue.per_page', 'int')
+            ->define('shop_unsold', 'hata-shop.catalogue.unsold', 'bool');
         // each method defines its own settings as it is added
         $this->app->make(DeliveryMethods::class);
         $this->app->make(PaymentMethods::class);
