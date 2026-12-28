@@ -174,7 +174,7 @@ One branch in each repository, tests first, suites on SQLite, MySQL and PostgreS
       of a product (Replicate), rights.
 - [x] **4. hata-shop: search.** The page, the feature, the box, `Shop::searchUrl()`. Tests: title, SKU, case in Cyrillic, several words, `%`, no word,
       hidden goods and goods of another language, filters over the results, the feature off.
-- [ ] **5. The site.** Its own filters go, its tests stay green; the search and the filters in its theme; a browser at desktop and phone width, the
+- [x] **5. The site.** Its own filters go, its tests stay green; the search and the filters in its theme; a browser at desktop and phone width, the
       admin screens too; the owner looks.
 - [ ] **6. Final review, one fix pass,** then the owner's yes for the release: Hata v0.51.0, this package, the site.
 
