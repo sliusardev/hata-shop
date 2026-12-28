@@ -167,3 +167,11 @@ it('gives the script the addresses and the words of the page\'s language, once p
     config(['hata-shop.cart_bases' => ['en' => 'cart']]);
     expect((string) Shop::scripts())->toBe('');
 });
+
+it('gives the phones instead of dead buttons in a language where nothing can be ordered', function () {
+    config(['hata-shop.cart_bases' => ['uk' => 'koshyk'], 'hata-shop.phones' => '+380 44 000 00 00']);
+    $flakes = flakes();
+
+    $this->get($flakes->publicUrl())->assertOk()->assertDontSee('data-shop-buy', false)->assertDontSee('data-shop-dialog', false)
+        ->assertDontSee('data-hata-shop', false)->assertSee('href="tel:+380440000000"', false);
+});

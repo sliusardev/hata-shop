@@ -9,7 +9,9 @@
         @endif
     </div>
     <div class="flex flex-wrap gap-2">
-        <flux:button size="sm" icon="phone" href="tel:{{ $record?->phone }}">{{ __('hata-shop::orders.call') }}</flux:button>
+        @if (filled($record?->phone))
+            <flux:button size="sm" icon="phone" href="tel:{{ $record->phone }}">{{ __('hata-shop::orders.call') }}</flux:button>
+        @endif
         @if ($record?->email !== null)
             <flux:button size="sm" icon="envelope" href="mailto:{{ $record->email }}">{{ __('hata-shop::orders.write') }}</flux:button>
         @endif

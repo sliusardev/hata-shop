@@ -1,5 +1,4 @@
 {{-- What was ordered, as it was then. Receives $record, an Order. --}}
-@php($money = fn (string $amount): string => HataShop\Support\Money::fromDecimal($amount)->format())
 <div class="divide-y divide-zinc-200 dark:divide-zinc-700" data-test="order-goods">
     @foreach ($record?->items ?? [] as $item)
         <div class="flex items-start justify-between gap-4 py-3 first:pt-0">
@@ -10,9 +9,9 @@
                     <flux:text class="font-medium">{{ $item->title }}</flux:text>
                 @endif
                 <flux:text size="sm">{{ implode(' · ', array_filter([$item->variant_name, $item->sku])) }}</flux:text>
-                <flux:text size="sm">{{ $item->quantity }} × {{ $money($item->unit_price) }}</flux:text>
+                <flux:text size="sm">{{ $item->quantity }} × {{ $item->unitPrice()->format() }}</flux:text>
             </div>
-            <flux:text class="font-medium whitespace-nowrap">{{ $money($item->total) }}</flux:text>
+            <flux:text class="font-medium whitespace-nowrap">{{ $item->total()->format() }}</flux:text>
         </div>
     @endforeach
     <div class="flex justify-between gap-4 pt-3">

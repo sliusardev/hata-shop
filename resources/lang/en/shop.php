@@ -63,9 +63,11 @@ return [
         'added' => 'Added to the cart',
         'full' => 'The cart holds up to 50 different goods.',
     ],
+    'by_phone' => 'Order by phone:',
     'errors' => [
         'name' => 'Enter your name',
         'phone' => 'Enter a phone number so that we can call you',
+        'phone_wrong' => 'Check the phone: it looks wrong',
         'email' => 'Check the email: it looks wrong',
         'required' => 'Required',
         'long' => 'Too long',

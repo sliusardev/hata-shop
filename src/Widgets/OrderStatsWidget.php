@@ -6,6 +6,7 @@ use Hata\Widgets\StatsOverviewWidget;
 use Hata\Widgets\StatsOverviewWidget\Stat;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
+use HataShop\Shop;
 use HataShop\Support\Money;
 
 /**
@@ -29,7 +30,7 @@ class OrderStatsWidget extends StatsOverviewWidget
         $counted = Order::query()->toBase()
             ->selectRaw('sum(case when status = ? then 1 else 0 end) as waiting', [OrderStatus::New->value])
             ->selectRaw('sum(case when created_at >= ? and status <> ? then 1 else 0 end) as orders', [$month, OrderStatus::Cancelled->value])
-            ->selectRaw('sum(case when created_at >= ? and status <> ? then total else 0 end) as sum', [$month, OrderStatus::Cancelled->value])
+            ->selectRaw('sum(case when created_at >= ? and status <> ? and currency = ? then total else 0 end) as sum', [$month, OrderStatus::Cancelled->value, Shop::currency()])
             // the month's orders and those that wait, however old
             ->where(fn ($query) => $query->where('created_at', '>=', $month)->orWhere('status', OrderStatus::New->value))
             ->first();

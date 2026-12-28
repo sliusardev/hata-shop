@@ -18,7 +18,8 @@ before someone else's change writes nothing (`Actions\ChangeOrderStatus` locks t
 ## Admin
 
 Menu "Shop" → "Orders". An order is not created or edited by hand: the card shows summary, goods, buyer, history and
-where the messages went. The status, the manager's note and, while the order is `new` or `confirmed`, the goods change.
+where the messages went. The status, the manager's note and, while the order is `new` or `confirmed`, the goods change. A
+note saved over one someone else has changed meanwhile is refused, and the dialog keeps what was typed.
 
 - List: a tab per status with counts; search by number, name, phone (typed any way); filters by date, delivery, payment,
   source.
@@ -30,6 +31,7 @@ where the messages went. The status, the manager's note and, while the order is 
 | `shop-orders.export` | export |
 | `shop-order-changes.edit` | status, note and goods |
 | `shop-order-messages.send` | "Send again" |
+| `shop-order-buyers.erase` | "Erase the buyer's data" |
 
 ## Changing the goods
 
@@ -45,7 +47,24 @@ where the messages went. The status, the manager's note and, while the order is 
 - The order is locked while saving. If its lines or status changed since the dialog opened, nothing is written and the
   manager is told. Saving unchanged writes nothing.
 - History gets "Goods changed" with the old and new total; the event keeps the lines and total before.
+- Not offered when the order's currency is not the shop's now.
 - Nobody is told: no letter, channel message or bell. The thank-you page, export and widgets show the new goods.
+
+## Erasing the buyer
+
+"Erase the buyer's data" (the header's menu, `completed` and `cancelled`, after a question) is for a buyer who asks to be
+forgotten and for old orders (`Actions\EraseOrderBuyer`). There is no way back.
+
+- Erased: name, phone, email, delivery, comment, manager's note, page, IP, the contacts kept in the history and the log
+  of sent messages. Kept: number, date, goods, sums, payment method; the dashboard and the export count the order as before.
+- What was already sent to an email, a messenger, a webhook or a file stays there: that is for the shop to erase.
+- The history gets "Buyer's data erased" with who did it. An order itself is never deleted.
+- A repeated sending of the order brings nothing back.
+
+## Currency
+
+An order is shown everywhere in the currency it was placed in (`Order::total()`, `OrderItem::unitPrice()`, `total()`);
+the month's sum counts only orders in the shop's currency now.
 
 ## Dashboard
 
@@ -57,5 +76,4 @@ orders and sum, cancelled aside), `orders-chart` (30 days, cancelled aside, days
 - "Change goods" draws every variant on sale in every row: fine for a small catalogue, slow for hundreds of variants
   and many lines. Hata's rows cannot search on the server yet.
 - The history shows the new status of a change, not the old one (both are stored).
-- The month's sum adds amounts as they are stored: after a change of currency it would mix them.
 - The chart counts its days in PHP from every order of the 30 days.

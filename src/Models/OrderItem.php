@@ -4,6 +4,7 @@ namespace HataShop\Models;
 
 use HataShop\Support\Money;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A line of an order: what was sold, as it was named and priced then.
@@ -36,13 +37,21 @@ class OrderItem extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Order, $this>
+     */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class, 'order_id');
+    }
+
     public function unitPrice(): Money
     {
-        return Money::fromDecimal($this->unit_price);
+        return Money::fromDecimal($this->unit_price, $this->order?->currency);
     }
 
     public function total(): Money
     {
-        return Money::fromDecimal($this->total);
+        return Money::fromDecimal($this->total, $this->order?->currency);
     }
 }

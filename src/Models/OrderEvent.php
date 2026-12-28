@@ -34,6 +34,11 @@ class OrderEvent extends Model
      */
     public const string GOODS = 'goods';
 
+    /**
+     * Who the buyer is was erased from the order.
+     */
+    public const string ERASED = 'erased';
+
     public const null UPDATED_AT = null;
 
     protected $table = 'shop_order_events';

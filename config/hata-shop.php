@@ -58,6 +58,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Ceiling of orders
+    |--------------------------------------------------------------------------
+    |
+    | New orders the whole site takes in a minute, whoever sends them, so a script
+    | with many addresses cannot fill the list and the channels; 0 is no ceiling.
+    | One visitor may place five in ten minutes.
+    |
+    */
+
+    'max_orders_per_minute' => 30,
+
+    /*
+    |--------------------------------------------------------------------------
     | Delivery
     |--------------------------------------------------------------------------
     |

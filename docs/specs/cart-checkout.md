@@ -20,7 +20,7 @@ Under `/_shop/<language>/`, without session or cookies. A POST must be JSON and 
 | Request | Answer | Limit |
 |---|---|---|
 | `POST quote` | current lines, total, ids no longer sold, the lines' HTML (`shop.lines`) | none |
-| `POST orders` | 201 `{url}`; 409 changed, with a new quote; 422 field errors; 429 | 5 orders in 10 minutes per visitor |
+| `POST orders` | 201 `{url}`; 409 changed, with a new quote; 422 field errors; 429 | 5 orders in 10 minutes per visitor; 30 a minute for the whole site (`max_orders_per_minute`, 0 is no ceiling) |
 | `GET delivery/<method>/<field>` | suggestions while typing | 60 a minute |
 
 A quote prices in the page's language, else in the first language that has the product, in three queries for any number
@@ -29,12 +29,16 @@ of lines. A variant is gone when it is switched off, unknown or its product has 
 ## The form
 
 Name and phone are required; email, delivery, comment are not. A hidden field `_gotcha` catches bots: they get the answer
-a person gets and nothing is stored. Phones are stored as `+` and digits (`Support\Phone`): Ukrainian numbers in any usual
-form, others only with `+`.
+a person gets, nothing is stored and the log gets a line without what was typed (ten a minute at most). Phones are stored
+as `+` and digits (`Support\Phone`): Ukrainian numbers in any usual form, others with `+` or `00`; typographic spaces and
+dashes, slashes and invisible marks of a pasted number are taken. A phone that is typed but wrong has a message of its own.
+
+In a language without a cart address nothing can be ordered: the product page shows the shop's phones and no buttons.
 
 ## Placing an order (`Actions\PlaceOrder`)
 
-1. The browser makes a key (UUID) for one set of goods and sends it with the order.
+1. The browser makes a key (UUID) for one set of goods and sends it with the order. The key lives three hours: the same
+   goods ordered later are a new order, though the first answer was lost.
 2. In one transaction: the order numbers are locked; an order with this key is looked for.
 3. New key: the goods are priced again. If anything is gone or the total differs from what the buyer saw, nothing is
    stored and the answer is 409.
@@ -44,7 +48,8 @@ form, others only with `+`.
 
 **The same key again** (the answer was lost): no second order. While the order is `new`, other contacts, delivery or
 payment sent with it are written over it, an event `corrected` is recorded and `OrderCorrected` fired. A field the repeat
-does not name (no delivery or payment method) is left as it was. Once somebody works on the order, nothing changes.
+does not name (no delivery or payment method) is left as it was. The delivery is checked by the method the order has,
+switched off since or not. Once somebody works on the order, nothing changes.
 
 When the quantity was changed and "Order" pressed at once, the script sends only if prices and goods are those the buyer
 saw; else it shows them and waits for a second press.

@@ -2,6 +2,7 @@
 
 use Hata\Hata;
 use HataShop\Models\Order;
+use Illuminate\Support\Facades\Log;
 
 beforeEach(function () {
     useLanguages('en', 'uk', 'ru');
@@ -40,7 +41,7 @@ it('names what is wrong in the visitor\'s language', function (array $changes, s
     'a long name' => [['name' => str_repeat('я', 121)], 'name', 'Слишком длинный текст'],
     'a name that is a list' => [['name' => ['x']], 'name', 'Неправильное значение'],
     'no phone' => [['phone' => ''], 'phone', 'Укажите номер телефона, чтобы мы могли позвонить'],
-    'a wrong phone' => [['phone' => '12345'], 'phone', 'Укажите номер телефона, чтобы мы могли позвонить'],
+    'a wrong phone' => [['phone' => '12345'], 'phone', 'Проверьте номер телефона: похоже, в нём ошибка'],
     'a wrong email' => [['email' => 'a@b'], 'email', 'Проверьте email: похоже, в нём ошибка'],
     'a long comment' => [['comment' => str_repeat('x', 2001)], 'comment', 'Слишком длинный текст'],
     'a forged method' => [['delivery_method' => 'pigeon'], 'delivery_method', 'Выберите способ доставки'],
@@ -89,7 +90,7 @@ it('takes corrected contacts from a sending again while the order is new', funct
         ->and($order->events->pluck('type')->all())->toBe(['placed', 'corrected'])
         ->and($order->events[1]->data)->toEqual(['phone' => '+380671234567', 'delivery' => ['city' => 'Kyiv', 'branch' => 'No. 5']]);
 
-    ask('orders', [...$form, 'phone' => '12'])->assertUnprocessable()->assertJsonPath('errors.phone', 'Enter a phone number so that we can call you');
+    ask('orders', [...$form, 'phone' => '12'])->assertUnprocessable()->assertJsonPath('errors.phone', 'Check the phone: it looks wrong');
     $order->update(['status' => 'confirmed']);
     expect(ask('orders', $form)->assertCreated()->json('url'))->toBe($url)
         ->and($order->fresh()->phone)->toBe('+380501112233');
@@ -128,4 +129,47 @@ it('closes each entrance with its feature', function () {
     Hata::features()->switch(['cart' => true, 'quick-order' => false]);
     ask('orders', orderForm($this->variant, 1, ['source' => 'quick']))->assertNotFound();
     ask('orders', orderForm($this->variant))->assertCreated();
+});
+
+it('says that a phone looks wrong when one was typed', function () {
+    ask('orders', orderForm($this->variant, 1, ['phone' => '12345']))->assertUnprocessable()
+        ->assertJsonPath('errors.phone', 'Check the phone: it looks wrong');
+    ask('orders', orderForm($this->variant, 1, ['phone' => '']))->assertUnprocessable()
+        ->assertJsonPath('errors.phone', 'Enter a phone number so that we can call you');
+});
+
+it('holds everyone together to a ceiling of orders a minute', function () {
+    config(['hata-shop.max_orders_per_minute' => 2]);
+    $from = fn (string $ip) => test()->withServerVariables(['REMOTE_ADDR' => $ip]);
+
+    $from('203.0.113.1');
+    ask('orders', orderForm($this->variant))->assertCreated();
+    $from('198.51.100.1');
+    ask('orders', $last = orderForm($this->variant))->assertCreated();
+    $from('192.0.2.1');
+    ask('orders', orderForm($this->variant))->assertTooManyRequests();
+    // a lost answer is given again all the same
+    ask('orders', $last)->assertCreated();
+    expect(Order::query()->count())->toBe(2);
+
+    $this->travel(61)->seconds();
+    ask('orders', orderForm($this->variant))->assertCreated();
+});
+
+it('leaves a line in the log of an order the trap has caught, without what was typed', function () {
+    Log::spy();
+
+    ask('orders', orderForm($this->variant, 1, ['_gotcha' => 'filled']))->assertCreated();
+
+    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context = []): bool => str_contains($message, '_gotcha')
+        && ! str_contains($message.json_encode($context), 'Ann'));
+});
+
+it('checks a repeat by the rules of the method the order has, though it is switched off', function () {
+    $form = orderForm($this->variant);
+    ask('orders', $form)->assertCreated();
+    config(['hata-shop.delivery' => ['ukrposhta']]);
+
+    ask('orders', [...$form, 'delivery' => ['city' => str_repeat('x', 100000), 'branch' => '']])->assertUnprocessable();
+    expect(Order::query()->sole()->delivery['city'])->toBe('Kyiv');
 });

@@ -82,3 +82,12 @@ it('narrows the list by delivery, payment and source', function () {
     expect(array_map(fn ($filter) => $filter->name ?? null, shopResource('shop-orders')->filters()))->toHaveCount(4);
     $this->get(shopResource('shop-orders')->getUrl())->assertOk()->assertSee('Payment');
 });
+
+it('sums the month in the shop\'s currency alone', function () {
+    shopUser(['view']);
+    placedOrder();
+    config(['hata-shop.currency' => 'EUR']);
+    placedOrder();
+
+    Livewire::test(OrderStatsWidget::class)->assertSee('€240')->assertDontSee('480');
+});

@@ -17,4 +17,6 @@
         <style>.shop-buy { display: none; }</style>
         @include('hata-shop::site.partials.phones', ['label' => __('hata-shop::shop.checkout.no_script')])
     </noscript>
+@elseif ($variant !== null)
+    @include('hata-shop::site.partials.phones', ['label' => __('hata-shop::shop.by_phone')])
 @endif

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
+use UnexpectedValueException;
 
 /**
  * Nova Poshta: a city and a branch or a parcel locker, offered from the carrier's own list while the buyer types. The
@@ -19,6 +20,8 @@ final class NovaPoshta extends DeliveryMethod
     private const string API = 'https://api.novaposhta.ua/v2.0/json/';
 
     private const string DOWN = 'hata-shop:nova-poshta:down';
+
+    private const string REFUSED = 'hata-shop:nova-poshta:refused';
 
     /**
      * Refusals of what was typed, not of the site: "CityName has invalid characters" (Latin letters are) and "City not
@@ -63,7 +66,8 @@ final class NovaPoshta extends DeliveryMethod
 
     /**
      * Each question is asked once a day. While the carrier does not answer nobody waits for it: it is left alone for
-     * half a minute.
+     * half a minute. A refusal costs only the question refused: the visitor names a part of it, and must not switch the
+     * suggestions off for everyone.
      */
     public function suggest(string $field, string $query, array $refs, string $locale): array
     {
@@ -92,6 +96,16 @@ final class NovaPoshta extends DeliveryMethod
             Cache::put($key, $options, now()->addDay());
 
             return $options;
+        } catch (UnexpectedValueException $refused) {
+            rescue(function () use ($key, $refused): void {
+                Cache::put($key, [], 30);
+
+                if (Cache::add(self::REFUSED, true, 30)) {
+                    Log::warning('Nova Poshta refused a question.', ['codes' => $refused->getMessage()]);
+                }
+            }, report: false);
+
+            return [];
         } catch (Throwable $exception) {
             // never the exception's own text: it may hold the request with the key
             Log::warning('Nova Poshta did not answer.', ['exception' => $exception::class]);
@@ -159,8 +173,13 @@ final class NovaPoshta extends DeliveryMethod
             return [];
         }
 
+        if (is_array($answer) && ($answer['success'] ?? null) === false) {
+            // the codes alone: the carrier's text may repeat what was typed
+            throw new UnexpectedValueException(implode(', ', array_filter((array) ($answer['errorCodes'] ?? []), fn (mixed $code): bool => is_scalar($code) && ctype_digit((string) $code))));
+        }
+
         if (! is_array($answer) || ($answer['success'] ?? false) !== true || ! is_array($answer['data'] ?? null)) {
-            throw new RuntimeException('Nova Poshta refused the request.');
+            throw new RuntimeException('Nova Poshta answered with something else.');
         }
 
         return array_values(array_filter($answer['data'], is_array(...)));

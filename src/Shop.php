@@ -75,11 +75,13 @@ final class Shop
     }
 
     /**
-     * Whether anything can be ordered on the site: from the cart or at once.
+     * Whether anything can be ordered in the page's language: from the cart or at once.
      */
     public static function sells(): bool
     {
-        return Hata::features()->active('cart') || Hata::features()->active('quick-order');
+        return (Hata::features()->active('cart') || Hata::features()->active('quick-order'))
+            // the thank-you page has its address
+            && app(ShopPages::class)->cartUrl(app()->getLocale()) !== null;
     }
 
     /**
@@ -155,7 +157,7 @@ final class Shop
     {
         $locale = app()->getLocale();
 
-        if (! self::sells() || app(ShopPages::class)->cartUrl($locale) === null) {
+        if (! self::sells()) {
             return new HtmlString('');
         }
 

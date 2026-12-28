@@ -67,7 +67,7 @@ final class PlaceOrder
      */
     public function corrections(Order $order, OrderRequest $request): array
     {
-        if ($order->status !== OrderStatus::New) {
+        if ($order->status !== OrderStatus::New || $order->buyerErased()) {
             return [];
         }
 

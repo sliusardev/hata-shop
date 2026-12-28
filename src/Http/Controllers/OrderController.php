@@ -12,6 +12,7 @@ use HataShop\Cart\OrderRefused;
 use HataShop\Cart\OrderRequest;
 use HataShop\Cart\QuoteAnswer;
 use HataShop\Enums\OrderStatus;
+use HataShop\Models\Order;
 use HataShop\Shop;
 use HataShop\Support\Money;
 use HataShop\Support\Phone;
@@ -19,6 +20,7 @@ use HataShop\Support\ShopPages;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -35,6 +37,11 @@ class OrderController
 
     private const int LIMIT_SECONDS = 600;
 
+    /**
+     * The count of every visitor's orders together.
+     */
+    private const string EVERYONE = 'hata-shop-orders';
+
     public function __construct(private readonly PlaceOrder $place, private readonly RateLimiter $limiter, private readonly ShopPages $pages) {}
 
     public function __invoke(Request $request): JsonResponse
@@ -46,6 +53,9 @@ class OrderController
 
         // a bot filled in what no person sees: it is answered as a person is, and nothing is stored
         if (filled($data['_gotcha'] ?? null)) {
+            // a browser's autofill may do it too: a trace is left, without what was typed, a few lines a minute at most
+            rescue(fn () => $this->limiter->attempt('hata-shop-trap', 10, fn () => Log::warning('An order was not stored: its hidden field `_gotcha` was filled in, as bots do.')));
+
             return $this->thanks(strtolower((string) Str::ulid()));
         }
 
@@ -63,14 +73,17 @@ class OrderController
 
         $visitor = 'hata-shop-orders:'.hash_hmac('sha256', MaskedIp::visitor($request->ip()), (string) config('app.key'));
 
-        $limited = rescue(fn (): bool => $this->limiter->tooManyAttempts($visitor, self::LIMIT), false);
+        $ceiling = (int) config('hata-shop.max_orders_per_minute');
+
+        $limited = rescue(fn (): bool => $this->limiter->tooManyAttempts($visitor, self::LIMIT)
+            || ($ceiling > 0 && $this->limiter->tooManyAttempts(self::EVERYONE, $ceiling)), false);
 
         if ($limited && $placed === null) {
             return $this->limited();
         }
 
         try {
-            $wanted = $this->read($data, $source, $request);
+            $wanted = $this->read($data, $source, $request, $placed);
 
             if ($limited) {
                 return $this->place->corrections($placed, $wanted) === [] ? $this->thanks($placed->token) : $this->limited();
@@ -91,19 +104,28 @@ class OrderController
             rescue(fn () => $this->limiter->hit($visitor, self::LIMIT_SECONDS));
         }
 
+        if ($order->wasRecentlyCreated) {
+            rescue(fn () => $this->limiter->hit(self::EVERYONE, 60));
+        }
+
         return $this->thanks($order->token);
     }
 
     /**
+     * @param  Order|null  $placed  the order this key already made
      * @param  array<mixed>  $data
      * @param  OrderRequest::CART|OrderRequest::QUICK  $source
      *
      * @throws ValidationException|InvalidCart
      */
-    private function read(array $data, string $source, Request $request): OrderRequest
+    private function read(array $data, string $source, Request $request, ?Order $placed): OrderRequest
     {
         $items = CartItems::read($data['items'] ?? null);
-        $method = array_find(Shop::deliveryMethods()->enabled(), fn ($method): bool => $method->key === ($data['delivery_method'] ?? null));
+        $named = $data['delivery_method'] ?? null;
+        // a repeat may keep the method its order has, though the site has stopped offering it
+        $method = $named !== null && $named === $placed?->delivery_method
+            ? Shop::deliveryMethods()->find($named)
+            : array_find(Shop::deliveryMethods()->enabled(), fn ($method): bool => $method->key === $named);
         $phone = is_string($data['phone'] ?? null) ? Phone::normalize($data['phone']) : null;
         $lines = 'hata-shop::shop.errors.';
 
@@ -111,7 +133,7 @@ class OrderController
             'key' => ['required', 'uuid'],
             'total' => ['required', 'string', 'regex:/^\d{1,15}(\.\d{1,2})?$/D'],
             'name' => ['required', 'string', 'max:120'],
-            'phone' => ['required', fn (string $attribute, mixed $value, callable $fail) => $phone === null ? $fail(__("{$lines}phone")) : null],
+            'phone' => ['required', fn (string $attribute, mixed $value, callable $fail) => $phone === null ? $fail(__("{$lines}phone_wrong")) : null],
             'email' => ['nullable', 'string', 'max:160', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Contacts::isEmail($value) ? null : $fail(__("{$lines}email"))],
             'comment' => ['nullable', 'string', 'max:2000'],
             'delivery' => ['nullable', 'array'],

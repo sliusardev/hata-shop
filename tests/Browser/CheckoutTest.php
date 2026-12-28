@@ -75,7 +75,7 @@ it('keeps what the buyer typed and goes to the first wrong field', function () {
     $this->waitUntil($page, 'document.activeElement.id === "shop-cart-name"');
 
     expect($page->script('[...document.querySelectorAll("[aria-invalid]")].map((field) => field.name + ": " + document.getElementById(field.getAttribute("aria-describedby")).textContent).join("; ")'))
-        ->toBe('name: Enter your name; phone: Enter a phone number so that we can call you')
+        ->toBe('name: Enter your name; phone: Check the phone: it looks wrong')
         ->and($page->script('document.querySelector("#shop-cart-comment").value'))->toBe('Ring twice');
     $page->assertNoAccessibilityIssues();
 });
@@ -154,4 +154,18 @@ it('closes "Buy now" on a page the browser brings back', function () {
     $this->waitUntil($page, 'document.querySelector("dialog[open] [data-shop-line]") !== null');
     $page->script('window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))');
     $this->waitUntil($page, 'document.querySelector("dialog[open]") === null');
+});
+
+it('orders the same goods anew when the lost answer is hours old', function () {
+    $page = checkout();
+    $page->script('(() => { const send = window.fetch; let lost = false; window.fetch = async (url, options) => { const answer = await send(url, options); if (!lost && String(url).includes("/orders")) { lost = true; throw new TypeError("lost"); } return answer; }; })()');
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, STATUS.'.includes("was not sent")');
+    Order::query()->sole()->update(['status' => 'completed']);
+
+    $page->script('(() => { const now = Date.now; Date.now = () => now() + 4 * 3600 * 1000; })()');
+    $page->click(SUBMIT);
+    $this->waitUntil($page, 'document.body.textContent.includes("Order No. 2 is placed")');
+
+    expect(Order::query()->count())->toBe(2);
 });

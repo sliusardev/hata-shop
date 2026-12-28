@@ -7,19 +7,22 @@ use InvalidArgumentException;
 use NumberFormatter;
 
 /**
- * An amount in the shop's one currency, counted in whole minor units (kopiykas), so a sum is never off by a fraction.
+ * An amount in the shop's one currency (an order keeps the one it was placed in), counted in whole minor units (kopiykas), so a sum is never off by a fraction.
  * It comes from and goes to the database as a decimal text; a float is met only where an amount is printed.
  */
 final readonly class Money
 {
-    public function __construct(public int $minor) {}
+    /**
+     * @param  string|null  $currency  an ISO 4217 code: an order's own; null is the shop's
+     */
+    public function __construct(public int $minor, public ?string $currency = null) {}
 
     /**
      * @param  string|int  $amount  `120`, `120.5` or `120.50`
      *
      * @throws InvalidArgumentException when it is anything else (`120,50`, three decimals)
      */
-    public static function fromDecimal(string|int $amount): self
+    public static function fromDecimal(string|int $amount, ?string $currency = null): self
     {
         if (preg_match('/^(-?)(\d+)(?:\.(\d{1,2}))?$/D', (string) $amount, $parts) !== 1) {
             throw new InvalidArgumentException("[{$amount}] is not an amount of money: a number with at most two decimals after a point is.");
@@ -27,12 +30,12 @@ final readonly class Money
 
         $minor = (int) $parts[2] * 100 + (int) str_pad($parts[3] ?? '', 2, '0');
 
-        return new self($parts[1] === '-' ? -$minor : $minor);
+        return new self($parts[1] === '-' ? -$minor : $minor, $currency);
     }
 
     public function times(int $quantity): self
     {
-        return new self($this->minor * $quantity);
+        return new self($this->minor * $quantity, $this->currency);
     }
 
     /**
@@ -40,12 +43,12 @@ final readonly class Money
      */
     public function per(int $parts): self
     {
-        return new self((int) round($this->minor / $parts));
+        return new self((int) round($this->minor / $parts), $this->currency);
     }
 
     public function plus(self $other): self
     {
-        return new self($this->minor + $other->minor);
+        return new self($this->minor + $other->minor, $this->currency);
     }
 
     /**
@@ -63,7 +66,7 @@ final readonly class Money
     public function format(?string $locale = null): string
     {
         $formatter = new NumberFormatter($locale ?? app()->getLocale(), NumberFormatter::CURRENCY);
-        $formatter->setTextAttribute(NumberFormatter::CURRENCY_CODE, Shop::currency());
+        $formatter->setTextAttribute(NumberFormatter::CURRENCY_CODE, $this->currency ?? Shop::currency());
         $formatter->setAttribute(NumberFormatter::FRACTION_DIGITS, $this->minor % 100 === 0 ? 0 : 2);
 
         return (string) $formatter->format($this->minor / 100);

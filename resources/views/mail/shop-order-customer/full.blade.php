@@ -1,5 +1,4 @@
 {{-- The buyer's order. Receives $order, $items, $delivery, $phones, and the words. --}}
-@php($money = fn (string $amount): string => HataShop\Support\Money::fromDecimal($amount)->format())
 <x-hata::mail.frame :heading="$subject">
     @if ($intro !== '')
         <p style="margin:0;white-space:pre-line;">{{ $intro }}</p>

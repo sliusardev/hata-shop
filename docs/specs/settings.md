@@ -21,7 +21,7 @@ What is saved is written over the config, only for what was changed:
 
 ## Only in the config or the site's code
 
-`currency`, `catalog_bases`, `cart_bases`, `checkout_segments`, `reply_to`, `resources` (a site's subclasses of the three
+`currency`, `catalog_bases`, `cart_bases`, `checkout_segments`, `max_orders_per_minute`, `reply_to`, `resources` (a site's subclasses of the three
 resources). The cart and "Buy now" are switched in "Features". Letter words, layouts and channels are in "Templates" and
 "Channels".
 

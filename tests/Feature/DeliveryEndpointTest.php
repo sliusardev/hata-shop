@@ -70,7 +70,6 @@ it('lets the buyer type while the carrier does not answer, and leaves it alone f
     Http::assertSentCount(2);
 })->with([
     'an error' => [fn () => fn () => Http::response('', 500)],
-    'a refusal' => [fn () => fn () => Http::response(['success' => false, 'errors' => ['API key']])],
     'no JSON' => [fn () => fn () => Http::response('<html>')],
 ]);
 
@@ -105,4 +104,16 @@ it('answers only for what is offered', function () {
     config(['hata-shop.delivery' => ['nova-poshta']]);
     Hata::features()->switch(['cart' => false, 'quick-order' => false]);
     suggestions('city', 'к')->assertNotFound();
+});
+
+it('does not stop asking for everyone because one question was refused', function () {
+    Http::fake(['api.novaposhta.ua/*' => Http::sequence()
+        ->push(['success' => false, 'data' => [], 'errors' => ['CityRef is incorrect'], 'errorCodes' => ['1']])
+        ->push(['success' => true, 'data' => [['Addresses' => [['Present' => 'м. Київ', 'DeliveryCity' => CITY, 'Warehouses' => 900]]]]])]);
+
+    suggestions('branch', '1', ['city' => '00000000-0000-4000-8000-000000000000'])->assertOk()->assertExactJson(['options' => []]);
+    // the same question is not asked again at once
+    suggestions('branch', '1', ['city' => '00000000-0000-4000-8000-000000000000'])->assertOk()->assertExactJson(['options' => []]);
+    suggestions('city', 'київ')->assertOk()->assertJsonCount(1, 'options');
+    Http::assertSentCount(2);
 });
