@@ -29,6 +29,11 @@ class OrderEvent extends Model
      */
     public const string STATUS = 'status';
 
+    /**
+     * The goods were changed in the admin; `data` holds the `lines` and `total` before, and `new_total`.
+     */
+    public const string GOODS = 'goods';
+
     public const null UPDATED_AT = null;
 
     protected $table = 'shop_order_events';
