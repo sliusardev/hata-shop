@@ -27,6 +27,8 @@ marked as spam and still new. Never by phone: nobody checks it.
 
 A deleted account leaves its orders (`nullOnDelete`). An unconfirmed account with an order is not cleaned up (the foreign key).
 
+The pages: [account](account.md).
+
 ## Statuses
 
 `new`, `confirmed`, `shipped`, `completed`, `cancelled`. The usual next step has its own button; "Change status" sets any

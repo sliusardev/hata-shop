@@ -2,8 +2,10 @@
 
 namespace HataShop;
 
+use Hata\Contracts\HataUser;
 use Hata\Features\Feature;
 use Hata\Hata;
+use Hata\Support\Localization\ContentLocales;
 use Hata\Support\Settings\SiteSettings;
 use HataShop\Console\OrderNumberCommand;
 use HataShop\Delivery\DeliveryMethods;
@@ -15,9 +17,11 @@ use HataShop\Messages\OrderForCustomer;
 use HataShop\Messages\OrderForTeam;
 use HataShop\Models\Order;
 use HataShop\Payment\PaymentMethods;
+use HataShop\Support\AccountPages;
 use HataShop\Support\Catalogue;
 use HataShop\Support\ShopPages;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -34,6 +38,7 @@ class HataShopServiceProvider extends ServiceProvider
         $this->app->singleton(DeliveryMethods::class);
         $this->app->singleton(PaymentMethods::class);
         $this->app->singleton(ShopPages::class);
+        $this->app->singleton(AccountPages::class);
     }
 
     public function boot(): void
@@ -56,7 +61,8 @@ class HataShopServiceProvider extends ServiceProvider
         $this->app->make(DeliveryMethods::class);
         $this->app->make(PaymentMethods::class);
 
-        Hata::publicSources()->add($this->app->make(ShopPages::class));
+        Hata::publicSources()->add($this->app->make(ShopPages::class))->add($this->app->make(AccountPages::class));
+        Hata::homeUsing(self::home(...));
         Hata::features()->category('shop', 'hata-shop::features.category', order: 20);
         Hata::features()->add(Feature::make('cart')->label('hata-shop::features.cart.label')->description('hata-shop::features.cart.description')->category('shop')->order(10));
         Hata::features()->add(Feature::make('quick-order')->label('hata-shop::features.quick_order.label')->description('hata-shop::features.quick_order.description')->category('shop')->order(20));
@@ -72,5 +78,17 @@ class HataShopServiceProvider extends ServiceProvider
                 __DIR__.'/../resources/js/shop.js' => public_path('vendor/hata-shop/shop.js'),
             ], ['hata-shop-assets', 'hata-assets', 'laravel-assets']);
         }
+    }
+
+    /**
+     * Where a buyer lands after signing in: their orders, in the language of the page they last saw. A site that wants them
+     * elsewhere calls `Hata::homeUsing()` itself.
+     */
+    private static function home(HataUser $user, Request $request): ?string
+    {
+        $locales = app(ContentLocales::class);
+        $seen = $request->hasSession() ? $request->session()->get(ContentLocales::SESSION_KEY) : null;
+
+        return app(AccountPages::class)->ordersUrl(is_string($seen) && $locales->isActive($seen) ? $seen : $locales->activeCodes()[0]);
     }
 }

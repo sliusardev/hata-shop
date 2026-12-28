@@ -8,6 +8,7 @@ return [
     'total' => 'Total',
     'call' => 'Call',
     'write' => 'Write',
+    'has_account' => 'Has an account',
     'payment' => 'Payment',
     'comment' => 'Comment',
     'bell' => ['title' => 'New order', 'title_suspect' => 'An order that looks like spam', 'body' => '№ :number, :total', 'open' => 'Open'],

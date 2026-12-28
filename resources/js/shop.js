@@ -206,6 +206,20 @@
         }
     }
 
+    /*
+     * The goods of an old order, beside what is in the cart; the cart page prices them and names what is no longer sold.
+     */
+    function again(link) {
+        const lines = new Map(readCart().map((item) => [item.id, item.qty]));
+        for (const [id, qty] of JSON.parse(link.dataset.shopAgain)) lines.set(id, amount((lines.get(id) ?? 0) + qty));
+        if (lines.size > MAX_LINES) {
+            say(text.full);
+            return;
+        }
+        cart.write([...lines].map(([id, qty]) => ({ id, qty })));
+        location.assign(link.href);
+    }
+
     function buy(button) {
         const id = whole(button.dataset.shopBuy);
         if (!id || !dialog()) return;
@@ -279,13 +293,14 @@
 
     document.addEventListener('click', (event) => {
         const at = (selector) => event.target.closest?.(selector);
-        const button = at('[data-shop-add], [data-shop-buy], [data-shop-step], [data-shop-remove], [data-shop-close]');
+        const button = at('[data-shop-add], [data-shop-buy], [data-shop-step], [data-shop-remove], [data-shop-close], [data-shop-again]');
         if (!button) return;
         event.preventDefault();
         const line = button.closest('[data-shop-line]');
         const basket = basketOf(button);
         if ('shopAdd' in button.dataset) add(button);
         else if ('shopBuy' in button.dataset) buy(button);
+        else if ('shopAgain' in button.dataset) again(button);
         else if ('shopClose' in button.dataset) dialog()?.close();
         else if ('shopStep' in button.dataset) {
             const input = button.parentElement.querySelector('input');
@@ -305,7 +320,7 @@
             const line = input.closest('[data-shop-line]');
             if (line) setQuantity(basketOf(input), whole(line.dataset.shopLine), whole(input.value));
         }
-        if (input.name === 'delivery_method' && input.form?.matches('[data-shop-form]')) chooseMethod(input.form);
+        if (input.name === 'delivery_method' && input.form?.matches('[data-shop-form], [data-shop-details]')) chooseMethod(input.form);
     });
 
     /* The order form. */
@@ -523,7 +538,7 @@
         const search = async () => {
             const mine = ++turn;
             const query = new URLSearchParams({ q: input.value.trim() });
-            fields().forEach((field) => { if (field !== input && field.dataset.shopRef) query.append(`refs[${field.name}]`, field.dataset.shopRef); });
+            fields().forEach((field) => { if (field !== input && field.dataset.shopRef) query.append(`refs[${field.dataset.shopSuggest.split('/')[1]}]`, field.dataset.shopRef); });
             const answer = await fetch(`${config.delivery}/${input.dataset.shopSuggest}?${query}`, { headers: { Accept: 'application/json' } }).then((response) => response.json()).catch(() => ({}));
             if (mine !== turn || document.activeElement !== input) return;
             options = answer.options ?? [];
@@ -573,7 +588,7 @@
     }
 
     function start() {
-        document.querySelectorAll('[data-shop-form]').forEach(chooseMethod);
+        document.querySelectorAll('[data-shop-form], [data-shop-details]').forEach(chooseMethod);
         document.querySelectorAll('[data-shop-suggest]').forEach(combobox);
         document.querySelectorAll('[data-shop-peek]').forEach(watch);
         count();

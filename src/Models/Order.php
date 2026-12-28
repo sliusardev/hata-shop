@@ -4,6 +4,7 @@ namespace HataShop\Models;
 
 use Hata\Channels\HasDeliveries;
 use Hata\Contracts\HataUser;
+use Hata\Hata;
 use Hata\Resources\Concerns\Searchable;
 use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
@@ -12,7 +13,9 @@ use HataShop\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -97,6 +100,16 @@ class Order extends Model
     {
         // a line reads its order's currency
         return $this->hasMany(OrderItem::class, 'order_id')->chaperone('order')->orderBy('id');
+    }
+
+    /**
+     * Who was signed in when they placed it.
+     *
+     * @return BelongsTo<HataUser&Authenticatable, $this>
+     */
+    public function buyer(): BelongsTo
+    {
+        return $this->belongsTo(Hata::userModel(), 'user_id');
     }
 
     /**

@@ -16,6 +16,22 @@ enum OrderStatus: string
     }
 
     /**
+     * As the buyer reads it, on the pages of their account.
+     */
+    public function buyerLabel(): string
+    {
+        return (string) __("hata-shop::shop.status.{$this->value}");
+    }
+
+    /**
+     * Whether the shop still has something to do for it.
+     */
+    public function isOpen(): bool
+    {
+        return ! in_array($this, [self::Completed, self::Cancelled], true);
+    }
+
+    /**
      * The badge's color in the admin.
      */
     public function color(): string

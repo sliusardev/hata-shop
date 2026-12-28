@@ -1,5 +1,6 @@
 {{--
-    The page after an order. Receives $order with its items. The address may be shared, so nothing here tells who ordered:
+    The page after an order. Receives $order with its items, $accountUrl (the orders of who is signed in, or null)
+    and $registerUrl (sign-up for a guest, or null). The address may be shared, so nothing here tells who ordered:
     no name, phone, delivery or comment. A theme's own: shop/thanks.
 --}}
 @extends('hata::layouts.site')
@@ -29,6 +30,11 @@
             <p class="shop-muted">{{ __('hata-shop::shop.cart.delivery_note') }}</p>
             @if (list_url('shop-categories'))
                 <p><a class="shop-button" href="{{ list_url('shop-categories') }}">{{ __('hata-shop::shop.thanks.back') }}</a></p>
+            @endif
+            @if ($accountUrl !== null)
+                <p><a href="{{ $accountUrl }}">{{ __('hata-shop::shop.thanks.orders') }}</a></p>
+            @elseif ($registerUrl !== null)
+                <p><a href="{{ $registerUrl }}">{{ __('hata-shop::shop.thanks.register') }}</a> {{ __('hata-shop::shop.thanks.register_note') }}</p>
             @endif
         </div>
     </div>

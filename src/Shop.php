@@ -11,6 +11,7 @@ use HataShop\Payment\PaymentMethods;
 use HataShop\Resources\CategoryResource;
 use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
+use HataShop\Support\AccountPages;
 use HataShop\Support\Catalogue;
 use HataShop\Support\ShopPages;
 use Illuminate\Support\HtmlString;
@@ -99,6 +100,15 @@ final class Shop
     public static function checkoutUrl(): ?string
     {
         return Hata::features()->active('cart') ? app(ShopPages::class)->checkoutUrl(app()->getLocale()) : null;
+    }
+
+    /**
+     * The buyer's account in the page's language, the same link for a guest, who is asked to sign in there; null while the shop
+     * has no accounts, or in a language without one.
+     */
+    public static function accountUrl(): ?string
+    {
+        return app(AccountPages::class)->ordersUrl(app()->getLocale());
     }
 
     /**

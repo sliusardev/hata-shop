@@ -66,6 +66,45 @@ The phones a buyer without JavaScript is told, in a provider's `boot()`:
 Shop::phonesUsing(fn (): array => array_column(global_field('phones', []), 'number'));
 ```
 
+### Customer accounts
+
+Off at the start. To open them:
+
+1. `php artisan migrate`
+2. Site settings → Access: open sign-up, and switch on "New users confirm their email". Without the second, somebody may sign up with
+   another's address; they would still not see that person's orders until the address is confirmed.
+3. "Features" → "Customer accounts".
+
+| Page | Address |
+|---|---|
+| Orders | `/account` |
+| An order | `/account/<number>` |
+| Details | `/account/details` |
+
+`account_bases` and `account_segments` hold the addresses per content language. Put the link in the site's header:
+
+```blade
+@if (HataShop\Shop::accountUrl())
+    <a href="{{ HataShop\Shop::accountUrl() }}">Account</a>
+@endif
+```
+
+A theme draws its own pages; none of them needs a query:
+
+| View | Gets |
+|---|---|
+| `shop/account/orders` | `$orders` (a paginator, each with `pieces`), `$again` (by an order's id), `$askToConfirm` |
+| `shop/account/order` | `$order`, `$steps` (`[status, when]`), `$pictures` and `$links` (by a line's id), `$again` |
+| `shop/account/details` | `$customer`, `$methods` |
+| all three | `$user`, `$ordersUrl`, `$detailsUrl` |
+
+- "Order again" is a link to the cart with what to put there: `data-shop-again="{{ json_encode($again) }}"`; leave it out when the list is empty.
+- `$status->buyerLabel()` is a status in the buyer's words.
+- The forms post to `route('hata-shop.account.details', ['locale' => app()->getLocale()])`, and so `email`, `password`, `confirm` and `delete`. Their
+  errors are in bags of these names, what was saved in `session('shop-account')`. `hata-shop::site.partials.account-field` draws a field with its error.
+- `data-shop-details` on the form of the details shows only the fields of the chosen delivery, `data-shop-method` on each group.
+- `shop/thanks` also gets `$accountUrl` and `$registerUrl`, each may be null.
+
 ### Orders in the admin, and messages
 
 "Orders" is a list with a tab per status and a card: goods, buyer, delivery, history and where the messages went. The
