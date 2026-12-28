@@ -81,7 +81,7 @@ class CharacteristicResource extends Resource
             Toggle::make('is_multiple')->visibleJs("\$get('kind') === 'choice' && ! \$get('of_variant')")
                 ->disabled(fn (?Model $record): bool => $record instanceof Characteristic && $record->is_multiple && $record->isUsed())
                 ->helperText($this->translationKey('hints.is_multiple')),
-            CheckboxList::make('categories')->options(fn (): array => self::categories())->columns(2)->helperText($this->translationKey('hints.categories')),
+            CheckboxList::make('categories')->options(self::categories(...))->columns(2)->helperText($this->translationKey('hints.categories')),
             Toggle::make('is_filter')->default(true)->aside(),
             Toggle::make('is_shown')->default(true)->aside(),
             TextInput::make('code')->unique()->disabled($isUsed)->aside()->helperText($this->translationKey('hints.code'))
@@ -183,17 +183,20 @@ class CharacteristicResource extends Resource
     }
 
     /**
-     * The categories of the default language with those above them, by their group of translations.
+     * The categories with those above them, by their group of translations and named in the default language where they
+     * have one. Those in the trash and those that are no more but still chosen are named so: a manager takes them off, since
+     * none left would mean every category.
      *
      * @return array<string, string>
      */
-    private static function categories(): array
+    private static function categories(?Model $record): array
     {
-        $rows = Category::query()->where('locale', app(ContentLocales::class)->defaultCode())->orderBy('position')->toBase()
-            ->get(['id', 'parent_id', 'title', 'translation_group'])->keyBy('id');
+        $rows = Category::withTrashed()->orderBy('position')->toBase()
+            ->get(['id', 'parent_id', 'title', 'translation_group', 'locale', 'deleted_at'])->keyBy('id');
+        $default = app(ContentLocales::class)->defaultCode();
         $names = [];
 
-        foreach ($rows as $row) {
+        foreach ($rows->sortBy(fn (object $row): int => $row->locale === $default ? 0 : 1) as $row) {
             $path = [];
 
             // each once, so a loop in the table ends
@@ -201,10 +204,17 @@ class CharacteristicResource extends Resource
                 $path[$next->id] = (string) $next->title;
             }
 
-            $names[(string) $row->translation_group] = implode(' / ', array_reverse($path));
+            $name = implode(' / ', array_reverse($path));
+            $names[(string) $row->translation_group] ??= $row->deleted_at === null
+                ? $name
+                : (string) __('hata-shop::panel.characteristics.category_trashed', ['title' => $name]);
         }
 
         asort($names);
+
+        foreach ($record instanceof Characteristic ? (array) $record->categories : [] as $group) {
+            $names[(string) $group] ??= (string) __('hata-shop::panel.characteristics.category_gone');
+        }
 
         return $names;
     }

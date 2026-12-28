@@ -18,7 +18,8 @@ A characteristic marked as a filter is offered by itself, after the filters in c
 its place.
 
 Orders (`sort`): `default` (the shop's own), `cheap`, `dear`, `name`, `new`. By price it is the lowest one that fits, as
-a card shows it; what is not sold comes last both ways.
+a card shows it: in these two orders the card has the cheapest variant that fits, not the first. What is not sold comes
+last both ways. An order a buyer chose replaces the one a site gives its goods in `getPublicEloquentQuery()`.
 
 ## Rules
 
@@ -80,3 +81,7 @@ Ready pieces: `hata-shop::site.partials.goods` (the whole list), `.filters`, `.s
 A category with goods makes two queries more than without filters (packs; prices and sale), three more when it has subcategories.
 With filters on, every offered filter counts its values again beside the others. A `multiple()` field is counted in PHP.
 The characteristics are one query together, however many there are, and one to read them.
+Variants and prices are looked up once for the whole list, never for each of the goods: a filter's `narrow()` in a site must
+not tie its subquery to the outer row either. Measured with 5,000 goods of three variants, 8 characteristics of 20 values,
+the queries of a page on MySQL: a plain category 0.4 s, one value 0.4 s, every filter with every value 7 s (PostgreSQL 0.2,
+0.2 and 2.8 s).

@@ -37,7 +37,11 @@ abstract class Filter
 
     public function getLabel(): string
     {
-        return (string) __($this->label ?? "hata-shop::shop.filters.{$this->key}");
+        $label = $this->label ?? "hata-shop::shop.filters.{$this->key}";
+        $text = __($label);
+
+        // a manager's word may be the name of a file of translations
+        return is_string($text) ? $text : $label;
     }
 
     /**
@@ -76,6 +80,14 @@ abstract class Filter
     public function isOfVariant(): bool
     {
         return false;
+    }
+
+    /**
+     * The characteristic it looks goods up by, null for any other filter.
+     */
+    public function characteristicId(): ?int
+    {
+        return null;
     }
 
     /**

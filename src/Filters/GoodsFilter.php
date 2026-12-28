@@ -13,6 +13,7 @@ use HataShop\Models\Variant;
 use HataShop\Resources\ProductResource;
 use HataShop\Shop;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
@@ -315,23 +316,35 @@ final class GoodsFilter
     }
 
     /**
-     * The variant a card shows: the first one that meets what is asked, else the product's default.
+     * The variant a card shows: the one that meets what is asked, else the product's default. In an order by price it is the
+     * cheapest, since the goods stand by it.
      */
     public function variantOf(Product $product): ?Variant
     {
-        return $this->matched($product) ?? $product->defaultVariant();
+        return $this->matched($product) ?? $this->shown($product->activeVariants());
     }
 
     /**
-     * The first variant that meets what is asked of one; null while nothing is asked of a variant.
+     * The variant that meets what is asked of one, the first or in an order by price the cheapest; null while nothing is
+     * asked of a variant.
      */
     public function matched(Product $product): ?Variant
     {
         $asked = array_filter($this->values, fn (string $key): bool => $this->filters[$key]->isOfVariant(), ARRAY_FILTER_USE_KEY);
 
-        return $asked === [] ? null : $product->activeVariants()->first(
+        return $asked === [] ? null : $this->shown($product->activeVariants()->filter(
             fn (Variant $variant): bool => array_all($asked, fn (mixed $value, string $key): bool => $this->filters[$key]->fits($variant, $value)),
-        );
+        ));
+    }
+
+    /**
+     * @param  Collection<int, Variant>  $variants
+     */
+    private function shown(Collection $variants): ?Variant
+    {
+        return in_array($this->sort, ['cheap', 'dear'], true)
+            ? $variants->sortBy(fn (Variant $variant): int => $variant->price()->minor)->first()
+            : $variants->first();
     }
 
     // What a filter counts its values with.
@@ -432,11 +445,19 @@ final class GoodsFilter
             $index = CharacteristicIndex::TABLE;
             $goods = $this->products($except, $narrowed);
             $category = $goods->qualifyColumn('category_id');
-            $variants = $this->variants($except, $narrowed);
+            // the goods are narrowed already, so of the variants only what is asked of one is left to ask
+            $variants = Variant::query();
+            $this->narrowVariants($variants, $narrowed ? $this->valuesBut($except) : []);
+            $only = $narrowed && $except !== null && isset($this->values[$except->key]) ? $except->characteristicId() : null;
             $rows = $goods->toBase()
                 ->join($index, "{$index}.product_group", '=', $goods->qualifyColumn('translation_group'))
                 ->where(fn (QueryBuilder $query) => $query->whereNull("{$index}.variant_id")
                     ->orWhereIn("{$index}.variant_id", $variants->select($variants->qualifyColumn('id'))->toBase()));
+
+            // the counts without one filter that is on are for that filter alone: the other characteristics are not read
+            if ($only !== null) {
+                $rows->where("{$index}.characteristic_id", $only);
+            }
 
             foreach (app(Characteristics::class)->all() as $id => $characteristic) {
                 $categories = app(Characteristics::class)->categoryIds($characteristic);
@@ -512,7 +533,15 @@ final class GoodsFilter
             }
         }
 
-        return $variants ? $goods->whereHas('variants', fn (Builder $query) => $this->narrowVariants($query, $values)) : $goods;
+        if (! $variants) {
+            return $goods;
+        }
+
+        // the variants are looked up once: asked again for each of the goods, a few filters over a large catalogue take seconds
+        $found = Variant::query();
+        $this->narrowVariants($found, $values);
+
+        return $goods->whereIn($goods->qualifyColumn('translation_group'), $found->select($found->qualifyColumn('product_group')));
     }
 
     /**
@@ -531,20 +560,31 @@ final class GoodsFilter
     }
 
     /**
-     * By price it is the lowest one a buyer is shown, and what is not sold comes last both ways.
+     * By price it is the lowest one a buyer is shown, and what is not sold comes last both ways. An order a buyer chose
+     * goes in place of a site's own.
      *
      * @param  Builder<Model>  $goods
      * @return Builder<Model>
      */
     private function order(Builder $goods): Builder
     {
-        if ($this->sort === 'cheap' || $this->sort === 'dear') {
-            $ofProduct = Variant::query()->whereColumn('product_group', $goods->qualifyColumn('translation_group'));
-            $this->narrowVariants($ofProduct, $this->values);
+        if ($this->sort !== 'default') {
+            $goods->reorder();
+        }
 
-            return $goods
-                ->orderBy((clone $ofProduct)->selectRaw('case when count(*) = 0 then 1 else 0 end'))
-                ->orderBy($ofProduct->selectRaw('min(price)'), $this->sort === 'cheap' ? 'asc' : 'desc');
+        if ($this->sort === 'cheap' || $this->sort === 'dear') {
+            // the prices are read once for all the goods and joined, not looked up for each
+            $prices = Variant::query();
+            $this->narrowVariants($prices, $this->values);
+            $prices->toBase()->select('product_group as priced_group')->selectRaw('min(price) as lowest_price')->groupBy('product_group');
+
+            if ($goods->getQuery()->columns === null) {
+                $goods->select($goods->qualifyColumn('*'));
+            }
+
+            return $goods->leftJoinSub($prices, 'lowest_prices', 'lowest_prices.priced_group', '=', $goods->qualifyColumn('translation_group'))
+                ->orderByRaw('case when lowest_prices.lowest_price is null then 1 else 0 end')
+                ->orderBy('lowest_prices.lowest_price', $this->sort === 'cheap' ? 'asc' : 'desc');
         }
 
         return match ($this->sort) {

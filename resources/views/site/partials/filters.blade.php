@@ -24,10 +24,10 @@
                     <li>
                         <label @if ($offer->look === 'swatches') title="{{ $option->label }}" @endif>
                             <input type="checkbox" name="{{ $option->name }}" value="{{ $option->value }}" @checked($option->selected) @disabled($option->isDisabled())>
-                            @if ($offer->look === 'swatches')
-                                <span class="shop-swatch" style="background: {{ $option->color ?? 'transparent' }}"></span>
+                            @if ($offer->look === 'swatches' && $option->color !== null)
+                                <span class="shop-swatch" style="background: {{ $option->color }}"></span>
                             @endif
-                            <span @class(['shop-hidden' => $offer->look === 'swatches'])>{{ $option->label }}</span>
+                            <span @class(['shop-hidden' => $offer->look === 'swatches' && $option->color !== null])>{{ $option->label }}</span>
                             @if ($option->count !== null)
                                 <small>{{ $option->count }}</small>
                             @endif

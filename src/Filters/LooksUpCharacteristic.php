@@ -35,6 +35,11 @@ trait LooksUpCharacteristic
         return $this->characteristic()->of_variant;
     }
 
+    public function characteristicId(): int
+    {
+        return $this->characteristic()->id;
+    }
+
     private function characteristic(): Characteristic
     {
         return $this->characteristic ?? throw new LogicException("The filter [{$this->key}] is made with of().");

@@ -38,7 +38,7 @@ class CategoryFilter extends ListFilter
             $products = $goods->products($this, $narrowed);
             $column = $products->qualifyColumn('category_id');
 
-            return $products->toBase()->select("{$column} as value")->selectRaw('count(*) as goods')->groupBy($column)->pluck('goods', 'value')->all();
+            return $products->reorder()->toBase()->select("{$column} as value")->selectRaw('count(*) as goods')->groupBy($column)->pluck('goods', 'value')->all();
         });
         $tally = [];
 

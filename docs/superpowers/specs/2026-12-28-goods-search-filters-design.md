@@ -176,7 +176,7 @@ One branch in each repository, tests first, suites on SQLite, MySQL and PostgreS
       hidden goods and goods of another language, filters over the results, the feature off.
 - [x] **5. The site.** Its own filters go, its tests stay green; the search and the filters in its theme; a browser at desktop and phone width, the
       admin screens too; the owner looks.
-- [ ] **6. Final review, one fix pass,** then the owner's yes for the release: Hata v0.51.0, this package, the site.
+- [ ] **6. Final review, one fix pass** (done), then the owner's yes for the release: Hata v0.51.0, this package, the site.
 
 ## Review focus
 

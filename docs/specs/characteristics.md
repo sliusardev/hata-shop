@@ -22,6 +22,8 @@ What goods are told apart by, made by a manager: colour, size, weight, "vegan". 
   characteristic, those in the trash too.
 - A value removed in the form, or a characteristic deleted, is taken off the goods. Both say how many goods lose it and
   ask first.
+- Its categories are listed with those in the trash and those deleted for good, named so, until a manager takes them off:
+  none chosen means every category, so they are never dropped silently.
 - The product's form has a tab with the characteristics of the chosen category; those by variant are in the variants'
   rows. Another category shows others. What is not shown keeps its value, on no page and in no filter, and comes back
   with the category.

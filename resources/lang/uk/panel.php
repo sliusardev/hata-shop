@@ -10,6 +10,8 @@ return [
         'color' => 'Колір',
         'new_value' => 'Нове значення',
         'value_added' => 'Значення додано. Виберіть його у списку.',
+        'category_trashed' => ':title (у кошику)',
+        'category_gone' => 'Категорія, видалена назавжди',
     ],
     'settings' => [
         'title' => 'Налаштування',

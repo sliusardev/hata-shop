@@ -10,6 +10,8 @@ return [
         'color' => 'Colour',
         'new_value' => 'New value',
         'value_added' => 'The value is added. Choose it in the list.',
+        'category_trashed' => ':title (in the trash)',
+        'category_gone' => 'A category deleted for good',
     ],
     'settings' => [
         'title' => 'Settings',

@@ -3,6 +3,7 @@
 namespace HataShop\Models\Concerns;
 
 use HataShop\Characteristics\CharacteristicIndex;
+use HataShop\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -23,8 +24,12 @@ trait HasCharacteristics
     public static function bootHasCharacteristics(): void
     {
         static::saved(function (Model $record): void {
-            // a translation made in code without them does not take them off its group
-            if ($record->wasChanged('characteristics') || ($record->wasRecentlyCreated && filled($record->getAttribute('characteristics')))) {
+            // a new translation saved with none takes them off its group; one made in code that does not name them does not
+            $isGiven = $record instanceof Product
+                ? array_key_exists('characteristics', $record->getAttributes())
+                : filled($record->getAttribute('characteristics'));
+
+            if ($record->wasChanged('characteristics') || ($record->wasRecentlyCreated && $isGiven)) {
                 app(CharacteristicIndex::class)->write($record);
             }
         });

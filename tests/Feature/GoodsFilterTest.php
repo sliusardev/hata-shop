@@ -8,7 +8,9 @@ use HataShop\Models\Category;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
 use HataShop\Resources\ProductResource;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
@@ -86,6 +88,47 @@ it('puts the goods in order, what is not sold last', function (string $sort, arr
     ['new', ['Nut', 'Corn', 'Oat', 'Gone']],
     ['nonsense', ['Oat', 'Corn', 'Nut', 'Gone']],
 ]);
+
+it('shows the price it is ordered by', function () {
+    product('Rye', $this->food, variants: [['units' => 10, 'price' => '400'], ['units' => 10, 'price' => '20']]);
+    $price = fn (string $query): ?string => $this->get($this->food->publicUrl().'?'.$query)->viewData('filter')
+        ->variantOf(Product::query()->where('title', 'Rye')->sole())?->price()->toDecimal();
+
+    expect(goodsIn($this->food, ['max' => '500', 'sort' => 'cheap']))->toBe(['Rye', 'Oat', 'Nut', 'Corn'])
+        ->and($price('max=500&sort=cheap'))->toBe('20.00')
+        ->and($price('max=500&sort=dear'))->toBe('20.00')
+        ->and($price('sort=cheap'))->toBe('20.00')
+        // the first one otherwise, as its own page opens
+        ->and($price('max=500'))->toBe('400.00')
+        ->and($price('min=100&sort=cheap'))->toBe('400.00');
+});
+
+it('looks variants up once and not for each of the goods', function () {
+    DB::enableQueryLog();
+    goodsIn($this->food, ['units' => ['10'], 'max' => '500']);
+    $narrowed = array_filter(array_column(DB::getQueryLog(), 'query'), fn (string $sql): bool => str_contains($sql, 'shop_variants'));
+
+    expect($narrowed)->not->toBeEmpty()->and(implode("\n", $narrowed))->not->toContain('exists');
+});
+
+it('keeps the order a buyer chose and counts categories where a site orders its goods', function () {
+    config(['hata-shop.resources.products' => OrderedProducts::class]);
+    $this->useAdminPanel(ShopAdminPanelProvider::class);
+
+    expect(goodsIn($this->food))->toBe(['Oat', 'Nut', 'Gone', 'Corn'])
+        ->and(goodsIn($this->food, ['sort' => 'cheap']))->toBe(['Oat', 'Nut', 'Corn', 'Gone'])
+        ->and(offeredBy('kind', $this->food))->toBe(['Flakes' => 2, 'Bars' => 2]);
+});
+
+it('takes a name that is also a language file\'s, and shows a value without a colour by its name', function () {
+    $auth = characteristic(['en' => 'auth'], options: ['Black' => '#000000', 'Clear' => null]);
+    config(['hata-shop.catalogue.filters' => [['filter' => $auth->code, 'on' => true, 'look' => 'swatches', 'open' => true]]]);
+    Product::query()->where('title', 'Oat')->sole()->update(['characteristics' => [$auth->id => ['black']]]);
+    Product::query()->where('title', 'Corn')->sole()->update(['characteristics' => [$auth->id => ['clear']]]);
+
+    $this->get($this->food->publicUrl())->assertOk()->assertSee('<summary>auth</summary>', false)
+        ->assertSee('<span class="shop-hidden">Black</span>', false)->assertDontSee('<span class="shop-hidden">Clear</span>', false)->assertSee('Clear');
+});
 
 it('leaves out what makes no sense in the address', function (string $query) {
     expect(shownTitles($this->get($this->food->publicUrl()."?{$query}")->assertOk()))->toBe(['Oat', 'Corn', 'Nut', 'Gone']);
@@ -186,5 +229,13 @@ class FilteredProducts extends ProductResource
             'brand' => FieldFilter::make('brand')->label('Brand'),
             'taste' => FieldFilter::make('taste', 'tastes')->label('Taste')->ofVariant()->multiple()->options(['honey' => 'With honey']),
         ];
+    }
+}
+
+class OrderedProducts extends ProductResource
+{
+    public function getPublicEloquentQuery(): Builder
+    {
+        return parent::getPublicEloquentQuery()->orderByDesc('title');
     }
 }

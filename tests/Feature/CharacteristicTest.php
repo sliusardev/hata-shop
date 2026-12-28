@@ -101,6 +101,46 @@ it('keeps the values of a product and its variants through the form, one for all
         ->and(indexed())->toContain([$weight->id, 2.0])->toHaveCount(6);
 });
 
+it('forgets in the filters what a new translation takes off', function () {
+    shopUser();
+    $vegan = characteristic(['uk' => 'Веганське'], 'flag');
+    $product = product('Горіхи', $this->food, ['characteristics' => [$vegan->id => true]]);
+    $food = category('Food', attributes: ['translation_group' => $this->food->translation_group]);
+
+    Livewire::withQueryParams(['from' => (string) $product->id, 'locale' => 'en'])->test('hata::admin.resources.create', ['resource' => 'shop-products'])
+        ->set('data.title', 'Nuts')->set('data.category_id', (string) $food->id)->set("data.characteristics.c{$vegan->id}", false)
+        ->call('save')->assertHasNoErrors();
+
+    expect($product->fresh()->characteristics)->toBeNull()->and(indexed())->toBe([]);
+});
+
+it('keeps what the goods have when a translation is made in code without it', function () {
+    $vegan = characteristic(['uk' => 'Веганське'], 'flag');
+    $product = product('Горіхи', $this->food, ['characteristics' => [$vegan->id => true]]);
+    product('Nuts', category('Food', attributes: ['translation_group' => $this->food->translation_group]), ['locale' => 'en', 'translation_group' => $product->translation_group]);
+
+    expect(indexed())->toHaveCount(1);
+});
+
+it('is still edited when its category is in the trash, gone, or in another language only', function () {
+    shopUser();
+    $trashed = category('Взуття');
+    $gone = category('Старе');
+    $foreign = category('Tea', attributes: ['locale' => 'en']);
+    $groups = [$trashed->translation_group, $gone->translation_group, $foreign->translation_group];
+    $size = characteristic(['uk' => 'Розмір'], options: ['42' => null], attributes: ['categories' => $groups]);
+    $trashed->delete();
+    $gone->forceDelete();
+
+    $page = Livewire::test('hata::admin.resources.edit', ['resource' => 'shop-characteristics', 'record' => $size->id])
+        ->assertSee(__('hata-shop::panel.characteristics.category_trashed', ['title' => 'Взуття']))->assertSee(__('hata-shop::panel.characteristics.category_gone'))->assertSee('Tea')
+        ->set('data.name.uk', 'Розміри')->call('save')->assertHasNoErrors();
+    expect($size->fresh()->label())->toBe('Розміри')->and($size->fresh()->categories)->toEqualCanonicalizing($groups);
+
+    $page->set('data.categories', [$foreign->translation_group])->call('save')->assertHasNoErrors();
+    expect($size->fresh()->categories)->toBe([$foreign->translation_group]);
+});
+
 it('refuses a number that is none and two variants on sale with the same values', function () {
     shopUser();
     $weight = characteristic(['uk' => 'Вага'], 'number');
