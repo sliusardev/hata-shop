@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $idempotency_key
  * @property OrderStatus $status
  * @property string $source `cart` or `quick`
+ * @property bool $is_suspect its hidden field was filled in, as bots do
  * @property string $locale
  * @property string $name
  * @property string $phone
@@ -51,6 +52,7 @@ class Order extends Model
     {
         return [
             'number' => 'integer',
+            'is_suspect' => 'boolean',
             'status' => OrderStatus::class,
             'delivery' => 'array',
             'total' => 'decimal:2',
@@ -103,6 +105,14 @@ class Order extends Model
     public function total(): Money
     {
         return Money::fromDecimal($this->total, $this->currency);
+    }
+
+    /**
+     * Whether to warn that a robot may have placed it: until somebody confirms the order or cancels it.
+     */
+    public function looksLikeSpam(): bool
+    {
+        return $this->is_suspect && $this->status === OrderStatus::New;
     }
 
     /**

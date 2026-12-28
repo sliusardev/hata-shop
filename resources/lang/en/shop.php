@@ -84,6 +84,7 @@ return [
     ],
     'messages' => [
         'corrected' => 'Corrected:',
+        'suspect' => 'Looks like spam:',
         'team' => ['subject' => 'Order №{number}, {name}, {total}', 'intro' => 'A new order from the site.', 'short' => 'Order №{number}, {total}. {name}, {phone}'],
         'customer' => ['subject' => 'Order №{number} received', 'intro' => 'Thank you for your order, {name}!', 'outro' => 'A manager will call you shortly to confirm the details.'],
     ],

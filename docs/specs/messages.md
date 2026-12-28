@@ -4,8 +4,8 @@ The shop declares two messages to Hata's outbox; their words and channels are ed
 
 | Key | To | At the start | When |
 |---|---|---|---|
-| `shop.order-team` | the channels picked for it (email, Telegram, webhook, …) | on, none picked | a new order; a corrected one, marked |
-| `shop.order-customer` | the buyer's email, in the order's language | off | a new order |
+| `shop.order-team` | the channels picked for it (email, Telegram, webhook, …) | on, none picked | a new order; a corrected one and one that looks like spam, each marked |
+| `shop.order-customer` | the buyer's email, in the order's language | off | a new order that does not look like spam |
 
 **Placeholders:** `{number}`, `{total}`, `{name}`, `{phone}`, `{delivery}`, `{payment}`.
 
@@ -16,7 +16,7 @@ draws its own under `resources/views/hata/mail/` (`php artisan hata:mail-layout`
 - The team's letter has everything about the buyer, a link to the card, and replies to the buyer.
 - The buyer's letter has goods, delivery, payment with its words, and the shop's phones; replies go to
   `hata-shop.reply_to`, else the site's sender.
-- A webhook gets number, total, currency, name, phone, items, the card's address and `corrected`.
+- A webhook gets number, total, currency, name, phone, items, the card's address, `corrected` and `suspect`.
 
 **The bell:** a new order notifies everyone with `shop-orders.view`, after the response is sent (`Listeners\RingTheBell`).
 

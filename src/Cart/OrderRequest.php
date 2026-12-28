@@ -20,6 +20,7 @@ final readonly class OrderRequest
      * @param  list<array{id: int, qty: int}>  $items
      * @param  string  $phone  as `Phone::normalize()` writes it
      * @param  array<string, string|null>  $delivery  the method's fields
+     * @param  bool  $suspect  the hidden field no person sees was filled in
      */
     public function __construct(
         public string $key,
@@ -36,5 +37,6 @@ final readonly class OrderRequest
         public ?string $pageUrl = null,
         public ?string $ip = null,
         public ?string $paymentMethod = null,
+        public bool $suspect = false,
     ) {}
 }

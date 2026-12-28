@@ -3,8 +3,8 @@
 namespace HataShop\Widgets;
 
 use Hata\Tables\Columns\TextColumn;
+use Hata\Tables\Columns\ViewColumn;
 use Hata\Widgets\TableWidget;
-use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
 use Illuminate\Database\Eloquent\Model;
 
@@ -23,13 +23,9 @@ class LatestOrdersWidget extends TableWidget
 
     public function table(): array
     {
-        $statuses = OrderStatus::cases();
-
         return [
             TextColumn::make('number')->label('hata-shop::orders.export.number')->formatStateUsing(fn (int $state): string => "№ {$state}"),
-            TextColumn::make('status')->label('hata-shop::orders.export.status')
-                ->badge(array_combine(array_column($statuses, 'value'), array_map(fn (OrderStatus $status): string => $status->color(), $statuses)))
-                ->labels(array_combine(array_column($statuses, 'value'), array_map(fn (OrderStatus $status): string => $status->label(), $statuses))),
+            ViewColumn::make('status')->label('hata-shop::orders.export.status')->view('hata-shop::admin.order.status'),
             TextColumn::make('name')->label('hata-shop::orders.export.name'),
             TextColumn::make('total')->label('hata-shop::orders.export.total')->formatStateUsing(fn (mixed $state, Model $record): ?string => $record instanceof Order ? $record->total()->format() : null),
             TextColumn::make('created_at')->label('hata-shop::orders.export.created_at')->date()->visibleFrom('md'),

@@ -9,6 +9,12 @@ Lines in `shop_order_items`, history in `shop_order_events`.
 **Numbers** go up by one from a locked row (`shop_sequences`): two orders at once get two numbers, a refused one leaves no
 gap. `php artisan hata:shop-order-number N` sets the next one, only above the highest taken.
 
+## An order that looks like spam
+
+`is_suspect`: the form's hidden field was filled in. While such an order is `new`, a red badge stands beside its status in the list, on the card
+(with what to do) and in the dashboard's latest orders. The team's message and the bell say it; the buyer is sent no letter, since a robot
+may name a stranger's address. Confirming or cancelling the order ends the warning. It counts in the statistics as any order until cancelled.
+
 ## Statuses
 
 `new`, `confirmed`, `shipped`, `completed`, `cancelled`. The usual next step has its own button; "Change status" sets any

@@ -153,6 +153,7 @@ final class PlaceOrder
             'idempotency_key' => strtolower($request->key),
             'status' => OrderStatus::New,
             'source' => $request->source,
+            'is_suspect' => $request->suspect,
             'locale' => $request->locale,
             ...self::contacts($request, $method, $payment),
             'currency' => Shop::currency(),

@@ -67,7 +67,7 @@
         <p class="shop-error" id="shop-{{ $source }}-comment-error" data-shop-error="comment"></p>
     </div>
 
-    <div class="shop-hidden" aria-hidden="true">
+    <div hidden>
         <label for="shop-{{ $source }}-gotcha">{{ __('hata-shop::shop.checkout.trap') }}</label>
         <input id="shop-{{ $source }}-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off">
     </div>

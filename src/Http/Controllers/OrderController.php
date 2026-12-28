@@ -51,14 +51,6 @@ class OrderController
 
         $data = self::clean($request->json()->all());
 
-        // a bot filled in what no person sees: it is answered as a person is, and nothing is stored
-        if (filled($data['_gotcha'] ?? null)) {
-            // a browser's autofill may do it too: a trace is left, without what was typed, a few lines a minute at most
-            rescue(fn () => $this->limiter->attempt('hata-shop-trap', 10, fn () => Log::warning('An order was not stored: its hidden field `_gotcha` was filled in, as bots do.')));
-
-            return $this->thanks(strtolower((string) Str::ulid()));
-        }
-
         // an answer was lost on the way and the browser sends again: the order is made, whatever has changed since; only
         // the contacts and the delivery may still be corrected, until somebody works on it
         $key = $data['key'] ?? null;
@@ -171,6 +163,8 @@ class OrderController
             pageUrl: self::pageUrl($request),
             ip: $request->ip(),
             paymentMethod: is_string($data['payment_method'] ?? null) ? $data['payment_method'] : null,
+            // a browser's autofill may fill it in too, so the order is kept and marked, never dropped
+            suspect: filled($data['_gotcha'] ?? null),
         );
     }
 

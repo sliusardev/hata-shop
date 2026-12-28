@@ -3,8 +3,11 @@
     <dl class="space-y-2" data-test="order-summary">
         <div class="flex items-center justify-between gap-4">
             <flux:text>{{ __('hata-shop::orders.status_field') }}</flux:text>
-            <flux:badge size="sm" :color="$record->status->color()">{{ $record->status->label() }}</flux:badge>
+            @include('hata-shop::admin.order.status')
         </div>
+        @if ($record->looksLikeSpam())
+            <flux:text class="text-sm">{{ __('hata-shop::orders.suspect_text') }}</flux:text>
+        @endif
         @foreach ([
             __('hata-shop::orders.summary.placed') => $record->created_at?->tz(config('hata.panel.timezone'))->isoFormat('LLL'),
             __('hata-shop::orders.summary.source') => __("hata-shop::orders.source.{$record->source}"),

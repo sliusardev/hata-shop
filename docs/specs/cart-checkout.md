@@ -32,8 +32,9 @@ repeat of an order already placed is not held by it.
 
 ## The form
 
-Name and phone are required; email, delivery, comment are not. A hidden field `_gotcha` catches bots: they get the answer
-a person gets, nothing is stored and the log gets a line without what was typed (ten a minute at most). Phones are stored
+Name and phone are required; email, delivery, comment are not. A field `_gotcha` in a `<div hidden>` catches bots. An order
+that has it filled in is stored and marked (`is_suspect`, [orders](orders.md)), never dropped: a browser's autofill may fill it in too, and a
+buyer who saw "thank you" would never learn of it. A theme's own form must hide it with `hidden`, not by moving it off the screen, which autofill does not notice. Phones are stored
 as `+` and digits (`Support\Phone`): Ukrainian numbers in any usual form, others with `+` or `00`; typographic spaces and
 dashes, slashes and invisible marks of a pasted number are taken. A phone that is typed but wrong has a message of its own.
 

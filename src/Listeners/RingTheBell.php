@@ -23,9 +23,9 @@ final class RingTheBell
      */
     public function handle(OrderPlaced $event): void
     {
-        [$id, $number, $total] = [$event->order->id, $event->order->number, $event->order->total()];
+        [$id, $number, $total, $title] = [$event->order->id, $event->order->number, $event->order->total(), $event->order->looksLikeSpam() ? 'title_suspect' : 'title'];
 
-        defer(function () use ($id, $number, $total): void {
+        defer(function () use ($id, $number, $total, $title): void {
             try {
                 $orders = app(Resources::class)->find('shop-orders');
 
@@ -40,7 +40,7 @@ final class RingTheBell
                     $locale = $user->preferredLocale();
 
                     Notification::make()
-                        ->title((string) __('hata-shop::orders.bell.title', locale: $locale))
+                        ->title((string) __("hata-shop::orders.bell.{$title}", locale: $locale))
                         ->body((string) __('hata-shop::orders.bell.body', ['number' => $number, 'total' => $total->format($locale)], $locale))
                         ->icon('shopping-cart')
                         ->actions([Action::make('open')->label((string) __('hata-shop::orders.bell.open', locale: $locale))->url($url)->markAsRead()])

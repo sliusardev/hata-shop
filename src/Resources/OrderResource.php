@@ -13,6 +13,7 @@ use Hata\Forms\Form;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Resources\Resource;
 use Hata\Tables\Columns\TextColumn;
+use Hata\Tables\Columns\ViewColumn;
 use Hata\Tables\Filters\DateFilter;
 use Hata\Tables\Filters\SelectFilter;
 use Hata\Tables\Tab;
@@ -86,13 +87,9 @@ class OrderResource extends Resource
 
     public function table(): array
     {
-        $statuses = OrderStatus::cases();
-
         return [
             TextColumn::make('number')->sortable()->formatStateUsing(fn (int $state): string => "№ {$state}"),
-            TextColumn::make('status')
-                ->badge(array_combine(array_column($statuses, 'value'), array_map(fn (OrderStatus $status): string => $status->color(), $statuses)))
-                ->labels(array_combine(array_column($statuses, 'value'), array_map(fn (OrderStatus $status): string => $status->label(), $statuses))),
+            ViewColumn::make('status')->view('hata-shop::admin.order.status'),
             TextColumn::make('created_at')->date()->sortable()->visibleFrom('md'),
             TextColumn::make('name')->searchable(),
             TextColumn::make('phone')->visibleFrom('md'),

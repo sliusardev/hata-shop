@@ -33,7 +33,12 @@ class OrderForTeam extends OrderMessage
      */
     public function notice(Model $record): ?string
     {
-        return $this->corrected($record) ? (string) __('hata-shop::shop.messages.corrected') : null;
+        $notices = array_filter([
+            $record->looksLikeSpam() ? (string) __('hata-shop::shop.messages.suspect') : null,
+            $this->corrected($record) ? (string) __('hata-shop::shop.messages.corrected') : null,
+        ]);
+
+        return $notices === [] ? null : implode(' ', $notices);
     }
 
     /**
@@ -68,6 +73,7 @@ class OrderForTeam extends OrderMessage
             ])->all(),
             'url' => $this->adminUrl($record),
             'corrected' => $this->corrected($record),
+            'suspect' => $record->looksLikeSpam(),
         ];
     }
 

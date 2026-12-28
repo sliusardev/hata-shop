@@ -84,6 +84,7 @@ return [
     ],
     'messages' => [
         'corrected' => 'Исправлено:',
+        'suspect' => 'Похоже на спам:',
         'team' => ['subject' => 'Заказ №{number}, {name}, {total}', 'intro' => 'Новый заказ с сайта.', 'short' => 'Заказ №{number}, {total}. {name}, {phone}'],
         'customer' => ['subject' => 'Заказ №{number} принят', 'intro' => 'Спасибо за заказ, {name}!', 'outro' => 'Менеджер позвонит вам в ближайшее время, чтобы подтвердить детали.'],
     ],

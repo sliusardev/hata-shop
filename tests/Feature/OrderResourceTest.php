@@ -351,3 +351,16 @@ it('shows and keeps an old order in the currency it was placed in', function () 
     ordersList()->assertSee('UAH')->assertDontSee('€');
     $this->get(parse_url((string) app(ShopPages::class)->thanksUrl($order->token, 'en'), PHP_URL_PATH))->assertOk()->assertSee('UAH')->assertDontSee('€');
 });
+
+it('warns of an order that looks like a robot\'s until it is confirmed', function () {
+    test()->actingAs(User::factory()->withPermissions(['admin.access', 'shop-orders.view', 'shop-order-changes.edit'])->create());
+    placedOrder();
+    $order = placedOrder(['suspect' => true]);
+    $list = fn (): string => Livewire::test('hata::admin.resources.index', ['resource' => 'shop-orders'])->assertOk()->html();
+
+    expect(substr_count($list(), 'data-test="order-suspect"'))->toBe(1);
+    orderPage($order)->assertSee(__('hata-shop::orders.suspect_text'))->callAction('confirm');
+
+    expect($list())->not->toContain('data-test="order-suspect"');
+    orderPage($order)->assertDontSee(__('hata-shop::orders.suspect_text'));
+});

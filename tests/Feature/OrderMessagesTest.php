@@ -103,6 +103,18 @@ it('writes to the buyer only when switched on and an email was left, in the orde
         ->and($sent[0]->letter->replyTo)->toBe('shop@example.com');
 });
 
+it('tells the team alone of an order that looks like a robot\'s, and says so', function () {
+    tellTheTeam();
+    tellTheBuyer();
+
+    $order = placedOrder(['email' => 'stranger@example.com', 'suspect' => true]);
+    $sent = letters();
+
+    expect($sent)->toHaveCount(1)->and($sent[0]->hasTo('stranger@example.com'))->toBeFalse()
+        ->and($sent[0]->letter->subject)->toStartWith(__('hata-shop::shop.messages.suspect', locale: 'en'))
+        ->and((new OrderForTeam)->payload($order)['suspect'])->toBeTrue();
+});
+
 it('prints what the buyer typed as it was typed', function () {
     tellTheTeam();
     placedOrder(['name' => '<b>{total}</b>', 'comment' => "first\nsecond"]);

@@ -26,10 +26,19 @@ it('stores the order at the server\'s prices, without a session', function () {
         ->and($response->json('url'))->toEndWith("/cart/{$order->token}");
 });
 
-it('answers a filled trap as a success and stores nothing', function () {
+it('keeps an order whose trap is filled, marked, since a browser\'s autofill may do it too', function () {
     $url = ask('orders', orderForm($this->variant, 1, ['_gotcha' => 'http://spam.example']))->assertCreated()->json('url');
+    $order = Order::query()->sole();
 
-    expect($url)->toMatch('~/cart/[0-9a-z]{26}$~')->and(Order::query()->count())->toBe(0);
+    expect($url)->toEndWith("/cart/{$order->token}")->and($order->is_suspect)->toBeTrue()->and($order->looksLikeSpam())->toBeTrue()
+        ->and(json_encode($order->getAttributes()))->not->toContain('spam.example');
+
+    ask('orders', orderForm($this->variant))->assertCreated();
+    expect(Order::query()->latest('id')->first()->is_suspect)->toBeFalse();
+});
+
+it('hides the trap from the browser\'s autofill', function () {
+    expect(file_get_contents(dirname(__DIR__, 2).'/resources/views/site/partials/order-form.blade.php'))->toMatch('~<div hidden>\s*<label[^>]*>.*?</label>\s*<input[^>]*name="_gotcha"~s');
 });
 
 it('names what is wrong in the visitor\'s language', function (array $changes, string $field, string $message) {
@@ -159,15 +168,6 @@ it('holds everyone together to a ceiling of orders a minute', function () {
 
     $this->travel(61)->seconds();
     ask('orders', orderForm($this->variant))->assertCreated();
-});
-
-it('leaves a line in the log of an order the trap has caught, without what was typed', function () {
-    Log::spy();
-
-    ask('orders', orderForm($this->variant, 1, ['_gotcha' => 'filled']))->assertCreated();
-
-    Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context = []): bool => str_contains($message, '_gotcha')
-        && ! str_contains($message.json_encode($context), 'Ann'));
 });
 
 it('checks a repeat by the rules of the method the order has, though it is switched off', function () {
