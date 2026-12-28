@@ -565,6 +565,7 @@
     // back from the thank-you page: the page is as it was left, the cart is not
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
+            local.forget(KEY);
             dialog()?.close();
             unpeek();
             count();

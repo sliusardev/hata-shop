@@ -150,3 +150,15 @@ it('keeps what is added while the storage is full, until another tab changes the
     $page->script('window.dispatchEvent(new StorageEvent("storage", { key: "hata-shop" }))');
     $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "1"');
 });
+
+it('takes the stored cart, not an older one kept in memory, when the page comes back', function () {
+    $page = visit($this->path)->assertNoJavaScriptErrors();
+    $this->withCart($page, [$this->large->id => 1], $this->path);
+    $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "1"');
+    $page->script('(() => { Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; })()');
+    $page->click('[data-shop-add]');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "2"');
+
+    $page->script('(() => { localStorage.removeItem("hata-shop"); window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); })()');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-count]").textContent === "0"');
+});

@@ -106,6 +106,17 @@ it('answers only for what is offered', function () {
     suggestions('city', 'к')->assertNotFound();
 });
 
+it('leaves the carrier alone when it refuses more than one visitor can ask', function () {
+    Http::fake(['api.novaposhta.ua/*' => Http::response(['success' => false, 'errors' => ['Too many requests']])]);
+
+    foreach (range(1, 110) as $number) {
+        test()->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.$number]);
+        suggestions('city', 'місто '.$number)->assertOk();
+    }
+
+    Http::assertSentCount(101);
+});
+
 it('does not stop asking for everyone because one question was refused', function () {
     Http::fake(['api.novaposhta.ua/*' => Http::sequence()
         ->push(['success' => false, 'data' => [], 'errors' => ['CityRef is incorrect'], 'errorCodes' => ['1']])
