@@ -68,6 +68,7 @@ filter extends `Filters\Filter` or `Filters\ListFilter`.
 | `offered()` | what to draw: `Offer` (`key`, `label`, `look`, `open`, `active`, `options`; for "from" and "to" `from`, `to`, `lowest`, `highest`, `fromName`, `toName`) with `Option` (`name`, `value`, `label`, `count`, `selected`, `color`, `isDisabled()`) |
 | `chosen()`, `clearUrl()` | what is on, each with the address without it; the address without any |
 | `sorts()`, `sort` | the orders with their names, the present one |
+| `kept` | what a form of your own sends as hidden inputs: the words of a search |
 | `action()`, `query([...])`, `url([...])` | the page's plain address; the address with something changed |
 | `count()`, `isNarrowed()`, `value('price')` | how many are on; whether the page is not the plain one; a filter's value |
 | `variantOf($product)`, `matched($product)` | the variant a card shows; the one that was found, or null |

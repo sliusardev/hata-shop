@@ -8,6 +8,7 @@ return [
     'choose' => 'Choose a variant',
     'old_price' => 'Old price',
     'weight' => 'Weight of a pack: :grams g',
+    'search' => ['title' => 'Search', 'words' => 'What are you looking for?', 'find' => 'Find', 'nothing' => 'Nothing was found for “:words”. Try fewer words or another one.'],
     'filters' => [
         'title' => 'Filters',
         'kind' => 'Category',

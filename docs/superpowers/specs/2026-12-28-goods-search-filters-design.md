@@ -172,7 +172,7 @@ One branch in each repository, tests first, suites on SQLite, MySQL and PostgreS
 - [x] **3. hata-shop: characteristics.** Tables, the resource, the product's form, the product's page, `CharacteristicFilter`. Tests: each kind, by
       product and by variant, categories and what is below them, names per language, what is locked once used, deletion, a change of category, a copy
       of a product (Replicate), rights.
-- [ ] **4. hata-shop: search.** The page, the feature, the box, `Shop::searchUrl()`. Tests: title, SKU, case in Cyrillic, several words, `%`, no word,
+- [x] **4. hata-shop: search.** The page, the feature, the box, `Shop::searchUrl()`. Tests: title, SKU, case in Cyrillic, several words, `%`, no word,
       hidden goods and goods of another language, filters over the results, the feature off.
 - [ ] **5. The site.** Its own filters go, its tests stay green; the search and the filters in its theme; a browser at desktop and phone width, the
       admin screens too; the owner looks.

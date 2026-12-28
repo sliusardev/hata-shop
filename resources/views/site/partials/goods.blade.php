@@ -4,6 +4,9 @@
 --}}
 @php($offers = $filter->offered())
 <form @class(['shop-goods', 'shop-goods-wide' => $offers === []]) method="get" action="{{ $filter->action() }}">
+    @foreach ($filter->kept as $name => $value)
+        <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+    @endforeach
     @if ($offers !== [])
         <details class="shop-filters" @if ($records->isEmpty()) open @endif>
             <summary>{{ __('hata-shop::shop.filters.title') }}@if ($filter->count() > 0) ({{ $filter->count() }})@endif</summary>

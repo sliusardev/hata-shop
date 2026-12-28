@@ -14,6 +14,7 @@ use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
 use HataShop\Support\AccountPages;
 use HataShop\Support\Catalogue;
+use HataShop\Support\SearchPages;
 use HataShop\Support\ShopPages;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
@@ -102,6 +103,15 @@ final class Shop
     public static function checkoutUrl(): ?string
     {
         return Hata::features()->active('cart') ? app(ShopPages::class)->checkoutUrl(app()->getLocale()) : null;
+    }
+
+    /**
+     * The search of goods in the page's language, for a link or a form of a layout; null while it is switched off, or in a
+     * language without one.
+     */
+    public static function searchUrl(): ?string
+    {
+        return app(SearchPages::class)->searchUrl(app()->getLocale());
     }
 
     /**

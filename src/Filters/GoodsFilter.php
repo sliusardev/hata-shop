@@ -63,6 +63,7 @@ final class GoodsFilter
      * @param  string  $url  the page's address without a query
      * @param  array<string, Filter>  $filters
      * @param  array<array-key, mixed>  $query  the address's
+     * @param  array<string, string>  $kept  what every address of the list and its form carry too: the words of a search
      */
     public function __construct(
         private readonly Builder $goods,
@@ -70,6 +71,7 @@ final class GoodsFilter
         private readonly string $url,
         private readonly array $filters,
         array $query,
+        public readonly array $kept = [],
     ) {
         $sort = $query['sort'] ?? null;
         $this->sort = is_string($sort) && in_array($sort, self::sortKeys(), true) ? $sort : self::openingSort();
@@ -277,7 +279,7 @@ final class GoodsFilter
             $query = [...$query, ...$this->filters[$key]->toQuery($value)];
         }
 
-        $query = [...$query, 'sort' => $this->sort, ...$other];
+        $query = [...$this->kept, ...$query, 'sort' => $this->sort, ...$other];
 
         if ($query['sort'] === self::openingSort()) {
             unset($query['sort']);
@@ -301,7 +303,7 @@ final class GoodsFilter
      */
     public function clearUrl(): string
     {
-        return $this->address(array_intersect_key($this->query(), ['sort' => true]));
+        return $this->address(array_intersect_key($this->query(), ['sort' => true, ...$this->kept]));
     }
 
     /**

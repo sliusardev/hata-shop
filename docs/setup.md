@@ -47,6 +47,10 @@ a product, unpublish the product.
 `cart_bases` and `checkout_segments` hold the addresses per content language. Nothing can be ordered in a language left
 out of `cart_bases`.
 
+`search_bases` holds the search's. A base is taken even while its feature is switched off, so no page of the site may have
+it. A layout prints the box with `@include('hata-shop::site.partials.search')`, or links `HataShop\Shop::searchUrl()`,
+which is null when there is no search.
+
 | Page | Address |
 |---|---|
 | Cart | `/cart` |
@@ -242,6 +246,7 @@ Without them the package's plain pages are drawn. A theme replaces each with a v
 |---|---|
 | `resources/shop-categories/list.blade.php` | `records`: the top categories, `publicImage` loaded |
 | `resources/shop-categories/show.blade.php` | `subcategories` (public, `publicImage` loaded); `records`: the products of the category and of everything below it, 24 a page, `publicImage` and `variants` loaded; `filter`: what the address asks of them and what there is to choose ([filters](specs/filters.md)) |
+| `shop/search.blade.php` | `q`: the words, empty at first; `records` and `filter` as a category's, null without words; `catalogueUrl` ([search](specs/search.md)) |
 | `resources/shop-products/show.blade.php` | `variants`: those sold; `variant`: the chosen one, null when nothing is sold; `characteristics`: `name`, `value`, `colors` of what it has ([characteristics](specs/characteristics.md)); `sections`: a list of `title` and `html` |
 | `shop/cart.blade.php` | nothing: the script fills it |
 | `shop/checkout.blade.php` | `methods`: the delivery methods offered |
