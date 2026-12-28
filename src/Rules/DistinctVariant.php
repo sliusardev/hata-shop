@@ -4,6 +4,7 @@ namespace HataShop\Rules;
 
 use Closure;
 use Hata\Support\Localization\ContentLocales;
+use HataShop\Forms\CharacteristicsField;
 use HataShop\Models\Variant;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -77,7 +78,7 @@ final class DistinctVariant implements DataAwareRule, ValidationRule
     private static function namesOf(array $row): array
     {
         [$units, $label] = array_map(fn (mixed $value): string => is_scalar($value) ? trim((string) $value) : '', [$row['units'] ?? null, $row['label'] ?? null]);
-        $variant = new Variant(['units' => $units === '' ? null : (int) $units, 'label' => $label]);
+        $variant = new Variant(['units' => $units === '' ? null : (int) $units, 'label' => $label, 'characteristics' => CharacteristicsField::make('characteristics')->ofVariant()->toStorage($row['characteristics'] ?? null)]);
         $names = [];
 
         foreach (app(ContentLocales::class)->codes() as $code) {

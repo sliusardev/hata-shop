@@ -8,6 +8,8 @@ use Hata\Resources\Concerns\HasPublicAddress;
 use Hata\Resources\Concerns\Publishable;
 use Hata\Resources\Concerns\Searchable;
 use Hata\Resources\Concerns\Translatable;
+use HataShop\Characteristics\CharacteristicIndex;
+use HataShop\Models\Concerns\HasCharacteristics;
 use HataShop\Models\Concerns\HasPosition;
 use HataShop\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
@@ -31,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property list<int>|null $gallery
  * @property int|null $weight_g
  * @property bool $is_featured
+ * @property array<int, mixed>|null $characteristics
  * @property int $position
  * @property string $locale
  * @property string $translation_group
@@ -46,6 +49,7 @@ use Illuminate\Support\Carbon;
 class Product extends Model
 {
     // after Translatable: the group is set first
+    use HasCharacteristics;
     use HasPosition;
     use HasPublicAddress;
     use Publishable;
@@ -56,6 +60,21 @@ class Product extends Model
     protected $table = 'shop_products';
 
     protected $guarded = ['id'];
+
+    protected static function booted(): void
+    {
+        // the admin writes the whole index; a product made in code is found by its title at least
+        static::creating(function (self $product): void {
+            if (blank($product->getAttribute('search_index'))) {
+                $product->fillSearchIndex([$product->title]);
+            }
+        });
+        static::forceDeleted(function (self $product): void {
+            if (static::withTrashed()->where('translation_group', $product->translation_group)->doesntExist()) {
+                app(CharacteristicIndex::class)->forgetProduct($product->translation_group);
+            }
+        });
+    }
 
     protected function casts(): array
     {

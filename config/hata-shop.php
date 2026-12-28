@@ -1,6 +1,7 @@
 <?php
 
 use HataShop\Resources\CategoryResource;
+use HataShop\Resources\CharacteristicResource;
 use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
 
@@ -32,6 +33,43 @@ return [
         'en' => 'catalog',
         'uk' => 'kataloh',
         'ru' => 'katalog',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Lists of goods
+    |--------------------------------------------------------------------------
+    |
+    | What Shop > Settings > Catalogue is written over. `filters` is a list of
+    | rows (`filter`, `on`, `look`, `open`, `title_<language>`); null is every
+    | filter there is. `sorts` are the orders a buyer may choose, `sort` the one a
+    | list opens with: `default` (the shop's own), `cheap`, `dear`, `name`, `new`.
+    | `unsold` shows goods that are not sold now.
+    |
+    */
+
+    'catalogue' => [
+        'filters' => null,
+        'filter_counts' => true,
+        'sorts' => ['default', 'cheap', 'dear', 'name', 'new'],
+        'sort' => 'default',
+        'per_page' => 24,
+        'unsold' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Address of the search
+    |--------------------------------------------------------------------------
+    |
+    | Per content language: /search?q=<words>. A language left out has no search.
+    |
+    */
+
+    'search_bases' => [
+        'en' => 'search',
+        'uk' => 'poshuk',
+        'ru' => 'poisk',
     ],
 
     /*
@@ -175,6 +213,7 @@ return [
     'resources' => [
         'categories' => CategoryResource::class,
         'products' => ProductResource::class,
+        'characteristics' => CharacteristicResource::class,
         'orders' => OrderResource::class,
     ],
 

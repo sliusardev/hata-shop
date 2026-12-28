@@ -9,9 +9,12 @@ use Hata\Forms\Components\TextInput;
 use Hata\Resources\PublicAddress;
 use Hata\Resources\Resource;
 use Hata\Resources\Resources;
+use Hata\Support\Seo\PageMeta;
 use Hata\Tables\Columns\ImageColumn;
 use Hata\Tables\Columns\TextColumn;
+use HataShop\Filters\GoodsFilter;
 use HataShop\Models\Category;
+use HataShop\Models\Product;
 use HataShop\Shop;
 use HataShop\Support\CategoryTree;
 use Illuminate\Database\Eloquent\Builder;
@@ -121,9 +124,37 @@ class CategoryResource extends Resource
     {
         $products = app(Resources::class)->byClass(Shop::resource('products'));
 
-        return $products === null || ! $record instanceof Category
+        return ! $products instanceof ProductResource || ! $record instanceof Category
             ? null
-            : $products->getPublicEloquentQuery()->whereIn('category_id', app(CategoryTree::class)->subtreeIds($record))->with('variants');
+            : $products->getPublicGoodsQuery()->whereIn('category_id', app(CategoryTree::class)->subtreeIds($record))->with('variants');
+    }
+
+    /**
+     * The category's own page alone takes a filter and an order from its address: "other goods of the category" on a
+     * product's page asks for the same goods. What is asked is kept with the request for `publicViewData()`.
+     */
+    public function filterPublicRecords(Builder $query, Model $record): Builder
+    {
+        if (! $record instanceof Category || ! $query->getModel() instanceof Product) {
+            return $query;
+        }
+
+        $goods = (clone $query)->setEagerLoads([])
+            ->where($query->qualifyColumn('locale'), $record->locale)->whereNotNull($query->qualifyColumn('path'));
+        $filter = new GoodsFilter($goods, $record, (string) $record->publicUrl(), GoodsFilter::configured(), request()->query->all());
+        request()->attributes->set(GoodsFilter::class, $filter);
+
+        return $filter->apply($query);
+    }
+
+    /**
+     * A narrowed page is one of thousands over the same goods: search engines are given the category itself.
+     */
+    public function publicMeta(Model $record, PageMeta $meta): void
+    {
+        if ($this->filter()?->isNarrowed()) {
+            $meta->setNoindex()->setCanonical(null);
+        }
     }
 
     public function getPublicAncestors(Model $record, Collection $ancestors): Collection
@@ -132,11 +163,19 @@ class CategoryResource extends Resource
     }
 
     /**
-     * `subcategories`: the public ones right below, each with its `publicImage`.
+     * `subcategories`: the public ones right below, each with its `publicImage`; `filter`: what the address asks of the
+     * goods and what there is to choose (`GoodsFilter`), null when the category lists none.
      */
     public function publicViewData(Model $record): array
     {
-        return ['subcategories' => resource_records($this->key(), under: $record)];
+        return ['subcategories' => resource_records($this->key(), under: $record), 'filter' => $this->filter()];
+    }
+
+    private function filter(): ?GoodsFilter
+    {
+        $filter = request()->attributes->get(GoodsFilter::class);
+
+        return $filter instanceof GoodsFilter ? $filter : null;
     }
 
     /**

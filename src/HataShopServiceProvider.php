@@ -7,6 +7,8 @@ use Hata\Features\Feature;
 use Hata\Hata;
 use Hata\Support\Localization\ContentLocales;
 use Hata\Support\Settings\SiteSettings;
+use HataShop\Characteristics\CharacteristicIndex;
+use HataShop\Characteristics\Characteristics;
 use HataShop\Console\OrderNumberCommand;
 use HataShop\Delivery\DeliveryMethods;
 use HataShop\Events\OrderCorrected;
@@ -17,8 +19,11 @@ use HataShop\Messages\OrderForCustomer;
 use HataShop\Messages\OrderForTeam;
 use HataShop\Models\Order;
 use HataShop\Payment\PaymentMethods;
+use HataShop\Search\DatabaseSearch;
+use HataShop\Search\GoodsSearch;
 use HataShop\Support\AccountPages;
 use HataShop\Support\Catalogue;
+use HataShop\Support\SearchPages;
 use HataShop\Support\ShopPages;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -35,10 +40,14 @@ class HataShopServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/hata-shop.php', 'hata-shop');
         $this->app->scoped(Catalogue::class);
+        $this->app->scoped(Characteristics::class);
+        $this->app->scoped(CharacteristicIndex::class);
         $this->app->singleton(DeliveryMethods::class);
         $this->app->singleton(PaymentMethods::class);
         $this->app->singleton(ShopPages::class);
         $this->app->singleton(AccountPages::class);
+        $this->app->singleton(SearchPages::class);
+        $this->app->bindIf(GoodsSearch::class, DatabaseSearch::class);
     }
 
     public function boot(): void
@@ -56,16 +65,23 @@ class HataShopServiceProvider extends ServiceProvider
         $this->app->make(SiteSettings::class)
             ->define('shop_delivery', 'hata-shop.delivery', 'array')
             ->define('shop_payment', 'hata-shop.payment', 'array')
-            ->define('shop_phones', 'hata-shop.phones');
+            ->define('shop_phones', 'hata-shop.phones')
+            ->define('shop_filters', 'hata-shop.catalogue.filters', 'array')
+            ->define('shop_filter_counts', 'hata-shop.catalogue.filter_counts', 'bool')
+            ->define('shop_sorts', 'hata-shop.catalogue.sorts', 'array')
+            ->define('shop_sort', 'hata-shop.catalogue.sort')
+            ->define('shop_per_page', 'hata-shop.catalogue.per_page', 'int')
+            ->define('shop_unsold', 'hata-shop.catalogue.unsold', 'bool');
         // each method defines its own settings as it is added
         $this->app->make(DeliveryMethods::class);
         $this->app->make(PaymentMethods::class);
 
-        Hata::publicSources()->add($this->app->make(ShopPages::class))->add($this->app->make(AccountPages::class));
+        Hata::publicSources()->add($this->app->make(ShopPages::class))->add($this->app->make(AccountPages::class))->add($this->app->make(SearchPages::class));
         Hata::homeUsing(self::home(...));
         Hata::features()->category('shop', 'hata-shop::features.category', order: 20);
         Hata::features()->add(Feature::make('cart')->label('hata-shop::features.cart.label')->description('hata-shop::features.cart.description')->category('shop')->order(10));
         Hata::features()->add(Feature::make('quick-order')->label('hata-shop::features.quick_order.label')->description('hata-shop::features.quick_order.description')->category('shop')->order(20));
+        Hata::features()->add(Feature::make('goods-search')->label('hata-shop::features.goods_search.label')->description('hata-shop::features.goods_search.description')->category('shop')->order(25));
         // off until the owner opens sign-up
         Hata::features()->add(Feature::make('customer-accounts')->label('hata-shop::features.customer_accounts.label')->description('hata-shop::features.customer_accounts.description')->category('shop')->default(false)->order(30));
 

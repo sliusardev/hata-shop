@@ -9,6 +9,7 @@ return [
         'shop-orders' => 'Shop orders',
         'shop-categories' => 'Shop categories',
         'shop-products' => 'Shop products',
+        'shop-characteristics' => 'Shop characteristics',
     ],
     'items' => [
         'shop-settings' => [
@@ -38,6 +39,12 @@ return [
             'create' => 'Create products',
             'edit' => 'Edit products',
             'delete' => 'Delete products',
+        ],
+        'shop-characteristics' => [
+            'view' => 'View characteristics',
+            'create' => 'Create characteristics',
+            'edit' => 'Edit characteristics',
+            'delete' => 'Delete characteristics',
         ],
     ],
 ];
