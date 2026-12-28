@@ -215,5 +215,5 @@
 .shop-characteristics dt { color: var(--shop-muted); }
 .shop-characteristics dd { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; overflow-wrap: anywhere; }
 
-.shop-search { display: flex; flex-wrap: wrap; gap: .75rem; max-width: 40rem; margin-bottom: 1.5rem; }
+.shop-search { display: flex; flex-wrap: wrap; gap: .75rem; max-width: 40rem; margin: 1rem 0 1.5rem; }
 .shop-search input { flex: 1 1 14rem; min-width: 0; min-height: 2.75rem; padding: 0 .875rem; border: 1px solid color-mix(in srgb, var(--shop-ink) 55%, transparent); border-radius: .75rem; background: transparent; color: inherit; font-size: 1rem; }
