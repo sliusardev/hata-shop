@@ -17,10 +17,13 @@ and the `_gotcha` field stand there.
 - A switch in the shop's settings, off by default; it works only when the check is set up. Its hint says that a theme's
   own forms must draw the widget.
 - **Hata v0.54.2:** the widget also resets on an event from the page, named for no service (`hata-bot-check-reset`,
-  dispatched inside the form). An answer is good for one call, and the shop's script sends without a new page.
+  dispatched inside the form). An answer is good for one call, and the shop's script sends without a new page. It also
+  loads Cloudflare's script only once a widget is on screen, so a product page with a closed "Buy now" dialog asks
+  Cloudflare for nothing.
 - **Server** (`OrderController`): after the fields are validated and before the order is stored, once a request. The
   repeat of an order already placed (a lost answer) is not asked again. A refusal is a 422 the form shows, counted on
-  "Site security" as public forms' refusals are.
+  "Site security" as a refused sign-up is. Twenty refusals in ten minutes from one address end in 429 without asking
+  Cloudflare, so refused requests cannot be made to flood it.
 - **Forms:** the widget in the package's order form, which the checkout and "Buy now" share; the script sends
   `_bot_check` and asks for a new answer after every attempt that did not leave the page.
 - **Themes:** `docs/setup.md` says what a theme's own form needs. nyam-nyam's two forms get the widget.
