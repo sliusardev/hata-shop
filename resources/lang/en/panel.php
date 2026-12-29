@@ -45,6 +45,7 @@ return [
         'method_name_help' => 'Empty: "Pay online" and the service\'s name.',
         'pay_when' => 'When the buyer pays',
         'pay_at_checkout' => 'At checkout',
+        'pay_hold' => 'At checkout, reserve the sum and take it on confirmation (kept :days days)',
         'pay_after_confirmation' => 'After the order is confirmed, by a link',
         'add_gateway' => 'To take money online, add a payment gateway',
         'instructions' => 'Words for the buyer',

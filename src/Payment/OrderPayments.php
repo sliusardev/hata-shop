@@ -3,7 +3,9 @@
 namespace HataShop\Payment;
 
 use Hata\Models\Payment;
+use Hata\Models\PaymentAttempt;
 use Hata\Models\PaymentGateway;
+use Hata\Payments\AttemptState;
 use Hata\Payments\Cashier;
 use Hata\Payments\Currency;
 use Hata\Payments\PaymentFailed;
@@ -33,6 +35,7 @@ final class OrderPayments
         $taken = (int) $payments->sum('captured_amount');
         $refunded = (int) $payments->sum('refunded_amount');
         $kept = $taken - $refunded;
+        $held = $this->held($order);
 
         return match (true) {
             $payments->contains(fn (Payment $payment): bool => $payment->flag !== null) => OrderPaymentState::NeedsCheck,
@@ -40,7 +43,8 @@ final class OrderPayments
             $refunded > 0 && $kept < $total => $kept === 0 ? OrderPaymentState::Refunded : OrderPaymentState::PartlyRefunded,
             $kept > $total => OrderPaymentState::Overpaid,
             $kept > 0 && $kept === $total => OrderPaymentState::Paid,
-            $taken > 0 => OrderPaymentState::PartlyPaid,
+            $held > 0 && $kept + $held >= $total => OrderPaymentState::Held,
+            $taken > 0 || $held > 0 => OrderPaymentState::PartlyPaid,
             OnlineMethod::is($order->payment_method) && $order->status !== OrderStatus::Cancelled => OrderPaymentState::Awaiting,
             default => null,
         };
@@ -57,12 +61,31 @@ final class OrderPayments
     }
 
     /**
+     * What is reserved on the buyer's card and not yet taken, in minor units.
+     */
+    public function held(Order $order): int
+    {
+        return (int) $this->counted($order)->sum(fn (Payment $payment): int => (int) $payment->attempts
+            ->filter(fn (PaymentAttempt $attempt): bool => $attempt->state === AttemptState::Held)
+            ->sum('amount'));
+    }
+
+    /**
+     * How the money still owed is asked for: a new order's first may be reserved, any other is taken.
+     */
+    public function mode(Order $order): PaymentMode
+    {
+        return $order->payment_moment === PaymentMoment::HoldAtCheckout->value && $order->status === OrderStatus::New
+            && $this->paid($order) === 0 && $this->held($order) === 0 ? PaymentMode::Hold : PaymentMode::Charge;
+    }
+
+    /**
      * What there is to pay, in minor units.
      */
     public function owed(Order $order): int
     {
         return $order->status !== OrderStatus::Cancelled && in_array($this->state($order), [OrderPaymentState::Awaiting, OrderPaymentState::PartlyPaid], true)
-            ? $order->paymentAmount() - $this->paid($order)
+            ? max(0, $order->paymentAmount() - $this->paid($order) - $this->held($order))
             : 0;
     }
 
@@ -80,7 +103,7 @@ final class OrderPayments
             return null;
         }
 
-        $payment = $this->cashier->request($order, $gateway, PaymentMode::Charge);
+        $payment = $this->cashier->request($order, $gateway, $this->mode($order));
         $order->unsetRelation('payments');
 
         return $payment;
@@ -101,7 +124,7 @@ final class OrderPayments
 
         foreach ($order->payments->filter(fn (Payment $payment): bool => $payment->isOpen()) as $payment) {
             try {
-                if ($owed <= 0 || $payment->gateway_id !== $gateway) {
+                if ($owed <= 0 || $payment->gateway_id !== $gateway || $payment->mode !== $this->mode($order)) {
                     $this->cashier->cancel($payment, null);
                 } elseif ($payment->amount !== $owed) {
                     $this->request($order);
@@ -155,7 +178,8 @@ final class OrderPayments
     {
         $state = $this->state($order);
 
-        if ($state === null) {
+        // money still reserved for a cancelled order is the manager's to give back: there is nothing to promise the buyer
+        if ($state === null || ($state === OrderPaymentState::Held && $order->status === OrderStatus::Cancelled)) {
             return null;
         }
 

@@ -4,6 +4,7 @@ namespace HataShop\Payment;
 
 use Hata\Forms\Components\Select;
 use Hata\Hata;
+use Hata\Payments\HoldsPayments;
 use HataShop\Shop;
 
 /**
@@ -45,16 +46,23 @@ final class OnlineMethod extends PaymentMethod
 
     public function defaultInstructions(?string $locale = null): string
     {
-        return $this->when() === PaymentMoment::AfterConfirmation ? (string) __('hata-shop::shop.payment.online.later', [], $locale) : '';
+        return match ($this->when()) {
+            PaymentMoment::AfterConfirmation => (string) __('hata-shop::shop.payment.online.later', [], $locale),
+            PaymentMoment::HoldAtCheckout => (string) __('hata-shop::shop.payment.online.held', [], $locale),
+            PaymentMoment::AtCheckout => '',
+        };
     }
 
     public function settings(): array
     {
+        $days = $this->holdDays();
+
         return [
             Select::make('when')
                 ->label('hata-shop::panel.settings.pay_when')
                 ->options([
                     PaymentMoment::AtCheckout->value => 'hata-shop::panel.settings.pay_at_checkout',
+                    ...$days === null ? [] : [PaymentMoment::HoldAtCheckout->value => (string) __('hata-shop::panel.settings.pay_hold', ['days' => $days])],
                     PaymentMoment::AfterConfirmation->value => 'hata-shop::panel.settings.pay_after_confirmation',
                 ])
                 ->selectablePlaceholder(false),
@@ -63,7 +71,20 @@ final class OnlineMethod extends PaymentMethod
 
     public function when(): PaymentMoment
     {
-        return PaymentMoment::tryFrom((string) $this->setting('when')) ?? PaymentMoment::AtCheckout;
+        $when = PaymentMoment::tryFrom((string) $this->setting('when')) ?? PaymentMoment::AtCheckout;
+
+        // saved for a service that held, which the gateway no longer is
+        return $when === PaymentMoment::HoldAtCheckout && $this->holdDays() === null ? PaymentMoment::AtCheckout : $when;
+    }
+
+    /**
+     * How long the service keeps a hold; null where it cannot hold.
+     */
+    private function holdDays(): ?int
+    {
+        $provider = Hata::payments()->provider($this->gateway['type']);
+
+        return $provider instanceof HoldsPayments ? $provider->holdDays() : null;
     }
 
     /**

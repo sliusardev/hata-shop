@@ -3,6 +3,10 @@
 use App\Models\User;
 use Hata\Actions\Resources\SaveRecord;
 use Hata\Hata;
+use Hata\Models\PaymentGateway;
+use Hata\Payments\AttemptState;
+use Hata\Payments\Cashier;
+use Hata\Payments\Notice;
 use Hata\Resources\NewTranslation;
 use Hata\Resources\Resource;
 use Hata\Resources\Resources;
@@ -14,6 +18,8 @@ use HataShop\Models\Characteristic;
 use HataShop\Models\Order;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
+use HataShop\Payment\OrderPayments;
+use HataShop\Shop;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -275,4 +281,51 @@ function characteristic(array $name, string $kind = 'choice', array $options = [
     }
 
     return Characteristic::query()->create(['name' => $name, 'kind' => $kind, 'options' => $rows, ...$attributes]);
+}
+
+/**
+ * An order of 240 hryvnia paid online.
+ *
+ * @param  array<string, mixed>  $changes
+ */
+function onlineOrder(string $when = 'confirmation', array $changes = []): Order
+{
+    $key = 'online-'.PaymentGateway::query()->value('id');
+    app(SiteSettings::class)->put(['shop_payment' => [$key]]);
+    Shop::paymentMethods()->all();
+    app(SiteSettings::class)->put(["shop_payment_{$key}_when" => $when]);
+
+    return placedOrder(['paymentMethod' => $key, 'email' => 'ann@example.com', ...$changes]);
+}
+
+/**
+ * The buyer pays on the test service's page.
+ */
+function pay(Order $order): void
+{
+    $payment = $order->payments()->latest('id')->firstOrFail();
+    app(Cashier::class)->start($payment);
+    test()->post(route('payments.test', $payment->attempts()->value('reference')), ['answer' => 'pay'])->assertRedirect();
+}
+
+/**
+ * The service tells what became of the order's last attempt.
+ */
+function hears(Order $order, AttemptState $state, ?int $amount = null): Order
+{
+    $attempt = $order->payments()->latest('id')->firstOrFail()->attempts()->latest('id')->firstOrFail();
+    app(Cashier::class)->apply(PaymentGateway::query()->firstOrFail(), new Notice($attempt->reference, null, $state, $amount ?? $attempt->amount, 'UAH'));
+
+    return Order::query()->findOrFail($order->id);
+}
+
+/**
+ * An order of 240 hryvnia whose money is held.
+ */
+function reserved(?int $heard = null): Order
+{
+    $order = onlineOrder('hold');
+    app(OrderPayments::class)->start($order);
+
+    return hears($order, AttemptState::Held, $heard);
 }

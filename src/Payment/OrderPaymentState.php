@@ -12,6 +12,7 @@ enum OrderPaymentState: string
     case PartlyRefunded = 'partly_refunded';
     case Overpaid = 'overpaid';
     case Paid = 'paid';
+    case Held = 'held';
     case PartlyPaid = 'partly_paid';
     case Awaiting = 'awaiting';
 
@@ -27,6 +28,7 @@ enum OrderPaymentState: string
     {
         return match ($this) {
             self::Paid => 'green',
+            self::Held => 'sky',
             self::Awaiting, self::PartlyPaid => 'amber',
             self::NeedsCheck => 'red',
             self::Refunded, self::PartlyRefunded, self::Overpaid => 'zinc',

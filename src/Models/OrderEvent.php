@@ -45,8 +45,8 @@ class OrderEvent extends Model
     public const string PAYMENT_LINK = 'payment_link';
 
     /**
-     * Money was received or given back; `data` holds the `payment`, its `taken` and `refunded` in minor units, its `flag`
-     * and whether the order became `paid` by it.
+     * Money was reserved, received or given back; `data` holds the `payment`, its `held`, `taken` and `refunded` in minor
+     * units, its `flag`, whether a hold was `released` untaken and whether the order became `paid` by it.
      */
     public const string MONEY = 'money';
 

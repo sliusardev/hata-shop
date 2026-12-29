@@ -8,18 +8,14 @@ use Hata\Models\ChannelDelivery;
 use Hata\Models\OutgoingSetting;
 use Hata\Models\Payment;
 use Hata\Models\PaymentGateway;
-use Hata\Payments\Cashier;
 use Hata\Payments\PaymentState;
-use Hata\Support\Settings\SiteSettings;
 use HataShop\Actions\ChangeOrderGoods;
-use HataShop\Actions\ChangeOrderStatus;
-use HataShop\Actions\FollowOrderStatus;
+use HataShop\Actions\MoveOrder;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
 use HataShop\Payment\OrderPayments;
 use HataShop\Payment\OrderPaymentState;
-use HataShop\Shop;
 use Illuminate\Support\Facades\Mail;
 
 beforeEach(function () {
@@ -29,27 +25,12 @@ beforeEach(function () {
     $this->gateway = PaymentGateway::factory()->create();
 });
 
-/**
- * An order of 240 hryvnia paid online.
- *
- * @param  array<string, mixed>  $changes
- */
-function onlineOrder(string $when = 'confirmation', array $changes = []): Order
-{
-    $key = 'online-'.PaymentGateway::query()->value('id');
-    app(SiteSettings::class)->put(['shop_payment' => [$key]]);
-    Shop::paymentMethods()->all();
-    app(SiteSettings::class)->put(["shop_payment_{$key}_when" => $when]);
-
-    return placedOrder(['paymentMethod' => $key, 'email' => 'ann@example.com', ...$changes]);
-}
-
 function move(Order $order, OrderStatus $to): ?string
 {
-    $from = $order->status;
-    expect(app(ChangeOrderStatus::class)->handle($order, $to))->toBeTrue();
+    [$moved, $warning] = app(MoveOrder::class)->handle($order, $to, null);
+    expect($moved)->toBeTrue();
 
-    return app(FollowOrderStatus::class)->handle($order, $from, null);
+    return $warning;
 }
 
 /**
@@ -58,16 +39,6 @@ function move(Order $order, OrderStatus $to): ?string
 function sentMessages(string $key): array
 {
     return ChannelDelivery::query()->get()->filter(fn (ChannelDelivery $delivery): bool => str_contains((string) json_encode($delivery->getAttributes()), $key))->values()->all();
-}
-
-/**
- * The buyer pays on the test service's page.
- */
-function pay(Order $order): void
-{
-    $payment = $order->payments()->latest('id')->firstOrFail();
-    app(Cashier::class)->start($payment);
-    test()->post(route('payments.test', $payment->attempts()->value('reference')), ['answer' => 'pay'])->assertRedirect();
 }
 
 function linksSent(Order $order): int

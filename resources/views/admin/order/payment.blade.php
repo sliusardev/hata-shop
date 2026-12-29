@@ -11,6 +11,9 @@
     <div class="space-y-3" data-test="order-money">
         <flux:badge size="sm" :color="$state->color()">{{ $state->label() }}</flux:badge>
         <dl class="space-y-1">
+            @if ($payments->held($record) > 0)
+                <div class="flex justify-between gap-4"><dt><flux:text>{{ __('hata-shop::orders.money.held') }}</flux:text></dt><dd><flux:text>{{ $payments->money($record, $payments->held($record))->format() }}</flux:text></dd></div>
+            @endif
             <div class="flex justify-between gap-4"><dt><flux:text>{{ __('hata-shop::orders.money.paid') }}</flux:text></dt><dd><flux:text>{{ $payments->money($record, $payments->paid($record))->format() }}</flux:text></dd></div>
             @if ($money['owed']->minor > 0)
                 <div class="flex justify-between gap-4"><dt><flux:text>{{ __('hata-shop::orders.money.left') }}</flux:text></dt><dd><flux:text>{{ $money['owed']->format() }}</flux:text></dd></div>
