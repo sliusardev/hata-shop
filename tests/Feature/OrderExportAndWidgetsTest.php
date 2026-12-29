@@ -76,10 +76,10 @@ it('lists the newest orders, and only for who may see orders', function () {
         ->and(OrdersChartWidget::canView())->toBeFalse();
 });
 
-it('narrows the list by delivery, payment and source', function () {
+it('narrows the list by delivery, payment, payment state and source', function () {
     shopUser(['view']);
 
-    expect(array_map(fn ($filter) => $filter->name ?? null, shopResource('shop-orders')->filters()))->toHaveCount(4);
+    expect(array_map(fn ($filter) => $filter->name ?? null, shopResource('shop-orders')->filters()))->toHaveCount(5);
     $this->get(shopResource('shop-orders')->getUrl())->assertOk()->assertSee('Payment');
 });
 

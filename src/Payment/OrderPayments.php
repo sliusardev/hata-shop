@@ -157,8 +157,16 @@ final class OrderPayments
         return [
             'state' => $state,
             'url' => $payment === null ? null : hata_payment_url($payment),
-            'owed' => Money::fromDecimal(number_format(Currency::toMajor($owed, $order->paymentCurrency()), 2, '.', ''), $order->currency),
+            'owed' => $this->money($order, $owed),
         ];
+    }
+
+    /**
+     * A sum of the order's payments, to show it.
+     */
+    public function money(Order $order, int $minor): Money
+    {
+        return Money::fromDecimal(number_format(Currency::toMajor($minor, $order->paymentCurrency()), 2, '.', ''), $order->currency);
     }
 
     /**

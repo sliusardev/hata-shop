@@ -1,10 +1,18 @@
 <?php
 
 return [
-    'sections' => ['goods' => 'Goods', 'buyer' => 'Buyer and delivery', 'summary' => 'Order', 'history' => 'History'],
+    'sections' => ['payment' => 'Payment', 'goods' => 'Goods', 'buyer' => 'Buyer and delivery', 'summary' => 'Order', 'history' => 'History'],
     'summary' => ['pay' => 'To pay', 'delivery' => 'Delivery', 'no_place' => 'No address given, ask by phone', 'positions' => ':count item|:count items', 'units' => ':count pcs in all', 'pieces' => ':count pcs'],
     'source' => ['cart' => 'Cart', 'quick' => 'Buy now'],
+    'payment_state' => ['needs_check' => 'Needs a check', 'refunded' => 'Refunded', 'partly_refunded' => 'Partly refunded', 'overpaid' => 'More than paid', 'paid' => 'Paid', 'partly_paid' => 'Partly paid', 'awaiting' => 'Awaiting payment'],
     'money' => [
+        'paid' => 'Paid',
+        'left' => 'Left to pay',
+        'link' => 'Link to pay',
+        'open' => 'Open the payment',
+        'sent' => 'The link was sent to the buyer.',
+        'filter' => 'Payment state',
+        'filters' => ['awaiting' => 'Awaiting payment', 'paid' => 'Paid', 'check' => 'Needs a check'],
         'give_back' => 'The order is cancelled, and money for it was received: give it back in "Payments".',
         'copy' => 'The buyer left no email. Send them the link to pay: :url',
         'failed' => 'The link to pay could not be made. :reason',
@@ -22,13 +30,13 @@ return [
     'placeholders' => ['payment_url' => 'Where to pay', 'number' => 'Order number', 'total' => 'Total', 'name' => 'Buyer\'s name', 'phone' => 'Phone', 'delivery' => 'Delivery', 'payment' => 'Payment method', 'comment' => 'Buyer\'s comment', 'goods' => 'Goods with quantities, a line each'],
     'status' => ['new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
     'tabs' => ['all' => 'All', 'new' => 'New', 'confirmed' => 'Confirmed', 'shipped' => 'Shipped', 'completed' => 'Completed', 'cancelled' => 'Cancelled'],
-    'export' => ['number' => 'Number', 'created_at' => 'Date', 'status' => 'Status', 'name' => 'Buyer', 'phone' => 'Phone', 'email' => 'Email', 'goods' => 'Goods', 'total' => 'Total', 'currency' => 'Currency', 'delivery' => 'Delivery', 'payment' => 'Payment', 'source' => 'Source', 'comment' => 'Comment', 'manager_note' => 'Manager\'s note'],
+    'export' => ['payment_state' => 'Payment state', 'paid' => 'Paid', 'number' => 'Number', 'created_at' => 'Date', 'status' => 'Status', 'name' => 'Buyer', 'phone' => 'Phone', 'email' => 'Email', 'goods' => 'Goods', 'total' => 'Total', 'currency' => 'Currency', 'delivery' => 'Delivery', 'payment' => 'Payment', 'source' => 'Source', 'comment' => 'Comment', 'manager_note' => 'Manager\'s note'],
     'widgets' => ['waiting' => 'New orders', 'month_orders' => 'Orders this month', 'month_sum' => 'Sales this month', 'by_day' => 'Orders over 30 days', 'orders' => 'Orders', 'latest' => 'Latest orders'],
     'suspect' => 'Looks like spam',
     'suspect_text' => 'The form\'s hidden field was filled in, as robots do. A browser\'s autofill sometimes does it too, so call the buyer: confirm a real order, cancel any other. The buyer was sent no letter.',
     'status_field' => 'Status',
     'note' => 'Manager\'s note',
-    'actions' => ['change_goods' => 'Change goods', 'goods_saved' => 'The goods are saved', 'confirm' => 'Confirm', 'save' => 'Save', 'stale' => 'The order has been changed meanwhile', 'ship' => 'Mark as shipped', 'complete' => 'Mark as completed', 'change_status' => 'Change status', 'note' => 'Note', 'changed' => 'The status is changed', 'saved' => 'The note is saved', 'note_stale' => 'Someone else has changed the note meanwhile. Copy your text, close this and open it again.', 'erase' => 'Erase the buyer\'s data', 'erase_text' => 'The name, phone, email, delivery, comment, note and the log of messages are erased for good. The number, goods and sums stay. What was already sent to email or messengers stays there.', 'erased' => 'The buyer\'s data is erased'],
+    'actions' => ['payment_link' => 'Send payment link', 'change_goods' => 'Change goods', 'goods_saved' => 'The goods are saved', 'confirm' => 'Confirm', 'save' => 'Save', 'stale' => 'The order has been changed meanwhile', 'ship' => 'Mark as shipped', 'complete' => 'Mark as completed', 'change_status' => 'Change status', 'note' => 'Note', 'changed' => 'The status is changed', 'saved' => 'The note is saved', 'note_stale' => 'Someone else has changed the note meanwhile. Copy your text, close this and open it again.', 'erase' => 'Erase the buyer\'s data', 'erase_text' => 'The name, phone, email, delivery, comment, note and the log of messages are erased for good. The number, goods and sums stay. What was already sent to email or messengers stays there.', 'erased' => 'The buyer\'s data is erased'],
     'goods' => [
         'edit' => 'Product in the admin',
         'item' => 'Product',

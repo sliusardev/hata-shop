@@ -11,6 +11,7 @@ use Hata\Forms\Components\Textarea;
 use Hata\Forms\Components\TextInput;
 use Hata\Forms\Form;
 use Hata\Notifications\Notification;
+use Hata\Payments\PaymentFailed;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Resources\Resource;
 use Hata\Tables\Columns\TextColumn;
@@ -22,11 +23,15 @@ use HataShop\Actions\ChangeOrderGoods;
 use HataShop\Actions\ChangeOrderStatus;
 use HataShop\Actions\EraseOrderBuyer;
 use HataShop\Actions\FollowOrderStatus;
+use HataShop\Actions\SendPaymentLink;
 use HataShop\Cart\Quote;
 use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
 use HataShop\Exports\OrderExporter;
 use HataShop\Models\Order;
+use HataShop\Payment\OnlineMethod;
+use HataShop\Payment\OrderPaymentFilter;
+use HataShop\Payment\OrderPayments;
 use HataShop\Payment\PaymentMethod;
 use HataShop\Shop;
 use Illuminate\Database\Eloquent\Builder;
@@ -103,11 +108,11 @@ class OrderResource extends Resource
     }
 
     /**
-     * With the lines, which the list counts: one query more for a page of any length.
+     * With the lines, which the list counts, and the payments its badge reads: three queries more for a page of any length.
      */
     public function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('items');
+        return parent::getEloquentQuery()->with(['items', 'payments.attempts']);
     }
 
     public function filters(): array
@@ -118,6 +123,9 @@ class OrderResource extends Resource
             DateFilter::make('created_at')->label('hata-shop::orders.export.created_at'),
             SelectFilter::make('delivery_method')->label('hata-shop::orders.export.delivery')->options(self::labels(Shop::deliveryMethods()->all())),
             SelectFilter::make('payment_method')->label('hata-shop::orders.export.payment')->options(self::labels(Shop::paymentMethods()->all())),
+            SelectFilter::make('payment_state')->label('hata-shop::orders.money.filter')
+                ->options(array_combine(['awaiting', 'paid', 'check'], array_map(fn (string $state): string => "hata-shop::orders.money.filters.{$state}", ['awaiting', 'paid', 'check'])))
+                ->query(fn (Builder $query, string $value) => OrderPaymentFilter::apply($query, $value)),
             SelectFilter::make('source')->label('hata-shop::orders.export.source')->options(array_combine($sources,
                 array_map(fn (string $source): string => (string) __("hata-shop::orders.source.{$source}"), $sources))),
         ];
@@ -130,6 +138,9 @@ class OrderResource extends Resource
         return [
             Section::make('hata-shop::orders.sections.summary')->schema([$card('summary')]),
             Section::make('hata-shop::orders.sections.goods')->schema([$card('goods')]),
+            Section::make('hata-shop::orders.sections.payment')->schema([
+                $card('payment')->visible(fn (?Model $record): bool => $record instanceof Order && app(OrderPayments::class)->state($record) !== null),
+            ])->aside(),
             Section::make('hata-shop::orders.sections.buyer')->schema([$card('buyer')])->aside(),
             Section::make('hata-shop::orders.sections.history')->schema([$card('history')])->aside(),
         ];
@@ -256,6 +267,25 @@ class OrderResource extends Resource
                     if (! app(ChangeOrderGoods::class)->handle($record, $data['lines'] ?? [], (int) auth()->id(), (string) ($arguments['from'] ?? ''))) {
                         $action->failure();
                     }
+                }),
+            Action::make('paymentLink')
+                ->label('hata-shop::orders.actions.payment_link')
+                ->icon('link')
+                ->inMenu()
+                ->authorize($allowed)
+                ->visible(fn (Order $record): bool => OnlineMethod::is($record->payment_method) && $record->status !== OrderStatus::Cancelled && app(OrderPayments::class)->owed($record) > 0)
+                ->action(function (Order $record): void {
+                    try {
+                        $url = app(SendPaymentLink::class)->handle($record, (int) auth()->id());
+                    } catch (PaymentFailed $exception) {
+                        Notification::make()->title($exception->text())->danger()->send();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title((string) __(filled($record->email) ? 'hata-shop::orders.money.sent' : 'hata-shop::orders.money.copy', ['url' => $url]))
+                        ->success()->persistent()->send();
                 }),
             Action::make('note')
                 ->label('hata-shop::orders.actions.note')

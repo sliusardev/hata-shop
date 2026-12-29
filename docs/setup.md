@@ -267,3 +267,12 @@ And of the catalogue, for a menu, cards or chips (`HataShop\Shop::catalogue()`, 
 - `->count($category)`: how many products its page lists
 
 A product describes itself to search engines (schema.org `Product`, an `Offer` for each variant sold) whatever draws it.
+
+## Taking money online
+
+1. Add a gateway in "Payment gateways" (Hata's; monobank, WayForPay, LiqPay, Stripe, PayPal, Paddle or your own class).
+2. In the shop's settings, "Payment", tick its method and say when the buyer pays: at checkout or after confirmation.
+3. The queue and the cron must run: money received is told by a queued listener, and `hata:payments-check` asks the
+   service about what it did not say.
+
+A gateway in test mode is not offered to buyers in production.

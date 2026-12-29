@@ -50,14 +50,15 @@ note saved over one someone else has changed meanwhile is refused, and the dialo
 - A row of the list: number and date, status, buyer and phone, how many pieces and positions, total, delivery; a click
   on it opens the order. What was ordered, with its pictures, is on the order's page alone.
 - List: a tab per status with counts; search by number, name, phone (typed any way); filters by date, delivery, payment,
-  source.
+  payment state (awaiting payment, paid, needs a check; an order paid another way is in none) and source.
+- A badge of the payment's state stands beside the status; the list costs three queries more, whatever the rows.
 - Export (XLSX, CSV): a row an order, goods in one cell; the note is off by default (`Exports\OrderExporter`).
 
 | Permission | Gives |
 |---|---|
 | `shop-orders.view` | the list, the card, the bell, the dashboard widgets |
 | `shop-orders.export` | export |
-| `shop-order-changes.edit` | status, note and goods |
+| `shop-order-changes.edit` | status, note, goods and "Send payment link" |
 | `shop-order-messages.send` | "Send again" |
 | `shop-order-buyers.erase` | "Erase the buyer's data" |
 
@@ -94,6 +95,11 @@ Money is read from Hata's payments of the order (`delivery-payment.md`); the sho
 - **Money received** is heard from `PaymentChanged` by a queued listener (`Listeners\RecordPayment`): a history line
   with what was taken and given back; once the order is paid, `shop.order-paid` and the bell; a flagged payment rings
   the bell. A lost event costs those, never the order's state.
+
+**The card** has a block "Payment" where there is something to say: the state, paid and left, the link to copy, and for
+`payments.view` a link to the payment, where money is given back (`payments.manage`). **"Send payment link"** (the header's
+menu) is offered for an online method with something owed on an order not cancelled; each press sends the letter again,
+or shows the address when the buyer left no email. The export has the state and the sum paid, off at the start.
 
 ## Erasing the buyer
 
