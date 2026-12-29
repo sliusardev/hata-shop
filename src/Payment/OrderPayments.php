@@ -41,7 +41,7 @@ final class OrderPayments
             $kept > $total => OrderPaymentState::Overpaid,
             $kept > 0 && $kept === $total => OrderPaymentState::Paid,
             $taken > 0 => OrderPaymentState::PartlyPaid,
-            OnlineMethod::is($order->payment_method) => OrderPaymentState::Awaiting,
+            OnlineMethod::is($order->payment_method) && $order->status !== OrderStatus::Cancelled => OrderPaymentState::Awaiting,
             default => null,
         };
     }
@@ -61,7 +61,7 @@ final class OrderPayments
      */
     public function owed(Order $order): int
     {
-        return in_array($this->state($order), [OrderPaymentState::Awaiting, OrderPaymentState::PartlyPaid], true)
+        return $order->status !== OrderStatus::Cancelled && in_array($this->state($order), [OrderPaymentState::Awaiting, OrderPaymentState::PartlyPaid], true)
             ? $order->paymentAmount() - $this->paid($order)
             : 0;
     }
@@ -97,15 +97,26 @@ final class OrderPayments
         $gateway = OnlineMethod::gatewayId($order->payment_method);
         $owed = $this->owed($order);
 
+        $refused = null;
+
         foreach ($order->payments->filter(fn (Payment $payment): bool => $payment->isOpen()) as $payment) {
-            if ($order->status === OrderStatus::Cancelled || $owed <= 0 || $payment->gateway_id !== $gateway) {
-                $this->cashier->cancel($payment, null);
-            } elseif ($payment->amount !== $owed) {
-                $this->request($order);
+            try {
+                if ($owed <= 0 || $payment->gateway_id !== $gateway) {
+                    $this->cashier->cancel($payment, null);
+                } elseif ($payment->amount !== $owed) {
+                    $this->request($order);
+                }
+            } catch (PaymentFailed $exception) {
+                // one payment whose money has just arrived must not leave the others open
+                $refused = $exception;
             }
         }
 
         $order->unsetRelation('payments');
+
+        if ($refused !== null) {
+            throw $refused;
+        }
     }
 
     /**
@@ -150,7 +161,7 @@ final class OrderPayments
 
         $owed = $this->owed($order);
         $gateway = OnlineMethod::gatewayId($order->payment_method);
-        $payment = $owed > 0 && $order->status !== OrderStatus::Cancelled && ! $order->looksLikeSpam()
+        $payment = $owed > 0 && ! $order->looksLikeSpam()
             ? $order->payments->first(fn (Payment $payment): bool => $payment->gateway_id === $gateway && $payment->isOpen())
             : null;
 

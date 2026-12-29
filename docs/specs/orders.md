@@ -85,16 +85,24 @@ Money is read from Hata's payments of the order (`delivery-payment.md`); the sho
 
 - **Leaving `new`** for confirmed, shipped or completed, with something owed on an online method and no link sent yet:
   the payment is made and the buyer gets "Pay for the order", if it was to be paid after confirmation or the buyer was
-  never taken to a service (`Actions\FollowOrderStatus`, `SendPaymentLink`). Without an email, or when no payment can be
-  made, the status changes all the same and the manager is told.
-- **Cancelling** closes the open payments. Money taken stays; the manager is told to give it back.
+  never taken to a service (a start that failed counts as never taken; `Actions\FollowOrderStatus`, `SendPaymentLink`).
+  Without an email, with the letter switched off, or when no payment can be made, the status changes all the same and the
+  manager is told.
+- **Cancelling** closes the open payments, and nothing is asked of a cancelled order: with nothing taken it has no
+  payment state at all. Money taken stays; the manager is told to give it back.
 - **Changing the goods** brings an open payment to the new sum and cancels one for money no longer owed. Nothing is sent.
 - **The buyer** sees on the thank-you page and in the account: what is to pay or left, "Paid", or what was given back,
   and "Pay" while there is a payment to pay. A page makes no payment. A theme's view gets `$money`: `state`, `url`,
   `owed`, or null.
 - **Money received** is heard from `PaymentChanged` by a queued listener (`Listeners\RecordPayment`): a history line
   with what was taken and given back; once the order is paid, `shop.order-paid` and the bell; a flagged payment rings
-  the bell. A lost event costs those, never the order's state.
+  the bell. Only money that came in pays an order: an extra payment given back tells nobody it is paid again. A lost
+  event costs those, never the order's state.
+- **Every change of money** brings the order's open payments to what it now owes: a link must not take money for an
+  order that was refunded, or paid by another payment.
+- **A suspect order** still new is sent no link, by any way.
+- Beside a link to pay, the letter and the pages show the owner's own words of the method only, never the usual "we will
+  send a link".
 
 **The card** has a block "Payment" where there is something to say: the state, paid and left, the link to copy, and for
 `payments.view` a link to the payment, where money is given back (`payments.manage`). **"Send payment link"** (the header's

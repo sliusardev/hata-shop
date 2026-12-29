@@ -23,7 +23,8 @@ final class OrderPaymentFilter
     public static function apply(Builder $query, string $value): void
     {
         // an order's total in the minor units of the shop's currency
-        $total = 'shop_orders.total * ?';
+        // rounded: SQLite multiplies decimals as floating point
+        $total = 'round(shop_orders.total * ?)';
         $minor = [10 ** Currency::decimals(Shop::currency())];
         $kept = '(select coalesce(sum(captured_amount - refunded_amount), 0) from payments where '.self::OF_ORDER.self::real().')';
         $flagged = fn (QueryBuilder $payments) => self::payments($payments)->whereNotNull('flag');

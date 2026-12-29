@@ -6,6 +6,7 @@ use Hata\Tables\Columns\TextColumn;
 use Hata\Tables\Columns\ViewColumn;
 use Hata\Widgets\TableWidget;
 use HataShop\Models\Order;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -20,6 +21,14 @@ class LatestOrdersWidget extends TableWidget
     protected static ?int $sort = 3;
 
     protected ?string $heading = 'hata-shop::orders.widgets.latest';
+
+    /**
+     * With the payments the status badge reads.
+     */
+    public function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->with('payments.attempts');
+    }
 
     public function table(): array
     {

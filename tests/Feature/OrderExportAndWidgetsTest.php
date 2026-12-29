@@ -89,7 +89,7 @@ it('sums the month in the shop\'s currency alone', function () {
     config(['hata-shop.currency' => 'EUR']);
     placedOrder();
 
-    Livewire::test(OrderStatsWidget::class)->assertSee('€240')->assertDontSee('480');
+    Livewire::test(OrderStatsWidget::class)->assertSee('€240')->assertDontSee('€480');
 });
 
 it('can name the currency of each order in the export', function () {

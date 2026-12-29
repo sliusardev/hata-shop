@@ -7,8 +7,10 @@
     <div class="shop-paying">
         @if ($payment !== null)
             <p><b>{{ __('hata-shop::shop.checkout.payment') }}:</b> {{ $payment->label() }}</p>
-            @if ($payment->instructions() !== '' && (($money ?? null) === null || $money['state'] === HataShop\Payment\OrderPaymentState::Awaiting))
-                <p class="shop-pay-text">{{ $payment->instructions() }}</p>
+            {{-- beside a link to pay only the owner's own words: the usual ones promise a link --}}
+            @php($words = ($money['url'] ?? null) === null ? $payment->instructions() : $payment->writtenInstructions())
+            @if ($words !== '' && (($money ?? null) === null || $money['state'] === HataShop\Payment\OrderPaymentState::Awaiting))
+                <p class="shop-pay-text">{{ $words }}</p>
             @endif
         @endif
         @include('hata-shop::site.partials.money')

@@ -3,6 +3,7 @@
 namespace HataShop\Actions;
 
 use Hata\Models\Payment;
+use Hata\Models\PaymentAttempt;
 use Hata\Payments\PaymentFailed;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
@@ -37,9 +38,7 @@ final class FollowOrderStatus
                 return null;
             }
 
-            $url = $this->link->handle($order, $userId);
-
-            return filled($order->email) ? null : (string) __('hata-shop::orders.money.copy', ['url' => $url]);
+            return $this->link->toPassOn($order, $this->link->handle($order, $userId));
         } catch (PaymentFailed $exception) {
             return (string) __('hata-shop::orders.money.failed', ['reason' => $exception->text()]);
         } catch (Throwable $exception) {
@@ -61,6 +60,6 @@ final class FollowOrderStatus
             && $this->payments->owed($order) > 0
             && ! $order->events()->where('type', OrderEvent::PAYMENT_LINK)->exists()
             && ($order->payment_moment === PaymentMoment::AfterConfirmation->value
-                || $order->payments->every(fn (Payment $payment): bool => $payment->attempts->isEmpty()));
+                || $order->payments->every(fn (Payment $payment): bool => $payment->attempts->every(fn (PaymentAttempt $attempt): bool => $attempt->isUnopened())));
     }
 }

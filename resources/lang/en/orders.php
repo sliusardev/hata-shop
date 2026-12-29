@@ -13,6 +13,8 @@ return [
         'sent' => 'The link was sent to the buyer.',
         'filter' => 'Payment state',
         'filters' => ['awaiting' => 'Awaiting payment', 'paid' => 'Paid', 'check' => 'Needs a check'],
+        'off' => 'The letter to the buyer is switched off in "Messages". Send them the link to pay: :url',
+        'suspect' => 'The order looks like spam: confirm it first.',
         'give_back' => 'The order is cancelled, and money for it was received: give it back in "Payments".',
         'copy' => 'The buyer left no email. Send them the link to pay: :url',
         'failed' => 'The link to pay could not be made. :reason',

@@ -3,6 +3,7 @@
 namespace HataShop\Actions;
 
 use Hata\Hata;
+use Hata\Models\OutgoingSetting;
 use Hata\Models\PaymentGateway;
 use Hata\Payments\PaymentFailed;
 use HataShop\Messages\OrderPaymentDue;
@@ -31,6 +32,11 @@ final class SendPaymentLink
             throw PaymentFailed::because('off');
         }
 
+        // a suspect order is asked for no money until a person has confirmed it
+        if ($order->looksLikeSpam()) {
+            throw new PaymentFailed((string) __('hata-shop::orders.money.suspect'));
+        }
+
         // nobody is sent to a test gateway's page in production: it is not there
         if ($gateway === null || ($gateway->test_mode && app()->isProduction())) {
             throw PaymentFailed::because('gateway_off');
@@ -45,5 +51,19 @@ final class SendPaymentLink
         }
 
         return hata_payment_url($payment);
+    }
+
+    /**
+     * What the manager is told when no letter carries the link to the buyer; null when one does.
+     */
+    public function toPassOn(Order $order, string $url): ?string
+    {
+        $reason = match (true) {
+            blank($order->email) => 'copy',
+            ! OutgoingSetting::for(OrderPaymentDue::key())->is_active => 'off',
+            default => null,
+        };
+
+        return $reason === null ? null : (string) __("hata-shop::orders.money.{$reason}", ['url' => $url]);
     }
 }

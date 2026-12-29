@@ -48,9 +48,18 @@ abstract class PaymentMethod implements Entry
      */
     public function instructions(?string $locale = null): string
     {
+        return $this->writtenInstructions($locale) ?: $this->defaultInstructions($locale);
+    }
+
+    /**
+     * The owner's own words alone: what stands beside a link to pay, where the method's usual words (that one will be
+     * sent) would be untrue.
+     */
+    public function writtenInstructions(?string $locale = null): string
+    {
         $written = config("hata-shop.payment_instructions.{$this->key}");
         $text = is_array($written) ? ($written[$locale ?? app()->getLocale()] ?? null) : null;
 
-        return is_string($text) && trim($text) !== '' ? trim($text) : $this->defaultInstructions($locale);
+        return is_string($text) ? trim($text) : '';
     }
 }

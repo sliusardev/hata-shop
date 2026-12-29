@@ -38,6 +38,13 @@ final class RecordPayment implements ShouldQueue
             return $order === null || $payment === null ? null : $this->record($order, $payment);
         });
 
+        // money received or given back changes what is owed, whichever payment it came on: an open link must not take more
+        $order = Order::query()->find($payment->subject_id);
+
+        if ($order !== null) {
+            rescue(fn () => $this->payments->sync($order));
+        }
+
         if ($told === null) {
             return;
         }
@@ -68,7 +75,8 @@ final class RecordPayment implements ShouldQueue
             return null;
         }
 
-        $paid = $this->payments->state($order) === OrderPaymentState::Paid && ! $lines->contains('paid', true);
+        // only money that came in pays an order: one paid again because an extra payment went back is no news
+        $paid = $data['taken'] > (int) $lines->max('taken') && $this->payments->state($order) === OrderPaymentState::Paid && ! $lines->contains('paid', true);
         $flagged = $data['flag'] !== null && ! $lines->contains('flag', $data['flag']);
 
         $order->events()->create(['type' => OrderEvent::MONEY, 'data' => [...$data, 'paid' => $paid]]);

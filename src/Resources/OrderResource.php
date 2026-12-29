@@ -273,7 +273,7 @@ class OrderResource extends Resource
                 ->icon('link')
                 ->inMenu()
                 ->authorize($allowed)
-                ->visible(fn (Order $record): bool => OnlineMethod::is($record->payment_method) && $record->status !== OrderStatus::Cancelled && app(OrderPayments::class)->owed($record) > 0)
+                ->visible(fn (Order $record): bool => OnlineMethod::is($record->payment_method) && ! $record->looksLikeSpam() && app(OrderPayments::class)->owed($record) > 0)
                 ->action(function (Order $record): void {
                     try {
                         $url = app(SendPaymentLink::class)->handle($record, (int) auth()->id());
@@ -284,7 +284,7 @@ class OrderResource extends Resource
                     }
 
                     Notification::make()
-                        ->title((string) __(filled($record->email) ? 'hata-shop::orders.money.sent' : 'hata-shop::orders.money.copy', ['url' => $url]))
+                        ->title(app(SendPaymentLink::class)->toPassOn($record, $url) ?? (string) __('hata-shop::orders.money.sent'))
                         ->success()->persistent()->send();
                 }),
             Action::make('note')
