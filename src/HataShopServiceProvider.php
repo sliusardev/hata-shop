@@ -3,6 +3,7 @@
 namespace HataShop;
 
 use Hata\Contracts\HataUser;
+use Hata\Events\PaymentChanged;
 use Hata\Features\Feature;
 use Hata\Hata;
 use Hata\Models\PaymentGateway;
@@ -14,10 +15,13 @@ use HataShop\Console\OrderNumberCommand;
 use HataShop\Delivery\DeliveryMethods;
 use HataShop\Events\OrderCorrected;
 use HataShop\Events\OrderPlaced;
+use HataShop\Listeners\RecordPayment;
 use HataShop\Listeners\RingTheBell;
 use HataShop\Listeners\SendOrderMessages;
 use HataShop\Messages\OrderForCustomer;
 use HataShop\Messages\OrderForTeam;
+use HataShop\Messages\OrderPaid;
+use HataShop\Messages\OrderPaymentDue;
 use HataShop\Models\Order;
 use HataShop\Payment\Gateways;
 use HataShop\Payment\PaymentMethods;
@@ -62,7 +66,9 @@ class HataShopServiceProvider extends ServiceProvider
         Event::listen(OrderPlaced::class, RingTheBell::class);
         Event::listen([OrderPlaced::class, OrderCorrected::class], SendOrderMessages::class);
         Relation::morphMap(['shop_order' => Order::class]);
-        Hata::outbox()->add(OrderForTeam::class)->add(OrderForCustomer::class);
+        Hata::outbox()->add(OrderForTeam::class)->add(OrderForCustomer::class)
+            ->add(OrderPaymentDue::class)->add(OrderPaid::class);
+        Event::listen(PaymentChanged::class, RecordPayment::class);
         PaymentGateway::saved(Gateways::forget(...));
         PaymentGateway::deleted(Gateways::forget(...));
 

@@ -78,6 +78,23 @@ note saved over one someone else has changed meanwhile is refused, and the dialo
 - Not offered when the order's currency is not the shop's now.
 - Nobody is told: no letter, channel message or bell. The thank-you page, export and widgets show the new goods.
 
+## Payment
+
+Money is read from Hata's payments of the order (`delivery-payment.md`); the shop writes them only through `Cashier`.
+
+- **Leaving `new`** for confirmed, shipped or completed, with something owed on an online method and no link sent yet:
+  the payment is made and the buyer gets "Pay for the order", if it was to be paid after confirmation or the buyer was
+  never taken to a service (`Actions\FollowOrderStatus`, `SendPaymentLink`). Without an email, or when no payment can be
+  made, the status changes all the same and the manager is told.
+- **Cancelling** closes the open payments. Money taken stays; the manager is told to give it back.
+- **Changing the goods** brings an open payment to the new sum and cancels one for money no longer owed. Nothing is sent.
+- **The buyer** sees on the thank-you page and in the account: what is to pay or left, "Paid", or what was given back,
+  and "Pay" while there is a payment to pay. A page makes no payment. A theme's view gets `$money`: `state`, `url`,
+  `owed`, or null.
+- **Money received** is heard from `PaymentChanged` by a queued listener (`Listeners\RecordPayment`): a history line
+  with what was taken and given back; once the order is paid, `shop.order-paid` and the bell; a flagged payment rings
+  the bell. A lost event costs those, never the order's state.
+
 ## Erasing the buyer
 
 "Erase the buyer's data" (the header's menu, `completed` and `cancelled`, after a question) is for a buyer who asks to be

@@ -5,11 +5,13 @@ namespace HataShop\Payment;
 use Hata\Models\Payment;
 use Hata\Models\PaymentGateway;
 use Hata\Payments\Cashier;
+use Hata\Payments\Currency;
 use Hata\Payments\PaymentFailed;
 use Hata\Payments\PaymentMode;
 use Hata\Payments\Redirect;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
+use HataShop\Support\Money;
 use Illuminate\Support\Collection;
 use Throwable;
 
@@ -96,7 +98,7 @@ final class OrderPayments
         $owed = $this->owed($order);
 
         foreach ($order->payments->filter(fn (Payment $payment): bool => $payment->isOpen()) as $payment) {
-            if ($owed <= 0 || $payment->gateway_id !== $gateway) {
+            if ($order->status === OrderStatus::Cancelled || $owed <= 0 || $payment->gateway_id !== $gateway) {
                 $this->cashier->cancel($payment, null);
             } elseif ($payment->amount !== $owed) {
                 $this->request($order);
@@ -131,6 +133,32 @@ final class OrderPayments
 
             return null;
         }
+    }
+
+    /**
+     * What the buyer is shown of the money, with the address to pay at while there is a payment to pay. It makes nothing.
+     *
+     * @return array{state: OrderPaymentState, url: string|null, owed: Money}|null
+     */
+    public function forBuyer(Order $order): ?array
+    {
+        $state = $this->state($order);
+
+        if ($state === null) {
+            return null;
+        }
+
+        $owed = $this->owed($order);
+        $gateway = OnlineMethod::gatewayId($order->payment_method);
+        $payment = $owed > 0 && $order->status !== OrderStatus::Cancelled && ! $order->looksLikeSpam()
+            ? $order->payments->first(fn (Payment $payment): bool => $payment->gateway_id === $gateway && $payment->isOpen())
+            : null;
+
+        return [
+            'state' => $state,
+            'url' => $payment === null ? null : hata_payment_url($payment),
+            'owed' => Money::fromDecimal(number_format(Currency::toMajor($owed, $order->paymentCurrency()), 2, '.', ''), $order->currency),
+        ];
     }
 
     /**

@@ -10,6 +10,7 @@ use Hata\Forms\Components\Select;
 use Hata\Forms\Components\Textarea;
 use Hata\Forms\Components\TextInput;
 use Hata\Forms\Form;
+use Hata\Notifications\Notification;
 use Hata\Resources\RelationManagers\DeliveriesRelationManager;
 use Hata\Resources\Resource;
 use Hata\Tables\Columns\TextColumn;
@@ -20,6 +21,7 @@ use Hata\Tables\Tab;
 use HataShop\Actions\ChangeOrderGoods;
 use HataShop\Actions\ChangeOrderStatus;
 use HataShop\Actions\EraseOrderBuyer;
+use HataShop\Actions\FollowOrderStatus;
 use HataShop\Cart\Quote;
 use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
@@ -153,7 +155,21 @@ class OrderResource extends Resource
         }
 
         $allowed = fn (): bool => auth()->user()?->can('shop-order-changes.edit') === true;
-        $change = fn (Order $order, OrderStatus $to, ?OrderStatus $expected = null): bool => app(ChangeOrderStatus::class)->handle($order, $to, (int) auth()->id(), $expected);
+        $change = function (Order $order, OrderStatus $to, ?OrderStatus $expected = null): bool {
+            $from = $expected ?? $order->status;
+
+            if (! app(ChangeOrderStatus::class)->handle($order, $to, (int) auth()->id(), $expected)) {
+                return false;
+            }
+
+            $warning = app(FollowOrderStatus::class)->handle($order, $from, (int) auth()->id());
+
+            if ($warning !== null) {
+                Notification::make()->title($warning)->warning()->persistent()->send();
+            }
+
+            return true;
+        };
 
         // one button per step, so a page left open cannot push an order that has moved on
         $step = fn (string $name, OrderStatus $from): Action => Action::make($name)

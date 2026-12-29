@@ -15,6 +15,7 @@ use HataShop\Models\Customer;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
 use HataShop\Models\OrderItem;
+use HataShop\Payment\OrderPayments;
 use HataShop\Shop;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -132,6 +133,7 @@ final class AccountPages extends PrivatePages
 
         return $this->draw('order', $user, fn (string $code): ?string => $this->orderUrl($order, $code), (string) __('hata-shop::shop.account.order', ['number' => $order->number]), [
             'order' => $order,
+            'money' => app(OrderPayments::class)->forBuyer($order),
             'steps' => self::steps($order),
             'pictures' => $pictures,
             'links' => $links,

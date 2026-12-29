@@ -46,7 +46,17 @@ return [
         'on_delivery' => ['label' => 'Pay on delivery', 'instructions' => 'Pay for the order when you receive it.'],
         'card' => ['label' => 'Transfer to a card', 'instructions' => 'The manager sends the card number after confirming the order.'],
         'bank' => ['label' => 'Bank transfer', 'instructions' => 'The manager sends an invoice with the bank details after confirming the order.'],
+        'state' => [
+            'awaiting' => 'To pay: :sum',
+            'partly_paid' => 'Left to pay: :sum',
+            'paid' => 'Paid',
+            'overpaid' => 'Paid',
+            'refunded' => 'The money was given back',
+            'partly_refunded' => 'A part of the money was given back',
+            'needs_check' => 'We are checking the payment',
+        ],
         'online' => [
+            'pay' => 'Pay',
             'label' => 'Pay online (:service)',
             'gone' => 'Online payment',
             'later' => 'We will confirm the order and send you a link to pay.',
@@ -158,6 +168,9 @@ return [
     ],
     'messages' => [
         'corrected' => 'Corrected:',
+        'awaiting' => 'awaiting payment',
+        'payment' => ['subject' => 'Pay for order №{number}', 'intro' => '{name}, your order for {total} is confirmed. You can pay for it online.'],
+        'paid' => ['subject' => 'Order №{number} is paid', 'intro' => 'The money for the order has been received.', 'short' => "✅ *Order №{number} is paid · {total}*\n\n👤 {name}"],
         'suspect' => 'Looks like spam:',
         'team' => ['subject' => 'Order №{number}, {name}, {total}', 'intro' => 'A new order from the site.', 'short' => "🛒 *Order №{number} · {total}*\n\n👤 {name}\n📞 `{phone}`\n🚚 {delivery}\n💳 {payment}\n💬 {comment}\n\n{goods}"],
         'customer' => ['subject' => 'Order №{number} received', 'intro' => 'Thank you for your order, {name}!', 'outro' => 'A manager will call you shortly to confirm the details.'],

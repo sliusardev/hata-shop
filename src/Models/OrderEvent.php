@@ -39,6 +39,17 @@ class OrderEvent extends Model
      */
     public const string ERASED = 'erased';
 
+    /**
+     * The buyer was told where to pay; `data` holds the `payment`.
+     */
+    public const string PAYMENT_LINK = 'payment_link';
+
+    /**
+     * Money was received or given back; `data` holds the `payment`, its `taken` and `refunded` in minor units, its `flag`
+     * and whether the order became `paid` by it.
+     */
+    public const string MONEY = 'money';
+
     public const null UPDATED_AT = null;
 
     protected $table = 'shop_order_events';

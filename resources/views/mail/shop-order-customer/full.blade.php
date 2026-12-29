@@ -17,6 +17,9 @@
             @endif
         </x-hata::mail.panel>
     @endif
+    @if ($payUrl !== null)
+        <x-hata::mail.button :url="$payUrl">{{ __('hata-shop::shop.payment.online.pay') }}</x-hata::mail.button>
+    @endif
     @if ($outro !== '')
         <p style="margin:20px 0 0;white-space:pre-line;">{{ $outro }}</p>
     @endif
