@@ -4,6 +4,8 @@ use Hata\Hata;
 use Hata\Models\Payment;
 use Hata\Models\PaymentGateway;
 use Hata\Payments\AttemptState;
+use Hata\Payments\Cashier;
+use Hata\Payments\Notice;
 use Hata\Payments\PaymentFailed;
 use Hata\Payments\PaymentMode;
 use Hata\Payments\PaymentOperation;
@@ -11,6 +13,7 @@ use Hata\Payments\PaymentState;
 use HataShop\Actions\ChangeOrderGoods;
 use HataShop\Actions\ChangeOrderStatus;
 use HataShop\Actions\MoveOrder;
+use HataShop\Actions\SendPaymentLink;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
@@ -163,4 +166,71 @@ it('shows why in the admin and keeps the status when the service refuses', funct
         ->assertNotNotified(__('hata-shop::orders.actions.changed'));
 
     expect($order->fresh()->status)->toBe(OrderStatus::New);
+});
+
+/**
+ * The buyer opened the service twice, and both times the money was reserved.
+ */
+function reservedTwice(): Order
+{
+    $order = onlineOrder('hold');
+    app(OrderPayments::class)->start($order);
+    $order = hears($order, AttemptState::Expired);
+    app(Cashier::class)->start(Payment::query()->sole());
+
+    foreach (Payment::query()->sole()->attempts()->oldest('id')->get() as $attempt) {
+        app(Cashier::class)->apply(PaymentGateway::query()->firstOrFail(), new Notice($attempt->reference, null, AttemptState::Held, $attempt->amount, 'UAH'));
+    }
+
+    return Order::query()->findOrFail($order->id);
+}
+
+it('releases every hold of a payment when the order is cancelled', function () {
+    $order = reservedTwice();
+
+    moveFrom($order, OrderStatus::Cancelled);
+
+    expect(FakeHoldProvider::$calls)->toBe([['release', 24000], ['release', 24000]])
+        ->and(Payment::query()->sole()->attempts()->where('state', AttemptState::Held)->count())->toBe(0);
+});
+
+it('sends a new link when confirming closes or finds dead the one sent', function (bool $expired) {
+    $order = onlineOrder('hold');
+    app(SendPaymentLink::class)->handle($order, null);
+
+    if ($expired) {
+        app(Cashier::class)->start(Payment::query()->sole());
+        $order = hears(hears($order, AttemptState::Held), AttemptState::Released);
+    }
+
+    moveFrom($order, OrderStatus::Confirmed);
+    $last = $order->events()->where('type', OrderEvent::PAYMENT_LINK)->get()->last();
+
+    expect($order->events()->where('type', OrderEvent::PAYMENT_LINK)->count())->toBe(2)
+        ->and(Payment::query()->findOrFail($last->data['payment'])->isOpen())->toBeTrue();
+})->with(['not paid' => false, 'the hold ended' => true]);
+
+it('does not keep an order where it is when the gateway cannot be used', function (Closure $break, OrderStatus $to) {
+    $order = reserved();
+    $break();
+
+    [$moved, $warning] = moveFrom($order, $to);
+
+    expect($moved)->toBeTrue()->and($order->status)->toBe($to)->and($warning)->not->toBeNull();
+})->with([
+    'the service is gone' => [fn () => PaymentGateway::query()->update(['type' => 'nobody'])],
+    'the keys are refused' => [fn () => FakeHoldProvider::$answer = 'keys'],
+    'the hold is past its time' => [function () {
+        test()->travel(40)->days();
+        FakeHoldProvider::$answer = 'refuse';
+    }],
+])->with([OrderStatus::Confirmed, OrderStatus::Cancelled]);
+
+it('tells a buyer of a cancelled order nothing of a confirmation', function () {
+    $order = reserved();
+    FakeHoldProvider::$answer = 'silent';
+
+    moveFrom($order, OrderStatus::Cancelled);
+
+    expect(app(OrderPayments::class)->forBuyer($order->load('payments.attempts')))->toBeNull();
 });

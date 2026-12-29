@@ -110,3 +110,26 @@ it('records a hold that ended', function () {
     Livewire::test('hata::admin.resources.edit', ['resource' => 'shop-orders', 'record' => $order->id])
         ->assertSee(__('hata-shop::orders.history.released'));
 });
+
+it('does not ask to confirm by a date when the reserved sum is wrong', function () {
+    reserved(100);
+
+    expect(heldLetters())->toBe([]);
+});
+
+it('rings when the hold of a confirmed order ends untaken', function () {
+    $order = reserved();
+    FakeHoldProvider::$answer = 'silent';
+    app(MoveOrder::class)->handle($order, OrderStatus::Confirmed, null);
+
+    hears($order->refresh(), AttemptState::Released);
+
+    expect(bellTitles())->toContain(__('hata-shop::orders.bell.title_hold_lost'));
+});
+
+it('does not ring of a lost hold as the order is cancelled', function () {
+    $order = reserved();
+    app(MoveOrder::class)->handle($order, OrderStatus::Cancelled, null);
+
+    expect(bellTitles())->not->toContain(__('hata-shop::orders.bell.title_hold_lost'));
+});

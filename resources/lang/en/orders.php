@@ -6,6 +6,7 @@ return [
     'source' => ['cart' => 'Cart', 'quick' => 'Buy now'],
     'payment_state' => ['needs_check' => 'Needs a check', 'refunded' => 'Refunded', 'partly_refunded' => 'Partly refunded', 'overpaid' => 'More than paid', 'paid' => 'Paid', 'held' => 'Reserved', 'partly_paid' => 'Partly paid', 'awaiting' => 'Awaiting payment'],
     'money' => [
+        'hold_stuck' => 'The reserved money could not be taken or given back. :reason Look at the payment in "Payments".',
         'capture_checking' => 'The service has not confirmed that the money was taken: check the payment in "Payments".',
         'release_checking' => 'The service has not confirmed that the reserved money was given back: check the payment in "Payments".',
         'hold_check' => 'Reserved money needs a check: look at the payment in "Payments".',
@@ -32,7 +33,7 @@ return [
     'has_account' => 'Has an account',
     'payment' => 'Payment',
     'comment' => 'Comment',
-    'bell' => ['title_held' => 'Money is reserved for an order', 'title_held_late' => 'Money reserved after the confirmation: take it in "Payments"', 'title_paid' => 'An order is paid', 'title_payment_check' => 'A payment needs a check', 'title' => 'New order', 'title_suspect' => 'An order that looks like spam', 'body' => '№ :number, :total', 'open' => 'Open'],
+    'bell' => ['title_hold_lost' => 'A reserve ended and the order is not paid', 'title_held' => 'Money is reserved for an order', 'title_held_late' => 'Money reserved after the confirmation: take it in "Payments"', 'title_paid' => 'An order is paid', 'title_payment_check' => 'A payment needs a check', 'title' => 'New order', 'title_suspect' => 'An order that looks like spam', 'body' => '№ :number, :total', 'open' => 'Open'],
     'messages' => ['held' => 'Money reserved, for the team', 'payment' => 'Pay for the order, for the buyer', 'paid' => 'Order paid, for the team', 'team' => 'New order, for the team', 'customer' => 'Order received, for the buyer'],
     'layouts' => ['table' => 'Table', 'full' => 'Plain'],
     'placeholders' => ['until' => 'Confirm by', 'payment_url' => 'Where to pay', 'number' => 'Order number', 'total' => 'Total', 'name' => 'Buyer\'s name', 'phone' => 'Phone', 'delivery' => 'Delivery', 'payment' => 'Payment method', 'comment' => 'Buyer\'s comment', 'goods' => 'Goods with quantities, a line each'],

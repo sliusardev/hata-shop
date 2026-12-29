@@ -18,7 +18,7 @@ use Hata\Payments\Redirect;
 final class FakeHoldProvider implements HoldsPayments, PaymentProvider
 {
     /**
-     * `ok`, `refuse` or `silent`
+     * `ok`, `refuse`, `keys` or `silent`
      */
     public static string $answer = 'ok';
 
@@ -97,6 +97,7 @@ final class FakeHoldProvider implements HoldsPayments, PaymentProvider
 
         match (self::$answer) {
             'refuse' => throw new PaymentFailed('The service refused.'),
+            'keys' => throw new PaymentFailed('hata::payments.errors.keys'),
             'silent' => throw PaymentFailed::unanswered(),
             default => self::$done[$attempt->reference] = [$state, $amount],
         };

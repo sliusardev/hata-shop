@@ -178,7 +178,8 @@ final class OrderPayments
     {
         $state = $this->state($order);
 
-        if ($state === null) {
+        // money still reserved for a cancelled order is the manager's to give back: there is nothing to promise the buyer
+        if ($state === null || ($state === OrderPaymentState::Held && $order->status === OrderStatus::Cancelled)) {
             return null;
         }
 

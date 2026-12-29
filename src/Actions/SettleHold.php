@@ -21,6 +21,11 @@ use HataShop\Payment\OrderPayments;
  */
 final class SettleHold
 {
+    private const array UNUSABLE = [
+        'hata::payments.errors.provider_unknown', 'hata::payments.errors.settings_unreadable', 'hata::payments.errors.attempt_unreadable',
+        'hata::payments.errors.cannot_hold', 'hata::payments.errors.keys',
+    ];
+
     public function __construct(private readonly OrderPayments $payments, private readonly Cashier $cashier) {}
 
     /**
@@ -35,7 +40,7 @@ final class SettleHold
         $reserved = $order->payments->sortBy('id')->filter(fn (Payment $payment): bool => $this->attempt($payment) !== null);
 
         $warnings = match (true) {
-            $to === OrderStatus::Cancelled => $reserved->map(fn (Payment $payment): ?string => $this->ask($payment, PaymentOperation::Release, fn () => $this->cashier->release($payment, $user)))->all(),
+            $to === OrderStatus::Cancelled => $reserved->map(fn (Payment $payment): ?string => $this->release($payment, $user))->all(),
             $order->status === OrderStatus::New && $to !== OrderStatus::New => $this->capture($order, $reserved->all(), $user),
             default => [],
         };
@@ -81,13 +86,29 @@ final class SettleHold
         return $warnings;
     }
 
+    /**
+     * A payment may hold the money twice, and a release gives back one hold.
+     *
+     * @throws PaymentFailed
+     */
+    private function release(Payment $payment, ?HataUser $user): ?string
+    {
+        do {
+            $warning = $this->ask($payment, PaymentOperation::Release, fn () => $this->cashier->release($payment, $user));
+            $payment->load('attempts');
+        } while ($warning === null && $this->attempt($payment) !== null);
+
+        return $warning;
+    }
+
     private function attempt(Payment $payment): ?PaymentAttempt
     {
         return $payment->attempts->first(fn (PaymentAttempt $attempt): bool => $attempt->state === AttemptState::Held);
     }
 
     /**
-     * No answer, or the same thing already asked: it may be done, so the order goes on and the manager is told.
+     * No answer, or the same thing already asked: it may be done, so the order goes on and the manager is told. So it does
+     * where nothing can be done with the hold any more, or the order would stay where it is for good.
      *
      * @param  Closure(): Payment  $call
      *
@@ -100,11 +121,16 @@ final class SettleHold
 
             return null;
         } catch (PaymentFailed $exception) {
-            if (! $exception->unanswered && Payment::query()->find($payment->id)?->operation !== $operation) {
-                throw $exception;
+            if ($exception->unanswered || Payment::query()->find($payment->id)?->operation === $operation) {
+                return (string) __("hata-shop::orders.money.{$operation->value}_checking");
             }
 
-            return (string) __("hata-shop::orders.money.{$operation->value}_checking");
+            // not the service's no to this money: the gateway cannot be used, or the hold is over
+            if (in_array($exception->getMessage(), self::UNUSABLE, true) || $payment->held_until?->isPast()) {
+                return (string) __('hata-shop::orders.money.hold_stuck', ['reason' => $exception->text()]);
+            }
+
+            throw $exception;
         }
     }
 }

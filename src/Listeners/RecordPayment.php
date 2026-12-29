@@ -53,7 +53,7 @@ final class RecordPayment implements ShouldQueue
             return;
         }
 
-        [$order, $paid, $flagged, $held] = $told;
+        [$order, $paid, $flagged, $held, $released] = $told;
 
         if ($paid) {
             Hata::outbox()->send(OrderPaid::class, $order);
@@ -64,8 +64,12 @@ final class RecordPayment implements ShouldQueue
             Hata::outbox()->send(OrderHeld::class, $order);
         }
 
+        // a hold that ended on an order in work: the goods may leave unpaid
+        $lost = $released && ! in_array($order->status, [OrderStatus::New, OrderStatus::Cancelled], true) && $this->payments->owed($order) > 0;
+
         $title = match (true) {
             $flagged => 'title_payment_check',
+            $lost => 'title_hold_lost',
             $paid => 'title_paid',
             $held && $order->status === OrderStatus::New => 'title_held',
             $held && $order->status !== OrderStatus::Cancelled => 'title_held_late',
@@ -80,8 +84,9 @@ final class RecordPayment implements ShouldQueue
     /**
      * Writes the line, unless it says nothing new.
      *
-     * @return array{Order, bool, bool, bool}|null the order, whether it has just become paid, whether a person must look,
-     *                                             whether money of the payment has just been reserved
+     * @return array{Order, bool, bool, bool, bool}|null the order, whether it has just become paid, whether a person must look,
+     *                                                   whether money of the payment has just been reserved as it should be,
+     *                                                   whether a hold has just ended untaken
      */
     private function record(Order $order, Payment $payment): ?array
     {
@@ -104,6 +109,6 @@ final class RecordPayment implements ShouldQueue
 
         $order->events()->create(['type' => OrderEvent::MONEY, 'data' => [...$data, 'paid' => $paid]]);
 
-        return [$order, $paid, $flagged, $held > 0 && ! $lines->contains(fn (array $line): bool => ($line['held'] ?? 0) > 0)];
+        return [$order, $paid, $flagged, $held > 0 && $data['flag'] === null && ! $lines->contains(fn (array $line): bool => ($line['held'] ?? 0) > 0), $data['released']];
     }
 }

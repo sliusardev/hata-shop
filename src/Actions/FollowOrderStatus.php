@@ -6,6 +6,7 @@ use Hata\Models\Payment;
 use Hata\Models\PaymentAttempt;
 use Hata\Payments\AttemptState;
 use Hata\Payments\PaymentFailed;
+use Hata\Payments\PaymentState;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
@@ -85,23 +86,30 @@ final class FollowOrderStatus
     }
 
     /**
-     * Whether the link is the manager's confirmation's to send: something is owed, none was sent, and the buyer either
-     * pays after confirmation or was never taken to a service.
+     * Whether the link is the manager's confirmation's to send: something is owed, none that still works was sent, and the
+     * buyer either pays after confirmation, was never taken to a service, or had the money let go or the link closed.
      */
     private function due(Order $order): bool
     {
         $order->load('payments.attempts');
 
-        return OnlineMethod::is($order->payment_method)
-            && $this->payments->owed($order) > 0
-            && ! $order->events()->where('type', OrderEvent::PAYMENT_LINK)->exists()
-            && match ($order->payment_moment) {
-                PaymentMoment::AfterConfirmation->value => true,
-                // the reserved money is gone again, or was never asked for
-                PaymentMoment::HoldAtCheckout->value => $this->payments->paid($order) + $this->payments->held($order) === 0
-                    && ($this->neverOpened($order) || $order->payments->contains(fn (Payment $payment): bool => $payment->attempts->contains(fn (PaymentAttempt $attempt): bool => $attempt->state === AttemptState::Released))),
-                default => $this->neverOpened($order),
-            };
+        if (! OnlineMethod::is($order->payment_method) || $this->payments->owed($order) <= 0) {
+            return false;
+        }
+
+        $links = $order->events()->where('type', OrderEvent::PAYMENT_LINK)->get();
+
+        if ($order->payment_moment !== PaymentMoment::HoldAtCheckout->value) {
+            return $links->isEmpty() && ($order->payment_moment === PaymentMoment::AfterConfirmation->value || $this->neverOpened($order));
+        }
+
+        // a link to a payment that was closed or let go leads nowhere, so it does not count as sent
+        $dead = $order->payments->filter(fn (Payment $payment): bool => in_array($payment->state, [PaymentState::Cancelled, PaymentState::Released], true))->modelKeys();
+
+        return $links->every(fn (OrderEvent $link): bool => in_array($link->data['payment'] ?? null, $dead, true))
+            && $this->payments->paid($order) + $this->payments->held($order) === 0
+            && ($links->isNotEmpty() || $this->neverOpened($order)
+                || $order->payments->contains(fn (Payment $payment): bool => $payment->attempts->contains(fn (PaymentAttempt $attempt): bool => $attempt->state === AttemptState::Released)));
     }
 
     private function neverOpened(Order $order): bool
