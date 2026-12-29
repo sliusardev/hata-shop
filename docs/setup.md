@@ -23,7 +23,10 @@
 4. `php artisan migrate`
 5. `php artisan hata:permissions-sync`, then give the roles their permissions in the admin.
 
-The stylesheet is published with Hata's own (`--tag=hata-assets`), or alone with `--tag=hata-shop-assets`.
+The stylesheet and the script (`shop.js`) are published with Hata's own (`--tag=hata-assets`), or alone with `--tag=hata-shop-assets`.
+A published copy does not change by itself: after an update of the package publish again, with `--force`, unless the site's
+Composer scripts already do. An old script may not send what the server now asks for, such as the answer of the check for
+robots.
 
 ## Addresses
 

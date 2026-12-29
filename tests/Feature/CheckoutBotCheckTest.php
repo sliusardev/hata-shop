@@ -17,6 +17,9 @@ final class AskedBotCheck implements BotCheck
 
     public bool $active = true;
 
+    /** What happens while the service is being asked. */
+    public ?Closure $meanwhile = null;
+
     public function isActive(): bool
     {
         return $this->active;
@@ -35,6 +38,11 @@ final class AskedBotCheck implements BotCheck
     public function passes(Request $request): bool
     {
         $this->asked++;
+
+        if (($meanwhile = $this->meanwhile) !== null) {
+            $this->meanwhile = null;
+            $meanwhile();
+        }
 
         return $request->input('_bot_check') === 'ok';
     }
@@ -101,6 +109,46 @@ it('stops asking after twenty refusals from one address', function () {
     ask('orders', orderForm($this->variant, 1, ['_bot_check' => 'ok']))->assertTooManyRequests();
 
     expect($this->check->asked)->toBe(20)->and(Order::query()->count())->toBe(0);
+});
+
+it('counts a question before it is answered, so requests at once cannot pass the twenty', function () {
+    foreach (range(1, 19) as $try) {
+        ask('orders', orderForm($this->variant))->assertUnprocessable();
+    }
+
+    $second = null;
+    $this->check->meanwhile = function () use (&$second) {
+        $second = ask('orders', orderForm($this->variant))->status();
+    };
+
+    ask('orders', orderForm($this->variant))->assertUnprocessable();
+
+    expect($second)->toBe(429)->and($this->check->asked)->toBe(20);
+});
+
+it('does not count who passes among the refusals', function () {
+    // the orders' own limit is five: the repeats of one order count against neither
+    $form = orderForm($this->variant, 1, ['_bot_check' => 'ok']);
+
+    foreach (range(1, 19) as $try) {
+        ask('orders', orderForm($this->variant))->assertUnprocessable();
+    }
+
+    ask('orders', $form)->assertCreated();
+    ask('orders', orderForm($this->variant))->assertUnprocessable();
+
+    expect($this->check->asked)->toBe(21);
+});
+
+it('asks before it corrects a placed order', function () {
+    $form = orderForm($this->variant, 1, ['_bot_check' => 'ok']);
+    ask('orders', $form)->assertCreated();
+
+    ask('orders', [...$form, 'name' => 'Somebody Else', '_bot_check' => ''])->assertUnprocessable()->assertJsonValidationErrors('_bot_check');
+    expect(Order::query()->sole()->name)->not->toBe('Somebody Else');
+
+    ask('orders', [...$form, 'name' => 'Somebody Else'])->assertCreated();
+    expect(Order::query()->sole()->name)->toBe('Somebody Else')->and($this->check->asked)->toBe(3);
 });
 
 it('draws the widget in the order form only when it is asked for', function () {
