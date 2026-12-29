@@ -2,9 +2,12 @@
 
 namespace HataShop\Http\Controllers;
 
+use Hata\Contracts\BotCheck;
 use Hata\Hata;
 use Hata\Inbox\Contacts;
 use Hata\Inbox\MaskedIp;
+use Hata\Security\SecurityEventType;
+use Hata\Security\SecurityLog;
 use HataShop\Actions\PlaceOrder;
 use HataShop\Cart\CartItems;
 use HataShop\Cart\InvalidCart;
@@ -41,11 +44,16 @@ class OrderController
     private const int LIMIT_SECONDS = 600;
 
     /**
+     * Refusals by the check for robots that one visitor gets in the same ten minutes; further ones are not asked about.
+     */
+    private const int REFUSALS = 20;
+
+    /**
      * The count of every visitor's orders together.
      */
     private const string EVERYONE = 'hata-shop-orders';
 
-    public function __construct(private readonly PlaceOrder $place, private readonly RateLimiter $limiter, private readonly ShopPages $pages, private readonly OrderPayments $payments) {}
+    public function __construct(private readonly PlaceOrder $place, private readonly RateLimiter $limiter, private readonly ShopPages $pages, private readonly OrderPayments $payments, private readonly BotCheck $botCheck, private readonly SecurityLog $log) {}
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -85,6 +93,11 @@ class OrderController
                 return $this->place->corrections($placed, $wanted) === [] ? $this->thanks($placed->token) : $this->limited();
             }
 
+            // after the fields, since an answer is good for one question; a repeat of a placed order was asked then
+            if ($placed === null && Shop::asksBotCheck() && ($refused = $this->refuseRobot($request, $visitor)) !== null) {
+                return $refused;
+            }
+
             $order = $this->place->handle($wanted);
         } catch (ValidationException $exception) {
             return $this->invalid(array_map(fn (array $messages): string => (string) reset($messages), $exception->errors()));
@@ -108,6 +121,28 @@ class OrderController
         $pay = PaymentMoment::tryFrom((string) $order->payment_moment)?->isAtCheckout() ? $this->payments->start($order) : null;
 
         return $pay === null ? $this->thanks($order->token) : response()->json(['ok' => true, 'url' => $pay], 201);
+    }
+
+    /**
+     * The answer for who does not pass the check for robots, null for who does. Refusals are counted apart from orders,
+     * so a buyer's own orders are not held by them, and a flood of them stops costing a question each.
+     */
+    private function refuseRobot(Request $request, string $visitor): ?JsonResponse
+    {
+        $refusals = "{$visitor}:bot";
+
+        if (rescue(fn (): bool => $this->limiter->tooManyAttempts($refusals, self::REFUSALS), false)) {
+            return $this->limited();
+        }
+
+        if ($this->botCheck->passes($request)) {
+            return null;
+        }
+
+        rescue(fn () => $this->limiter->hit($refusals, self::LIMIT_SECONDS));
+        $this->log->count(SecurityEventType::BotCheck, $request->ip());
+
+        return $this->invalid(['_bot_check' => (string) __('hata-shop::shop.errors.bot_check')]);
     }
 
     /**

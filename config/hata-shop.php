@@ -132,6 +132,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Check for robots at checkout
+    |--------------------------------------------------------------------------
+    |
+    | An order passes Hata's check for robots (`BotCheck`), once it is set up on
+    | "Site security". Switched in the shop's settings, "Orders". A theme's own
+    | order forms must draw the widget.
+    |
+    */
+
+    'bot_check' => false,
+
+    /*
+    |--------------------------------------------------------------------------
     | Delivery
     |--------------------------------------------------------------------------
     |

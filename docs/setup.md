@@ -212,6 +212,10 @@ without a cart, or with both features off, it prints nothing. What it looks for 
 | `data-shop-dialog`, `data-shop-close` | the `<dialog>` of "Buy now" and its close button |
 | `data-shop-form="cart"`, `"quick"` | the order form; `data-shop-error="<field>"` takes the error of a field |
 
+**A theme's own order forms** (`shop/checkout`, `shop/quick-order`) print `{{ HataShop\Shop::botCheck() }}` inside the
+`<form>`, with `<p data-shop-error="_bot_check"></p>` near it. It draws nothing until the check for robots is switched on in
+the shop's settings; a form without it then gets no order through.
+
 The parts are ready to include: `hata-shop::site.partials.peek` (the panel, classes `shop-peek`, `shop-peek-goods`), `hata-shop::site.partials.order-form` (`source`, `methods`) and
 `hata-shop::site.quick-order`. The list of suggestions the script makes has the class `shop-options`; the wrapper of its
 field needs `position: relative`.

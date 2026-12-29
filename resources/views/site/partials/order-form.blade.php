@@ -72,6 +72,9 @@
         <input id="shop-{{ $source }}-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off">
     </div>
 
+    {{ HataShop\Shop::botCheck() }}
+    <p class="shop-error" data-shop-error="_bot_check"></p>
+
     <p class="shop-status" data-shop-status role="alert"></p>
     <button type="submit" class="shop-button">{{ __('hata-shop::shop.checkout.submit') }}</button>
     @include('hata-shop::site.partials.phones', ['label' => __('hata-shop::shop.checkout.call')])
