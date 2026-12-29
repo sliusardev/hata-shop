@@ -197,6 +197,8 @@ payment method `payment_options`). A field is never `required()`: the form holds
 
 ### In a theme
 
+Page by page, what to draw and what each page must have: [theme-guide.md](theme-guide.md). The reference of the markup:
+
 Print the script once in the layout's head: `{{ HataShop\Shop::scripts() }}`. It needs no build and no library. In a language
 without a cart, or with both features off, it prints nothing. What it looks for in the markup:
 
