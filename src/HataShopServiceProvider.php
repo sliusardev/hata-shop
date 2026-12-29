@@ -77,6 +77,7 @@ class HataShopServiceProvider extends ServiceProvider
             ->define('shop_delivery', 'hata-shop.delivery', 'array')
             ->define('shop_payment', 'hata-shop.payment', 'array')
             ->define('shop_phones', 'hata-shop.phones')
+            ->define('shop_bot_check', 'hata-shop.bot_check', 'bool')
             ->define('shop_filters', 'hata-shop.catalogue.filters', 'array')
             ->define('shop_filter_counts', 'hata-shop.catalogue.filter_counts', 'bool')
             ->define('shop_sorts', 'hata-shop.catalogue.sorts', 'array')

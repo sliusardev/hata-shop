@@ -3,6 +3,7 @@
 namespace HataShop;
 
 use Closure;
+use Hata\Contracts\BotCheck;
 use Hata\Hata;
 use Hata\Resources\Resource;
 use HataShop\Delivery\DeliveryMethods;
@@ -16,6 +17,7 @@ use HataShop\Support\AccountPages;
 use HataShop\Support\Catalogue;
 use HataShop\Support\SearchPages;
 use HataShop\Support\ShopPages;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
@@ -202,6 +204,22 @@ final class Shop
         ];
 
         return new HtmlString('<script src="'.e(self::asset('js/shop.js')).'" defer data-hata-shop="'.e(json_encode($config, JSON_THROW_ON_ERROR)).'"></script>');
+    }
+
+    /**
+     * Whether an order is taken only from who passes the check for robots.
+     */
+    public static function asksBotCheck(): bool
+    {
+        return (bool) config('hata-shop.bot_check') && app(BotCheck::class)->isActive();
+    }
+
+    /**
+     * The widget of that check, inside an order form; nothing while it is not asked.
+     */
+    public static function botCheck(): Htmlable
+    {
+        return self::asksBotCheck() ? app(BotCheck::class)->widget('order') : new HtmlString('');
     }
 
     /**

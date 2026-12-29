@@ -6,6 +6,7 @@ use Hata\Forms\Components\Toggle;
 use Hata\Support\Settings\SiteSettings;
 use HataShop\Delivery\DeliveryMethod;
 use HataShop\Pages\ShopDeliverySettingsPage;
+use HataShop\Pages\ShopOrderSettingsPage;
 use HataShop\Pages\ShopPaymentSettingsPage;
 use HataShop\Shop;
 use Livewire\Livewire;
@@ -121,4 +122,19 @@ it('asks for what a method added by a site declares, and keeps its secret encryp
     expect([$pickup->setting('address'), $pickup->setting('token'), $pickup->setting('weekends')])->toBe(['Main 1', 'hidden-token', true])
         ->and(app(SiteSettings::class)->stored()['shop_delivery_pickup_token'])->not->toBe('hidden-token')
         ->and(Shop::deliveryMethods()->enabled())->toHaveCount(1);
+});
+
+it('switches the check for robots at checkout on, on a tab of its own', function () {
+    expect(config('hata-shop.bot_check'))->toBeFalse();
+
+    Livewire::test(ShopOrderSettingsPage::class)
+        ->assertSee(__('hata-shop::panel.settings.bot_check_off'))
+        ->set('data.shop_bot_check', true)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(config('hata-shop.bot_check'))->toBeTrue();
+
+    config(['hata.security.turnstile' => ['site_key' => 'site-key', 'secret' => 'secret-key']]);
+    Livewire::test(ShopOrderSettingsPage::class)->assertSee(__('hata-shop::panel.settings.bot_check_help'));
 });

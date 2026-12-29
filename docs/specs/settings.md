@@ -6,6 +6,7 @@ Admin → Shop → Settings (`/admin/shop-settings`), permission `shop-settings.
 |---|---|---|
 | Delivery | `ShopDeliverySettingsPage` | the methods offered; a card per method that has settings (Nova Poshta key) |
 | Payment | `ShopPaymentSettingsPage` | the methods offered; a card per method with the buyer's words per language; for a gateway's also the name and when the buyer pays (at checkout, hold, after confirmation); without a gateway a link to "Payment gateways" |
+| Orders | `ShopOrderSettingsPage` | the check for robots at checkout, off by default ([cart](cart-checkout.md#the-check-for-robots)) |
 | Contacts | `ShopContactsSettingsPage` | the shop's phones, one a line. Where the site gives them with `Shop::phonesUsing()`, they are shown and cannot be edited |
 | Catalogue | `ShopCatalogueSettingsPage` | the filters in their order, the orders of a list, goods on a page, whether unsold goods are listed ([filters](filters.md)) |
 
@@ -20,6 +21,7 @@ What is saved is written over the config, only for what was changed:
 | `shop_payment_online-<id>_name` | `hata-shop.payment_names.online-<id>`, per language |
 | `shop_delivery_<key>_<name>`, `shop_payment_<key>_<name>` | `hata-shop.delivery_options.…`, `payment_options.…` |
 | `shop_phones` | `hata-shop.phones` |
+| `shop_bot_check` | `hata-shop.bot_check` |
 | `shop_filters`, `shop_filter_counts`, `shop_sorts`, `shop_sort`, `shop_per_page`, `shop_unsold` | `hata-shop.catalogue.…` |
 
 ## Only in the config or the site's code

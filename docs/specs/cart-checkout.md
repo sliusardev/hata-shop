@@ -52,6 +52,16 @@ dashes, slashes and invisible marks of a pasted number are taken. A phone that i
 
 In a language without a cart address, or with the cart and "Buy now" both off, nothing can be ordered: the product page shows the shop's phones and no buttons.
 
+## The check for robots
+
+With the switch of the shop's settings on and Hata's `BotCheck` set up (`Shop::asksBotCheck()`), an order is taken only from
+who passes it: asked after the fields are right and before anything is stored, once a request (an answer is good for one
+call). The repeat of an order already placed is not asked. A refusal is a 422 with `errors._bot_check`, counted on "Site
+security" as a refused sign-up is; twenty in ten minutes from one address end in 429 without asking. The script sends the
+answer as `_bot_check` and, after every attempt that did not leave the page, dispatches `hata-bot-check-reset` on the form.
+The widget is `Shop::botCheck()`, in the order form both ways of ordering share; Cloudflare's script loads once it is on
+screen, so a closed "Buy now" dialog asks for nothing.
+
 ## Placing an order (`Actions\PlaceOrder`)
 
 1. The browser makes a key (UUID) for one set of goods and sends it with the order. The key lives three hours: the same

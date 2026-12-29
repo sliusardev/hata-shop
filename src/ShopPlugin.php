@@ -8,6 +8,7 @@ use Hata\Support\Permissions\PermissionRegistry;
 use HataShop\Pages\ShopCatalogueSettingsPage;
 use HataShop\Pages\ShopContactsSettingsPage;
 use HataShop\Pages\ShopDeliverySettingsPage;
+use HataShop\Pages\ShopOrderSettingsPage;
 use HataShop\Pages\ShopPaymentSettingsPage;
 use HataShop\Widgets\LatestOrdersWidget;
 use HataShop\Widgets\OrdersChartWidget;
@@ -32,7 +33,7 @@ final class ShopPlugin implements Plugin
     {
         // a product's address is under its category's, so the categories come first
         $panel->resources([Shop::resource('categories'), Shop::resource('products'), Shop::resource('characteristics'), Shop::resource('orders')]);
-        $panel->pages([ShopDeliverySettingsPage::class, ShopPaymentSettingsPage::class, ShopContactsSettingsPage::class, ShopCatalogueSettingsPage::class]);
+        $panel->pages([ShopDeliverySettingsPage::class, ShopPaymentSettingsPage::class, ShopOrderSettingsPage::class, ShopContactsSettingsPage::class, ShopCatalogueSettingsPage::class]);
         app(PermissionRegistry::class)->register('shop-settings', ['edit'], 'hata-shop::permissions');
         $panel->widgets([OrderStatsWidget::class, OrdersChartWidget::class, LatestOrdersWidget::class]);
         // "Send again" under an order: a read-only resource has `view` alone, and its key takes no more actions

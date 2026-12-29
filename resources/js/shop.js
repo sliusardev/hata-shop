@@ -447,11 +447,14 @@
             email: value('email'),
             comment: value('comment'),
             _gotcha: value('_gotcha'),
+            _bot_check: value('_bot_check'),
             delivery_method: method,
             payment_method: value('payment_method') || null,
             delivery: Object.fromEntries([...(group?.querySelectorAll('input[name], select[name], textarea[name]') ?? [])].map((field) => [field.name, field.value])),
         }).catch(() => null);
         done();
+        // an answer of the check for robots is good for one call
+        if (answer?.status !== 201) form.dispatchEvent(new CustomEvent('hata-bot-check-reset', { bubbles: true }));
 
         if (answer?.status === 201) {
             session.remove(`${KEY}-${basket.source}`);

@@ -1,10 +1,14 @@
 <?php
 
 use App\Models\User;
+use Hata\Contracts\BotCheck;
 use Hata\Hata;
 use HataShop\Models\Customer;
 use HataShop\Models\Order;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\HtmlString;
 use Pest\Browser\Api\AwaitableWebpage;
 
 const SUBMIT = '[data-shop-form] [type=submit]';
@@ -192,4 +196,39 @@ it('fills in what the shop knows of a signed-in buyer, and nothing over what was
     $page->fill('#shop-cart-name', 'Ann')->script('window.goOn()');
     $this->waitUntil($page, $value('phone').' === "+380671234567"');
     expect($page->script($value('name')))->toBe('Ann');
+});
+
+it('asks for a new answer after a refused attempt, so a second press goes through', function () {
+    // stands in for Cloudflare: no answer at first, one once the page asks for a new one
+    app()->instance(BotCheck::class, new class implements BotCheck
+    {
+        public function isActive(): bool
+        {
+            return true;
+        }
+
+        public function widget(string $action): Htmlable
+        {
+            return new HtmlString('<input type="hidden" name="_bot_check"><script>document.addEventListener("hata-bot-check-reset", (event) => { event.target.querySelector("[name=_bot_check]").value = "ok"; });</script>');
+        }
+
+        public function snippet(string $action): string
+        {
+            return '';
+        }
+
+        public function passes(Request $request): bool
+        {
+            return $request->input('_bot_check') === 'ok';
+        }
+    });
+    config(['hata-shop.bot_check' => true]);
+
+    $page = checkout();
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, 'document.querySelector("[data-shop-error=_bot_check]").textContent !== ""');
+    expect(Order::query()->count())->toBe(0);
+
+    $page->click(SUBMIT);
+    $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 1 is placed")');
 });
