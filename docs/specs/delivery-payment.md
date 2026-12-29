@@ -45,8 +45,10 @@ Worked out as the registry is read, from `Payment\Gateways` (the gateways, cache
 query at boot, none on a catalogue page). The shop names no service: the money goes through Hata's
 payments (`hata/docs/specs/payments.md`).
 
-- **Name:** the owner's per language, else "Pay online (<service>)". **When:** at checkout (the start) or after the order
-  is confirmed, a setting of the method.
+- **Name:** the owner's per language, else "Pay online (<service>)". **When:** at checkout (the start), **hold at
+  checkout** (the sum is reserved and taken on confirmation) or after the order is confirmed, a setting of the method.
+  The hold is offered, with the days the service keeps it, only where the service is a `HoldsPayments`; a saved one whose
+  gateway can no longer hold counts as "at checkout".
 - **Offered** while ticked, the gateway on, its service installed and taking the shop's currency, the feature `payments`
   on and, in production, the gateway not in test mode. A method whose gateway is gone reads "Online payment".
 - **The order** is `Payable`; it keeps when it was to be paid (`payment_moment`), fixed as the method is chosen.
@@ -60,8 +62,13 @@ currency that are real money):
 | `needs_check` | a flagged payment |
 | `refunded`, `partly_refunded` | money was given back and less than the total is left; it is never asked for again |
 | `overpaid`, `paid` | taken less refunds is over the total, or equals it |
-| `partly_paid` | something was taken |
+| `held` | money is reserved, and with what was taken it covers the total |
+| `partly_paid` | something was taken or reserved, and more is owed |
 | `awaiting` | an online method, nothing taken |
+
+What is owed is the total less what was taken and what is reserved. A payment is a hold (`OrderPayments::mode()`) only
+for a new order paid that way with nothing taken or reserved yet; any later one is taken at once. An open payment of
+another mode than that is cancelled with the other stale ones.
 
 ## A method's own settings
 

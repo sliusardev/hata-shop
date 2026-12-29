@@ -118,13 +118,14 @@ class OrderResource extends Resource
     public function filters(): array
     {
         $sources = ['cart', 'quick'];
+        $states = ['awaiting', 'held', 'paid', 'check'];
 
         return [
             DateFilter::make('created_at')->label('hata-shop::orders.export.created_at'),
             SelectFilter::make('delivery_method')->label('hata-shop::orders.export.delivery')->options(self::labels(Shop::deliveryMethods()->all())),
             SelectFilter::make('payment_method')->label('hata-shop::orders.export.payment')->options(self::labels(Shop::paymentMethods()->all())),
             SelectFilter::make('payment_state')->label('hata-shop::orders.money.filter')
-                ->options(array_combine(['awaiting', 'paid', 'check'], array_map(fn (string $state): string => "hata-shop::orders.money.filters.{$state}", ['awaiting', 'paid', 'check'])))
+                ->options(array_combine($states, array_map(fn (string $state): string => "hata-shop::orders.money.filters.{$state}", $states)))
                 ->query(fn (Builder $query, string $value) => OrderPaymentFilter::apply($query, $value)),
             SelectFilter::make('source')->label('hata-shop::orders.export.source')->options(array_combine($sources,
                 array_map(fn (string $source): string => (string) __("hata-shop::orders.source.{$source}"), $sources))),

@@ -105,7 +105,7 @@ class OrderController
         }
 
         // to pay, else to the thank-you page, which leads there too
-        $pay = $order->payment_moment === PaymentMoment::AtCheckout->value ? $this->payments->start($order) : null;
+        $pay = PaymentMoment::tryFrom((string) $order->payment_moment)?->isAtCheckout() ? $this->payments->start($order) : null;
 
         return $pay === null ? $this->thanks($order->token) : response()->json(['ok' => true, 'url' => $pay], 201);
     }

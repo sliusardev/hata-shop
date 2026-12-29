@@ -90,7 +90,8 @@ final class PlaceOrder
         };
         $payment = match ($request->paymentMethod) {
             null, $order->payment_method => $order->payment_method,
-            default => $this->paymentMethod($request->paymentMethod),
+            // money taken or reserved stays with the method that has it
+            default => $this->payments->paid($order) + $this->payments->held($order) > 0 ? $order->payment_method : $this->paymentMethod($request->paymentMethod),
         };
 
         $said = self::contacts($request, $method, $payment);
@@ -125,7 +126,7 @@ final class PlaceOrder
      */
     private function askForMoney(Order $order): void
     {
-        if ($order->payment_moment === PaymentMoment::AtCheckout->value && ! $order->looksLikeSpam()) {
+        if (PaymentMoment::tryFrom((string) $order->payment_moment)?->isAtCheckout() && ! $order->looksLikeSpam()) {
             $this->payments->request($order);
         }
     }
