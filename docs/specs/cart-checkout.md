@@ -56,8 +56,8 @@ In a language without a cart address, or with the cart and "Buy now" both off, n
 
 With the switch of the shop's settings on and Hata's `BotCheck` set up (`Shop::asksBotCheck()`), an order is taken only from
 who passes it: asked after the fields are right and before anything is stored, once a request (an answer is good for one
-call). The repeat of an order already placed is not asked. A refusal is a 422 with `errors._bot_check`, counted on "Site
-security" as a refused sign-up is; twenty in ten minutes from one address end in 429 without asking. The script sends the
+call). The repeat of an order already placed is not asked, unless it corrects the order (contacts, delivery, payment). A refusal is a 422 with `errors._bot_check`, counted on "Site
+security" as a refused sign-up is; twenty in ten minutes from one address end in 429 without asking. A question counts from the moment it is asked and is given back to who passes, so requests sent at once do not get past the twenty. The script sends the
 answer as `_bot_check` and, after every attempt that did not leave the page, dispatches `hata-bot-check-reset` on the form.
 The widget is `Shop::botCheck()`, in the order form both ways of ordering share; Cloudflare's script loads once it is on
 screen, so a closed "Buy now" dialog asks for nothing.

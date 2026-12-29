@@ -93,8 +93,9 @@ class OrderController
                 return $this->place->corrections($placed, $wanted) === [] ? $this->thanks($placed->token) : $this->limited();
             }
 
-            // after the fields, since an answer is good for one question; a repeat of a placed order was asked then
-            if ($placed === null && Shop::asksBotCheck() && ($refused = $this->refuseRobot($request, $visitor)) !== null) {
+            // after the fields, since an answer is good for one question; a repeat of a placed order was asked then, unless it
+            // says something else, which the team is told of again
+            if (($placed === null || $this->place->corrections($placed, $wanted) !== []) && Shop::asksBotCheck() && ($refused = $this->refuseRobot($request, $visitor)) !== null) {
                 return $refused;
             }
 
@@ -131,15 +132,17 @@ class OrderController
     {
         $refusals = "{$visitor}:bot";
 
-        if (rescue(fn (): bool => $this->limiter->tooManyAttempts($refusals, self::REFUSALS), false)) {
+        // counted before the question, so requests sent at once cannot all be asked about; given back to who passes
+        if (rescue(fn (): int => $this->limiter->hit($refusals, self::LIMIT_SECONDS), 0) > self::REFUSALS) {
             return $this->limited();
         }
 
         if ($this->botCheck->passes($request)) {
+            rescue(fn () => $this->limiter->decrement($refusals, self::LIMIT_SECONDS));
+
             return null;
         }
 
-        rescue(fn () => $this->limiter->hit($refusals, self::LIMIT_SECONDS));
         $this->log->count(SecurityEventType::BotCheck, $request->ip());
 
         return $this->invalid(['_bot_check' => (string) __('hata-shop::shop.errors.bot_check')]);
