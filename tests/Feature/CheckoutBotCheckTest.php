@@ -110,3 +110,11 @@ it('draws the widget in the order form only when it is asked for', function () {
     config(['hata-shop.bot_check' => false]);
     $this->get('/cart/checkout')->assertDontSee('data-bot-widget', false);
 });
+
+it('tells a buyer whose check never appeared what to do', function (string $locale, string $reload, string $call) {
+    expect(__('hata-shop::shop.errors.bot_check', locale: $locale))->toContain($reload)->toContain($call);
+})->with([
+    ['en', 'reload the page', 'call us'],
+    ['uk', 'оновіть сторінку', 'зателефонуйте нам'],
+    ['ru', 'обновите страницу', 'позвоните нам'],
+]);

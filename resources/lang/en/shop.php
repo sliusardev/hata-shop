@@ -164,7 +164,7 @@ return [
         'changed' => 'Prices or goods have changed. Look at the new total and place the order again.',
         'limit' => 'Too many orders in a short time. Try again in ten minutes or call us.',
         'busy' => 'Many orders are coming in right now. Try again in a minute or call us.',
-        'bot_check' => 'We could not tell that you are not a robot. Wait for the check above the button and try again.',
+        'bot_check' => 'We could not tell that you are not a robot. Wait for the check above the button and try again; if there is none, reload the page or call us.',
         'failed' => 'The order was not sent. Check the connection and try again, or call us.',
         'quote' => 'The cart could not be counted. Check the connection and reload the page.',
         'gone' => 'Some goods are no longer sold and were taken out of the cart.',
