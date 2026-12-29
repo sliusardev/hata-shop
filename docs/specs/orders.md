@@ -34,7 +34,8 @@ The pages: [account](account.md).
 
 `new`, `confirmed`, `shipped`, `completed`, `cancelled`. The usual next step has its own button; "Change status" sets any
 of them (a small shop corrects its own mistakes). Every change is recorded with who did it. A step or a dialog opened
-before someone else's change writes nothing (`Actions\ChangeOrderStatus` locks the row and compares).
+before someone else's change writes nothing. `Actions\MoveOrder` takes one change of an order at a time, settles reserved
+money, writes the status (`ChangeOrderStatus` locks the row and compares) and follows with the letters.
 
 ## Admin
 
@@ -50,7 +51,7 @@ note saved over one someone else has changed meanwhile is refused, and the dialo
 - A row of the list: number and date, status, buyer and phone, how many pieces and positions, total, delivery; a click
   on it opens the order. What was ordered, with its pictures, is on the order's page alone.
 - List: a tab per status with counts; search by number, name, phone (typed any way); filters by date, delivery, payment,
-  payment state (awaiting payment, paid, needs a check; an order paid another way is in none) and source.
+  payment state (awaiting payment, reserved, paid, needs a check; an order paid another way is in none) and source.
 - A badge of the payment's state stands beside the status; the list costs three queries more, whatever the rows.
 - Export (XLSX, CSV): a row an order, goods in one cell; the note is off by default (`Exports\OrderExporter`).
 
@@ -88,6 +89,14 @@ Money is read from Hata's payments of the order (`delivery-payment.md`); the sho
   never taken to a service (a start that failed counts as never taken; `Actions\FollowOrderStatus`, `SendPaymentLink`).
   Without an email, with the letter switched off, or when no payment can be made, the status changes all the same and the
   manager is told.
+- **Reserved money** (`Actions\SettleHold`, before the status changes). Leaving `new` for a working status captures, per
+  payment, the smaller of what it holds and what the order still owes; `cancelled` releases every hold. A clear refusal
+  keeps the status and shows the service's reason. No answer, or the same operation already asked for, changes the
+  status and says it is being checked. A hold with a wrong sum, or one the order no longer needs, is left and told.
+- **A hold order** also has its unpaid hold payment closed as it leaves `new`. The link goes by itself only when nothing
+  was taken or reserved and the hold was never opened or was released; a buyer sent to pay who did not gets no letter,
+  but a payment to take at once replaces the closed one, so "Pay" stays. What is owed beyond money taken is the
+  manager's to ask for, and they are told.
 - **Cancelling** closes the open payments, and nothing is asked of a cancelled order: with nothing taken it has no
   payment state at all. Money taken stays; the manager is told to give it back.
 - **Changing the goods** brings an open payment to the new sum and cancels one for money no longer owed. Nothing is sent.

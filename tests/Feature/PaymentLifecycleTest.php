@@ -10,8 +10,7 @@ use Hata\Models\Payment;
 use Hata\Models\PaymentGateway;
 use Hata\Payments\PaymentState;
 use HataShop\Actions\ChangeOrderGoods;
-use HataShop\Actions\ChangeOrderStatus;
-use HataShop\Actions\FollowOrderStatus;
+use HataShop\Actions\MoveOrder;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
@@ -28,10 +27,10 @@ beforeEach(function () {
 
 function move(Order $order, OrderStatus $to): ?string
 {
-    $from = $order->status;
-    expect(app(ChangeOrderStatus::class)->handle($order, $to))->toBeTrue();
+    [$moved, $warning] = app(MoveOrder::class)->handle($order, $to, null);
+    expect($moved)->toBeTrue();
 
-    return app(FollowOrderStatus::class)->handle($order, $from, null);
+    return $warning;
 }
 
 /**

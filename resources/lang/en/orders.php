@@ -6,6 +6,11 @@ return [
     'source' => ['cart' => 'Cart', 'quick' => 'Buy now'],
     'payment_state' => ['needs_check' => 'Needs a check', 'refunded' => 'Refunded', 'partly_refunded' => 'Partly refunded', 'overpaid' => 'More than paid', 'paid' => 'Paid', 'held' => 'Reserved', 'partly_paid' => 'Partly paid', 'awaiting' => 'Awaiting payment'],
     'money' => [
+        'capture_checking' => 'The service has not confirmed that the money was taken: check the payment in "Payments".',
+        'release_checking' => 'The service has not confirmed that the reserved money was given back: check the payment in "Payments".',
+        'hold_check' => 'Reserved money needs a check: look at the payment in "Payments".',
+        'hold_left' => 'Money is still reserved that the order does not need: release it in "Payments".',
+        'difference' => 'Left to pay: :sum. Send the payment link.',
         'held' => 'Reserved',
         'paid' => 'Paid',
         'left' => 'Left to pay',

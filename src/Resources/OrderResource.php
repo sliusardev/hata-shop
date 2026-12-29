@@ -3,6 +3,7 @@
 namespace HataShop\Resources;
 
 use Hata\Actions\Action;
+use Hata\Contracts\HataUser;
 use Hata\Forms\Components\Placeholder;
 use Hata\Forms\Components\Repeater;
 use Hata\Forms\Components\Section;
@@ -20,9 +21,8 @@ use Hata\Tables\Filters\DateFilter;
 use Hata\Tables\Filters\SelectFilter;
 use Hata\Tables\Tab;
 use HataShop\Actions\ChangeOrderGoods;
-use HataShop\Actions\ChangeOrderStatus;
 use HataShop\Actions\EraseOrderBuyer;
-use HataShop\Actions\FollowOrderStatus;
+use HataShop\Actions\MoveOrder;
 use HataShop\Actions\SendPaymentLink;
 use HataShop\Cart\Quote;
 use HataShop\Delivery\DeliveryMethod;
@@ -167,20 +167,23 @@ class OrderResource extends Resource
         }
 
         $allowed = fn (): bool => auth()->user()?->can('shop-order-changes.edit') === true;
-        $change = function (Order $order, OrderStatus $to, ?OrderStatus $expected = null): bool {
-            $from = $expected ?? $order->status;
+        // false: the order has moved on; null: the service refused the money, and said so
+        $change = function (Order $order, OrderStatus $to, ?OrderStatus $expected = null): ?bool {
+            $user = auth()->user();
 
-            if (! app(ChangeOrderStatus::class)->handle($order, $to, (int) auth()->id(), $expected)) {
-                return false;
+            try {
+                [$moved, $warning] = app(MoveOrder::class)->handle($order, $to, $user instanceof HataUser ? $user : null, $expected);
+            } catch (PaymentFailed $exception) {
+                Notification::make()->title($exception->text())->danger()->persistent()->send();
+
+                return null;
             }
-
-            $warning = app(FollowOrderStatus::class)->handle($order, $from, (int) auth()->id());
 
             if ($warning !== null) {
                 Notification::make()->title($warning)->warning()->persistent()->send();
             }
 
-            return true;
+            return $moved;
         };
 
         // one button per step, so a page left open cannot push an order that has moved on
@@ -193,9 +196,11 @@ class OrderResource extends Resource
             ->staleNotificationTitle('hata-shop::orders.actions.stale')
             ->failureNotificationTitle('hata-shop::orders.actions.stale')
             ->action(function (Order $record, Action $action) use ($change, $from): void {
-                if (! $change($record, $from->next() ?? $from, $from)) {
-                    $action->failure();
-                }
+                match ($change($record, $from->next() ?? $from, $from)) {
+                    true => null,
+                    false => $action->failure(),
+                    null => $action->cancel(),
+                };
             });
 
         return [
@@ -224,8 +229,14 @@ class OrderResource extends Resource
                 ->action(function (Order $record, array $data, array $arguments, Action $action) use ($change): void {
                     $from = OrderStatus::tryFrom((string) ($arguments['from'] ?? ''));
 
-                    if ($from !== null && $change($record, OrderStatus::from($data['status']), $from)) {
+                    $moved = $from === null ? false : $change($record, OrderStatus::from($data['status']), $from);
+
+                    if ($moved === true) {
                         return;
+                    }
+
+                    if ($moved === null) {
+                        $action->cancel();
                     }
 
                     // saved as it was shown, over an order nobody touched: there is nothing to say
