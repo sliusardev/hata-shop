@@ -1,6 +1,6 @@
 # Messages
 
-The shop declares four messages to Hata's outbox; their words and channels are edited in the admin ("Templates").
+The shop declares five messages to Hata's outbox; their words and channels are edited in the admin ("Templates").
 
 | Key | To | At the start | When |
 |---|---|---|---|
@@ -8,8 +8,9 @@ The shop declares four messages to Hata's outbox; their words and channels are e
 | `shop.order-customer` | the buyer's email, in the order's language | off | a new order that does not look like spam |
 | `shop.order-payment` | the buyer's email | **on** | the link to pay: after confirmation, or "Send payment link" (`orders.md`) |
 | `shop.order-paid` | the channels picked for it, and the bell | on, none picked | the order became fully paid by a payment |
+| `shop.order-held` | the channels picked for it, and the bell | on, none picked | money was reserved for a `new` order, once a payment |
 
-**Placeholders:** `{number}`, `{total}`, `{name}`, `{phone}`, `{delivery}`, `{payment}`, `{comment}`, `{payment_url}` (empty when there is nothing to pay), `{goods}` (each line's title with the
+**Placeholders:** `{number}`, `{total}`, `{name}`, `{phone}`, `{delivery}`, `{payment}`, `{comment}`, `{payment_url}` (empty when there is nothing to pay), `{until}` (`shop.order-held` alone: the day the hold ends), `{goods}` (each line's title with the
 variant, then quantity Ã— price = sum). The messengers' text ends with the goods, so what a messenger's limit cuts off is never the buyer.
 
 **Layouts:** the team's `hata-shop::mail.shop-order-team.table` (the first, so the default: what to pay, how much of what
@@ -17,7 +18,7 @@ and where it goes at the top, the goods in a table) and `.full`, the buyer's `â€
 text version. The buyer's phone stands as text, to be copied. A site
 draws its own under `resources/views/hata/mail/` (`php artisan hata:mail-layout`). A layout gets `order`, `items`,
 `delivery`, `payment`, `instructions`, `phones`, `payUrl` (null when there is nothing to pay; the buyer's letter draws
-  "Pay" with it). The payment letter uses the buyer's layout, the paid one the team's.
+  "Pay" with it). The payment letter uses the buyer's layout, the paid and held ones the team's.
 - The team's letter of an online order with nothing taken says "awaiting payment".
 
 - The team's letter has everything about the buyer, a link to the card, and replies to the buyer.
@@ -30,4 +31,5 @@ draws its own under `resources/views/hata/mail/` (`php artisan hata:mail-layout`
 Sending is queued by Hata: without a queue worker a delivery stays "pending". Events: `Events\OrderPlaced`,
 `Events\OrderCorrected`. A change of status sends nothing but the payment link.
 
-A flagged payment sends no message: the bell warns of it.
+A flagged payment sends no message: the bell warns of it. Money reserved for an order already in work sends none either:
+the bell asks to take it in "Payments".

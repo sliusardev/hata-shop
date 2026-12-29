@@ -20,6 +20,7 @@ use HataShop\Listeners\RingTheBell;
 use HataShop\Listeners\SendOrderMessages;
 use HataShop\Messages\OrderForCustomer;
 use HataShop\Messages\OrderForTeam;
+use HataShop\Messages\OrderHeld;
 use HataShop\Messages\OrderPaid;
 use HataShop\Messages\OrderPaymentDue;
 use HataShop\Models\Order;
@@ -67,7 +68,7 @@ class HataShopServiceProvider extends ServiceProvider
         Event::listen([OrderPlaced::class, OrderCorrected::class], SendOrderMessages::class);
         Relation::morphMap(['shop_order' => Order::class]);
         Hata::outbox()->add(OrderForTeam::class)->add(OrderForCustomer::class)
-            ->add(OrderPaymentDue::class)->add(OrderPaid::class);
+            ->add(OrderPaymentDue::class)->add(OrderPaid::class)->add(OrderHeld::class);
         Event::listen(PaymentChanged::class, RecordPayment::class);
         PaymentGateway::saved(Gateways::forget(...));
         PaymentGateway::deleted(Gateways::forget(...));

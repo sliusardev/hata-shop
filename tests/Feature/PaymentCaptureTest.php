@@ -4,8 +4,6 @@ use Hata\Hata;
 use Hata\Models\Payment;
 use Hata\Models\PaymentGateway;
 use Hata\Payments\AttemptState;
-use Hata\Payments\Cashier;
-use Hata\Payments\Notice;
 use Hata\Payments\PaymentFailed;
 use Hata\Payments\PaymentMode;
 use Hata\Payments\PaymentOperation;
@@ -30,28 +28,6 @@ beforeEach(function () {
     FakeHoldProvider::reset();
     $this->gateway = PaymentGateway::factory()->create(['type' => 'fake-hold']);
 });
-
-/**
- * The service tells what became of the order's last attempt.
- */
-function hears(Order $order, AttemptState $state, ?int $amount = null): Order
-{
-    $attempt = $order->payments()->latest('id')->firstOrFail()->attempts()->latest('id')->firstOrFail();
-    app(Cashier::class)->apply(PaymentGateway::query()->firstOrFail(), new Notice($attempt->reference, null, $state, $amount ?? $attempt->amount, 'UAH'));
-
-    return Order::query()->findOrFail($order->id);
-}
-
-/**
- * An order of 240 hryvnia whose money is held.
- */
-function reserved(?int $heard = null): Order
-{
-    $order = onlineOrder('hold');
-    app(OrderPayments::class)->start($order);
-
-    return hears($order, AttemptState::Held, $heard);
-}
 
 /**
  * @return array{bool, string|null}

@@ -173,6 +173,7 @@ return [
         'awaiting' => 'ждёт оплаты',
         'payment' => ['subject' => 'Оплатите заказ №{number}', 'intro' => '{name}, ваш заказ на {total} подтверждён. Его можно оплатить онлайн.'],
         'paid' => ['subject' => 'Заказ №{number} оплачен', 'intro' => 'Деньги за заказ получены.', 'short' => "✅ *Заказ №{number} оплачен · {total}*\n\n👤 {name}"],
+        'held' => ['subject' => 'Деньги за заказ №{number} зарезервированы: подтвердите до {until}', 'intro' => 'Деньги покупателя зарезервированы. Подтвердите заказ до {until}, иначе резерв закончится.', 'short' => "🔒 *Деньги за заказ №{number} зарезервированы · {total}*\n\n👤 {name}\nПодтвердить до {until}"],
         'suspect' => 'Похоже на спам:',
         'team' => ['subject' => 'Заказ №{number}, {name}, {total}', 'intro' => 'Новый заказ с сайта.', 'short' => "🛒 *Заказ №{number} · {total}*\n\n👤 {name}\n📞 `{phone}`\n🚚 {delivery}\n💳 {payment}\n💬 {comment}\n\n{goods}"],
         'customer' => ['subject' => 'Заказ №{number} принят', 'intro' => 'Спасибо за заказ, {name}!', 'outro' => 'Менеджер позвонит вам в ближайшее время, чтобы подтвердить детали.'],

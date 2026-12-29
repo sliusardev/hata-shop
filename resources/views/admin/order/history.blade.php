@@ -11,7 +11,10 @@
                     {{ __('hata-shop::orders.history.goods') }}
                     <span class="whitespace-nowrap">{{ HataShop\Support\Money::fromDecimal($event->data['total'] ?? '0', $record->currency)->format() }} → {{ HataShop\Support\Money::fromDecimal($event->data['new_total'] ?? '0', $record->currency)->format() }}</span>
                 @elseif ($event->type === HataShop\Models\OrderEvent::MONEY)
-                    @foreach (['taken', 'refunded'] as $moved)
+                    @if ($event->data['released'] ?? false)
+                        <span class="whitespace-nowrap">{{ __('hata-shop::orders.history.released') }}</span>
+                    @endif
+                    @foreach (['held', 'taken', 'refunded'] as $moved)
                         @if (($event->data[$moved] ?? 0) > 0)
                             <span class="whitespace-nowrap">{{ __("hata-shop::orders.history.{$moved}", ['sum' => Hata\Payments\Currency::format($event->data[$moved], $record->currency, app()->getLocale())]) }}</span>
                         @endif

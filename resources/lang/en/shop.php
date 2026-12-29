@@ -173,6 +173,7 @@ return [
         'awaiting' => 'awaiting payment',
         'payment' => ['subject' => 'Pay for order №{number}', 'intro' => '{name}, your order for {total} is confirmed. You can pay for it online.'],
         'paid' => ['subject' => 'Order №{number} is paid', 'intro' => 'The money for the order has been received.', 'short' => "✅ *Order №{number} is paid · {total}*\n\n👤 {name}"],
+        'held' => ['subject' => 'Money is held for order №{number}: confirm by {until}', 'intro' => 'The buyer\'s money is reserved. Confirm the order by {until}, or the reserve ends.', 'short' => "🔒 *Money is held for order №{number} · {total}*\n\n👤 {name}\nConfirm by {until}"],
         'suspect' => 'Looks like spam:',
         'team' => ['subject' => 'Order №{number}, {name}, {total}', 'intro' => 'A new order from the site.', 'short' => "🛒 *Order №{number} · {total}*\n\n👤 {name}\n📞 `{phone}`\n🚚 {delivery}\n💳 {payment}\n💬 {comment}\n\n{goods}"],
         'customer' => ['subject' => 'Order №{number} received', 'intro' => 'Thank you for your order, {name}!', 'outro' => 'A manager will call you shortly to confirm the details.'],

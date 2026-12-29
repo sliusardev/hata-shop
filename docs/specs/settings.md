@@ -5,7 +5,7 @@ Admin → Shop → Settings (`/admin/shop-settings`), permission `shop-settings.
 | Tab | Page | Holds |
 |---|---|---|
 | Delivery | `ShopDeliverySettingsPage` | the methods offered; a card per method that has settings (Nova Poshta key) |
-| Payment | `ShopPaymentSettingsPage` | the methods offered; a card per method with the buyer's words per language; for a gateway's also the name and when the buyer pays; without a gateway a link to "Payment gateways" |
+| Payment | `ShopPaymentSettingsPage` | the methods offered; a card per method with the buyer's words per language; for a gateway's also the name and when the buyer pays (at checkout, hold, after confirmation); without a gateway a link to "Payment gateways" |
 | Contacts | `ShopContactsSettingsPage` | the shop's phones, one a line. Where the site gives them with `Shop::phonesUsing()`, they are shown and cannot be edited |
 | Catalogue | `ShopCatalogueSettingsPage` | the filters in their order, the orders of a list, goods on a page, whether unsold goods are listed ([filters](filters.md)) |
 

@@ -104,7 +104,8 @@ Money is read from Hata's payments of the order (`delivery-payment.md`); the sho
   and "Pay" while there is a payment to pay. A page makes no payment. A theme's view gets `$money`: `state`, `url`,
   `owed`, or null.
 - **Money received** is heard from `PaymentChanged` by a queued listener (`Listeners\RecordPayment`): a history line
-  with what was taken and given back; once the order is paid, `shop.order-paid` and the bell; a flagged payment rings
+  with what was reserved (or that the reserve ended), taken and given back; money reserved for a `new` order sends
+  `shop.order-held` and the bell, for one already in work only the bell; once the order is paid, `shop.order-paid` and the bell; a flagged payment rings
   the bell. Only money that came in pays an order: an extra payment given back tells nobody it is paid again. A lost
   event costs those, never the order's state.
 - **Every change of money** brings the order's open payments to what it now owes: a link must not take money for an
