@@ -13,7 +13,10 @@ use HataShop\Events\OrderCorrected;
 use HataShop\Events\OrderPlaced;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
+use HataShop\Payment\OnlineMethod;
+use HataShop\Payment\OrderPayments;
 use HataShop\Payment\PaymentMethod;
+use HataShop\Payment\PaymentMoment;
 use HataShop\Shop;
 use HataShop\Support\OrderNumbers;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +27,7 @@ use Illuminate\Support\Str;
  */
 final class PlaceOrder
 {
-    public function __construct(private readonly OrderNumbers $numbers, private readonly RememberBuyer $remember) {}
+    public function __construct(private readonly OrderNumbers $numbers, private readonly RememberBuyer $remember, private readonly OrderPayments $payments) {}
 
     /**
      * The numbers are locked first, so two sendings of one key wait for each other: the second finds the first's order
@@ -45,8 +48,15 @@ final class PlaceOrder
 
         if ($order->wasRecentlyCreated) {
             rescue(fn () => $this->remember->handle($order));
+            // before the announcement: the buyer's letter may lead to it
+            rescue(fn () => $this->askForMoney($order));
             rescue(fn () => OrderPlaced::dispatch($order));
         } elseif ($order->wasChanged()) {
+            if ($order->wasChanged('payment_method')) {
+                rescue(fn () => $this->payments->sync($order));
+                rescue(fn () => $this->askForMoney($order));
+            }
+
             rescue(fn () => OrderCorrected::dispatch($order));
         }
 
@@ -102,11 +112,29 @@ final class PlaceOrder
 
         if ($corrections !== []) {
             $before = $order->only(array_keys($corrections));
-            $order->update($corrections);
+            // when to pay is fixed as the method is chosen, and is no part of what the buyer corrected
+            $order->update([...$corrections, ...array_key_exists('payment_method', $corrections) ? ['payment_moment' => $this->moment($corrections['payment_method'])] : []]);
             $order->events()->create(['type' => OrderEvent::CORRECTED, 'data' => $before]);
         }
 
         return $order;
+    }
+
+    /**
+     * The payment of an order to be paid as it is placed; one that looks like spam waits for a person.
+     */
+    private function askForMoney(Order $order): void
+    {
+        if ($order->payment_moment === PaymentMoment::AtCheckout->value && ! $order->looksLikeSpam()) {
+            $this->payments->request($order);
+        }
+    }
+
+    private function moment(?string $payment): ?string
+    {
+        $method = $payment === null ? null : Shop::paymentMethods()->find($payment);
+
+        return $method instanceof OnlineMethod ? $method->when()->value : null;
     }
 
     /**
@@ -159,6 +187,7 @@ final class PlaceOrder
             'is_suspect' => $request->suspect,
             'locale' => $request->locale,
             ...self::contacts($request, $method, $payment),
+            'payment_moment' => $this->moment($payment),
             'currency' => Shop::currency(),
             'total' => $quote->total()->toDecimal(),
             'page_url' => $request->pageUrl,

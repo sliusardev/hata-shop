@@ -6,6 +6,8 @@ use Hata\Outbox\Audience;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
 use HataShop\Models\OrderItem;
+use HataShop\Payment\OrderPayments;
+use HataShop\Payment\OrderPaymentState;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -26,6 +28,15 @@ class OrderForTeam extends OrderMessage
     protected function lines(): string
     {
         return 'team';
+    }
+
+    protected function payment(Order $order): ?string
+    {
+        $payment = parent::payment($order);
+
+        return $order->exists && app(OrderPayments::class)->state($order) === OrderPaymentState::Awaiting
+            ? "{$payment}, ".__('hata-shop::shop.messages.awaiting')
+            : $payment;
     }
 
     public function layouts(): array

@@ -10,6 +10,7 @@ use Hata\Support\PublicSite\PublicMatch;
 use Hata\Support\Seo\PageMeta;
 use Hata\Themes\ThemeViews;
 use HataShop\Models\Order;
+use HataShop\Payment\OrderPayments;
 use HataShop\Shop;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -83,7 +84,7 @@ final class ShopPages extends PrivatePages
 
         return self::unshared($views->response($views->page("shop.{$page}", "hata-shop::site.{$page}"), "hata-shop::site.{$page}", match ($page) {
             'checkout' => ['methods' => Shop::deliveryMethods()->enabled()],
-            'thanks' => ['order' => $order?->loadMissing('items'), ...self::account($request)],
+            'thanks' => ['order' => $order?->loadMissing('items'), 'money' => $order === null ? null : app(OrderPayments::class)->forBuyer($order), ...self::account($request)],
             default => [],
         }));
     }

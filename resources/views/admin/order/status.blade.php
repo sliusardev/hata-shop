@@ -4,4 +4,7 @@
     @if ($record->looksLikeSpam())
         <flux:badge size="sm" color="red" icon="exclamation-triangle" data-test="order-suspect">{{ __('hata-shop::orders.suspect') }}</flux:badge>
     @endif
+    @if ($money = app(HataShop\Payment\OrderPayments::class)->state($record))
+        <flux:badge size="sm" :color="$money->color()" data-test="order-money-state">{{ $money->label() }}</flux:badge>
+    @endif
 </span>

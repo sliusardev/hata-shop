@@ -7,6 +7,7 @@ use Hata\Exports\Exporter;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
 use HataShop\Models\OrderItem;
+use HataShop\Payment\OrderPayments;
 use HataShop\Shop;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -32,6 +33,12 @@ class OrderExporter extends Exporter
             $column('delivery')->state(fn (Order $record): ?string => $record->delivery_method === null ? null
                 : (Shop::deliveryMethods()->find($record->delivery_method)?->summary($record->delivery ?? []) ?? $record->delivery_method)),
             $column('payment')->state(fn (Order $record): ?string => $record->payment_method === null ? null : Shop::paymentMethods()->labelOf($record->payment_method)),
+            $column('payment_state')->enabledByDefault(false)->state(fn (Order $record): ?string => app(OrderPayments::class)->state($record)?->label()),
+            $column('paid')->enabledByDefault(false)->state(function (Order $record): float {
+                $payments = app(OrderPayments::class);
+
+                return (float) $payments->money($record, $payments->paid($record))->toDecimal();
+            }),
             $column('source')->formatStateUsing(fn (string $state): string => (string) __("hata-shop::orders.source.{$state}")),
             $column('comment'),
             $column('manager_note')->enabledByDefault(false),
@@ -40,6 +47,6 @@ class OrderExporter extends Exporter
 
     public static function modifyQuery(Builder $query): Builder
     {
-        return $query->withoutEagerLoads()->with('items');
+        return $query->withoutEagerLoads()->with(['items', 'payments.attempts']);
     }
 }

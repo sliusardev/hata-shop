@@ -70,3 +70,10 @@ switched off since or not. Once somebody works on the order, nothing changes.
 
 When the quantity was changed and "Order" pressed at once, the script sends only if prices and goods are those the buyer
 saw; else it shows them and waits for a second press.
+
+## Paying at checkout
+
+For a method paid at checkout (`delivery-payment.md`) the payment is made after the order is stored and before
+`OrderPlaced`, and the answer's `url` is the service's own address, else the payment's page. Whatever fails, the order
+stands and the `url` is the thank-you page. The same key sent again leads the same way; a corrected method cancels the
+open payment of the old one. An order that looks like spam, and one paid after confirmation, is asked for nothing.

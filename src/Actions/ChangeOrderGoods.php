@@ -9,6 +9,7 @@ use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
 use HataShop\Models\OrderItem;
 use HataShop\Models\Variant;
+use HataShop\Payment\OrderPayments;
 use HataShop\Shop;
 use HataShop\Support\Money;
 use Illuminate\Support\Collection;
@@ -21,6 +22,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class ChangeOrderGoods
 {
+    public function __construct(private readonly OrderPayments $payments) {}
+
     public static function allows(Order $order): bool
     {
         return in_array($order->status, [OrderStatus::New, OrderStatus::Confirmed], true) && $order->currency === Shop::currency();
@@ -97,6 +100,11 @@ final class ChangeOrderGoods
         });
 
         $order->refresh()->unsetRelation('items')->unsetRelation('events');
+
+        if ($done) {
+            // an open payment follows the new total
+            rescue(fn () => $this->payments->sync($order));
+        }
 
         return $done;
     }

@@ -75,9 +75,11 @@
             <section class="shop-order-part" aria-labelledby="shop-order-payment">
                 <h2 id="shop-order-payment">{{ __('hata-shop::shop.checkout.payment') }}</h2>
                 <p>{{ $payment->label() }}</p>
-                @if ($order->status->isOpen() && $payment->instructions() !== '')
-                    <p class="shop-pay-text">{{ $payment->instructions() }}</p>
+                @php($words = ($money['url'] ?? null) === null ? $payment->instructions() : $payment->writtenInstructions())
+                @if ($order->status->isOpen() && $words !== '' && ($money === null || $money['state'] === HataShop\Payment\OrderPaymentState::Awaiting))
+                    <p class="shop-pay-text">{{ $words }}</p>
                 @endif
+                @include('hata-shop::site.partials.money')
             </section>
         @endif
 

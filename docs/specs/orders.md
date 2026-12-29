@@ -3,7 +3,7 @@
 ## The record
 
 `shop_orders`: number, token (the thank-you address), idempotency key, status, source (`cart`, `quick`), language, name,
-phone, email (in lower case), the buyer's account (`user_id`), delivery method and its fields, payment method, comment, currency, total, manager's note, page, masked IP.
+phone, email (in lower case), the buyer's account (`user_id`), delivery method and its fields, payment method and, when paid online, when it was to be paid (`payment_moment`; its money is in Hata's `payments`), comment, currency, total, manager's note, page, masked IP.
 Lines in `shop_order_items`, history in `shop_order_events`.
 
 **Numbers** go up by one from a locked row (`shop_sequences`): two orders at once get two numbers, a refused one leaves no
@@ -50,14 +50,15 @@ note saved over one someone else has changed meanwhile is refused, and the dialo
 - A row of the list: number and date, status, buyer and phone, how many pieces and positions, total, delivery; a click
   on it opens the order. What was ordered, with its pictures, is on the order's page alone.
 - List: a tab per status with counts; search by number, name, phone (typed any way); filters by date, delivery, payment,
-  source.
+  payment state (awaiting payment, paid, needs a check; an order paid another way is in none) and source.
+- A badge of the payment's state stands beside the status; the list costs three queries more, whatever the rows.
 - Export (XLSX, CSV): a row an order, goods in one cell; the note is off by default (`Exports\OrderExporter`).
 
 | Permission | Gives |
 |---|---|
 | `shop-orders.view` | the list, the card, the bell, the dashboard widgets |
 | `shop-orders.export` | export |
-| `shop-order-changes.edit` | status, note and goods |
+| `shop-order-changes.edit` | status, note, goods and "Send payment link" |
 | `shop-order-messages.send` | "Send again" |
 | `shop-order-buyers.erase` | "Erase the buyer's data" |
 
@@ -77,6 +78,36 @@ note saved over one someone else has changed meanwhile is refused, and the dialo
 - History gets "Goods changed" with the old and new total; the event keeps the lines and total before.
 - Not offered when the order's currency is not the shop's now.
 - Nobody is told: no letter, channel message or bell. The thank-you page, export and widgets show the new goods.
+
+## Payment
+
+Money is read from Hata's payments of the order (`delivery-payment.md`); the shop writes them only through `Cashier`.
+
+- **Leaving `new`** for confirmed, shipped or completed, with something owed on an online method and no link sent yet:
+  the payment is made and the buyer gets "Pay for the order", if it was to be paid after confirmation or the buyer was
+  never taken to a service (a start that failed counts as never taken; `Actions\FollowOrderStatus`, `SendPaymentLink`).
+  Without an email, with the letter switched off, or when no payment can be made, the status changes all the same and the
+  manager is told.
+- **Cancelling** closes the open payments, and nothing is asked of a cancelled order: with nothing taken it has no
+  payment state at all. Money taken stays; the manager is told to give it back.
+- **Changing the goods** brings an open payment to the new sum and cancels one for money no longer owed. Nothing is sent.
+- **The buyer** sees on the thank-you page and in the account: what is to pay or left, "Paid", or what was given back,
+  and "Pay" while there is a payment to pay. A page makes no payment. A theme's view gets `$money`: `state`, `url`,
+  `owed`, or null.
+- **Money received** is heard from `PaymentChanged` by a queued listener (`Listeners\RecordPayment`): a history line
+  with what was taken and given back; once the order is paid, `shop.order-paid` and the bell; a flagged payment rings
+  the bell. Only money that came in pays an order: an extra payment given back tells nobody it is paid again. A lost
+  event costs those, never the order's state.
+- **Every change of money** brings the order's open payments to what it now owes: a link must not take money for an
+  order that was refunded, or paid by another payment.
+- **A suspect order** still new is sent no link, by any way.
+- Beside a link to pay, the letter and the pages show the owner's own words of the method only, never the usual "we will
+  send a link".
+
+**The card** has a block "Payment" where there is something to say: the state, paid and left, the link to copy, and for
+`payments.view` a link to the payment, where money is given back (`payments.manage`). **"Send payment link"** (the header's
+menu) is offered for an online method with something owed on an order not cancelled; each press sends the letter again,
+or shows the address when the buyer left no email. The export has the state and the sum paid, off at the start.
 
 ## Erasing the buyer
 

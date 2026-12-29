@@ -21,7 +21,8 @@ forms, and no order is tied to anybody. Whose order it is: [orders](orders.md). 
 - An order is looked for among the buyer's own (`Order::ofBuyer()`), so another's and one that does not exist are the same 404.
 - An order's steps come from its history. A status the manager took back is not shown.
 - Never shown: the manager's note, the IP, the spam mark, who changed the order.
-- Pictures and links are the product's now, while it is on the site. Payment instructions are shown while the order is open.
+- Pictures and links are the product's now, while it is on the site. Payment instructions are shown while the order is open (of an online
+  method, until money comes). Where the money stands and "Pay" are shown as on the thank-you page (`orders.md`).
 - "Order again" needs the cart and a variant that still exists. The script puts the goods beside what is in the cart and opens it;
   the cart prices them and names what is no longer sold. Over 50 different goods nothing is added and the buyer is told.
 - The views make no query. The queries of a page do not depend on how many lines an order has.

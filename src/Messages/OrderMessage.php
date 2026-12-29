@@ -7,6 +7,7 @@ use Hata\Resources\Resources;
 use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
 use HataShop\Models\OrderItem;
+use HataShop\Payment\OrderPayments;
 use HataShop\Shop;
 use Illuminate\Database\Eloquent\Model;
 
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 abstract class OrderMessage extends OutgoingMessage
 {
-    private const array PLACEHOLDERS = ['number', 'total', 'name', 'phone', 'delivery', 'payment', 'comment', 'goods'];
+    private const array PLACEHOLDERS = ['number', 'total', 'name', 'phone', 'delivery', 'payment', 'comment', 'goods', 'payment_url'];
 
     /**
      * `team` or `customer`: the lines `shop.messages.<this>`.
@@ -51,6 +52,7 @@ abstract class OrderMessage extends OutgoingMessage
             'payment' => (string) $this->payment($record),
             'comment' => (string) $record->comment,
             'goods' => $this->goods($record),
+            'payment_url' => (string) $this->payUrl($record),
         ];
     }
 
@@ -86,7 +88,7 @@ abstract class OrderMessage extends OutgoingMessage
     public function viewData(Model $record): array
     {
         return ['order' => $record, 'items' => $record->items, 'delivery' => $this->delivery($record), 'phones' => Shop::phones(),
-            'payment' => $this->payment($record), 'instructions' => $this->instructions($record)];
+            'payment' => $this->payment($record), 'instructions' => $this->instructions($record), 'payUrl' => $this->payUrl($record)];
     }
 
     public function sample(): Order
@@ -128,6 +130,15 @@ abstract class OrderMessage extends OutgoingMessage
             ->map(fn (OrderItem $item): string => "• {$item->title}".($item->variant_name === null ? '' : " ({$item->variant_name})")
                 ."\n   {$item->quantity} × {$item->unitPrice()->format()} = {$item->total()->format()}")
             ->implode("\n");
+    }
+
+    /**
+     * Where the buyer pays what is left; null when there is nothing to pay or no payment for it.
+     */
+    protected function payUrl(Order $order): ?string
+    {
+        // the invented order of the preview has nothing stored to pay
+        return $order->exists ? (app(OrderPayments::class)->forBuyer($order)['url'] ?? null) : url('/pay/example');
     }
 
     protected function payment(Order $order): ?string

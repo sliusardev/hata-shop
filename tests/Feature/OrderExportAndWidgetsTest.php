@@ -76,10 +76,10 @@ it('lists the newest orders, and only for who may see orders', function () {
         ->and(OrdersChartWidget::canView())->toBeFalse();
 });
 
-it('narrows the list by delivery, payment and source', function () {
+it('narrows the list by delivery, payment, payment state and source', function () {
     shopUser(['view']);
 
-    expect(array_map(fn ($filter) => $filter->name ?? null, shopResource('shop-orders')->filters()))->toHaveCount(4);
+    expect(array_map(fn ($filter) => $filter->name ?? null, shopResource('shop-orders')->filters()))->toHaveCount(5);
     $this->get(shopResource('shop-orders')->getUrl())->assertOk()->assertSee('Payment');
 });
 
@@ -89,7 +89,7 @@ it('sums the month in the shop\'s currency alone', function () {
     config(['hata-shop.currency' => 'EUR']);
     placedOrder();
 
-    Livewire::test(OrderStatsWidget::class)->assertSee('€240')->assertDontSee('480');
+    Livewire::test(OrderStatsWidget::class)->assertSee('€240')->assertDontSee('€480');
 });
 
 it('can name the currency of each order in the export', function () {

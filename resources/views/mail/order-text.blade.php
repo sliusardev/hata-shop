@@ -17,6 +17,10 @@
 {!! $instructions !!}
 @endif
 @endif
+@if (($toBuyer ?? false) && $payUrl !== null)
+
+{!! __('hata-shop::shop.payment.online.pay') !!}: {!! $payUrl !!}
+@endif
 @unless ($toBuyer ?? false)
 
 {!! $order->name !!}, {!! $order->phone !!}

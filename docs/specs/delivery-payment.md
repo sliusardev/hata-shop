@@ -27,9 +27,9 @@ The buyer pays the carrier; the total holds goods only. One method: no choice is
 
 ## Payment (`Payment\PaymentMethod`)
 
-`on-delivery`, `card`, `bank`; all off at first. Nothing is paid on the site: the method is noted with the order and its
-words are told at checkout, on the thank-you page and in the letter. Words come from the settings per language, else the
-package's own.
+`on-delivery`, `card`, `bank` and a method for each payment gateway (`online-<gateway id>`); all off at first. With the
+first three nothing is paid on the site. The words of a method are told at checkout, on the thank-you page and in the
+letter; they come from the settings per language, else the package's own.
 
 | Enabled | What happens |
 |---|---|
@@ -37,8 +37,31 @@ package's own.
 | one | taken without asking |
 | several | the buyer must choose |
 
-A method switched off later stays on the orders that have it. Online payment is not built: it will need a method that
-starts a payment and takes the carrier's callback.
+A method switched off later stays on the orders that have it.
+
+## Paying online (`Payment\OnlineMethod`)
+
+Worked out as the registry is read, from `Payment\Gateways` (the gateways, cached until one is saved or deleted; no
+query at boot, none on a catalogue page). The shop names no service: the money goes through Hata's
+payments (`hata/docs/specs/payments.md`).
+
+- **Name:** the owner's per language, else "Pay online (<service>)". **When:** at checkout (the start) or after the order
+  is confirmed, a setting of the method.
+- **Offered** while ticked, the gateway on, its service installed and taking the shop's currency, the feature `payments`
+  on and, in production, the gateway not in test mode. A method whose gateway is gone reads "Online payment".
+- **The order** is `Payable`; it keeps when it was to be paid (`payment_moment`), fixed as the method is chosen.
+  Whether it is paid is read from its payments, never stored.
+
+`Payment\OrderPayments` is the one place that says what an order owes (the first that fits, of the payments in its
+currency that are real money):
+
+| State | When |
+|---|---|
+| `needs_check` | a flagged payment |
+| `refunded`, `partly_refunded` | money was given back and less than the total is left; it is never asked for again |
+| `overpaid`, `paid` | taken less refunds is over the total, or equals it |
+| `partly_paid` | something was taken |
+| `awaiting` | an online method, nothing taken |
 
 ## A method's own settings
 
