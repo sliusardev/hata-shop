@@ -14,7 +14,7 @@
     "require": {
         "php": "^8.4",
         "ext-intl": "*",
-        "sliusardev/hata": "^0.51"
+        "sliusardev/hata": "^0.54"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",

@@ -26,9 +26,7 @@ final class PaymentMethods extends Registry
      */
     public function add(Entry $entry): static
     {
-        $settings = app(SiteSettings::class);
-        $entry->defineSettings($settings);
-        $settings->define("shop_payment_{$entry->key}", "hata-shop.payment_instructions.{$entry->key}", 'array');
+        $this->define($entry);
 
         return parent::add($entry);
     }
@@ -53,7 +51,7 @@ final class PaymentMethods extends Registry
         return array_values(array_filter(array_map(
             fn (mixed $key): ?PaymentMethod => is_string($key) ? $this->find($key) : null,
             array_values(array_unique((array) config('hata-shop.payment', []))),
-        )));
+        ), fn (?PaymentMethod $method): bool => $method?->isOffered() === true));
     }
 
     /**
@@ -61,6 +59,32 @@ final class PaymentMethods extends Registry
      */
     public function labelOf(string $key, ?string $locale = null): string
     {
-        return $this->find($key)?->label($locale) ?? $key;
+        return $this->find($key)?->label($locale)
+            ?? (OnlineMethod::is($key) ? (string) __('hata-shop::shop.payment.online.gone', [], $locale) : $key);
+    }
+
+    /**
+     * A method for each of the site's payment gateways, which are read only when the methods are first asked for.
+     */
+    protected function extraEntries(): iterable
+    {
+        foreach (Gateways::all() as $gateway) {
+            $method = new OnlineMethod($gateway);
+            $settings = app(SiteSettings::class);
+
+            if (! $settings->isDefined("shop_payment_{$method->key}")) {
+                $this->define($method);
+                $settings->define("shop_payment_{$method->key}_name", "hata-shop.payment_names.{$method->key}", 'array');
+            }
+
+            yield $method;
+        }
+    }
+
+    private function define(PaymentMethod $method): void
+    {
+        $settings = app(SiteSettings::class);
+        $method->defineSettings($settings);
+        $settings->define("shop_payment_{$method->key}", "hata-shop.payment_instructions.{$method->key}", 'array');
     }
 }

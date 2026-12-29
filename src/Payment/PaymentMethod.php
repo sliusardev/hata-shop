@@ -7,8 +7,8 @@ use Hata\Support\Admin\Registry\Entry;
 use HataShop\Support\MethodSettings;
 
 /**
- * A way the buyer pays (`Shop::paymentMethods()`). Nothing is paid on the site: the method is chosen with the order, and
- * its instructions are told on the thank-you page and in the buyer's letter.
+ * A way the buyer pays (`Shop::paymentMethods()`): the method is chosen with the order, and its instructions are told on
+ * the thank-you page and in the buyer's letter. Money is taken on the site by `OnlineMethod` alone.
  */
 abstract class PaymentMethod implements Entry
 {
@@ -26,6 +26,14 @@ abstract class PaymentMethod implements Entry
     }
 
     abstract public function label(?string $locale = null): string;
+
+    /**
+     * Whether a buyer may choose it now, ticked aside.
+     */
+    public function isOffered(): bool
+    {
+        return true;
+    }
 
     /**
      * What the shop says where the site's owner has written nothing.

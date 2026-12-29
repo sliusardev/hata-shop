@@ -14,6 +14,8 @@ use HataShop\Cart\QuoteAnswer;
 use HataShop\Enums\OrderStatus;
 use HataShop\Http\Middleware\KnowsBuyer;
 use HataShop\Models\Order;
+use HataShop\Payment\OrderPayments;
+use HataShop\Payment\PaymentMoment;
 use HataShop\Shop;
 use HataShop\Support\Money;
 use HataShop\Support\Phone;
@@ -43,7 +45,7 @@ class OrderController
      */
     private const string EVERYONE = 'hata-shop-orders';
 
-    public function __construct(private readonly PlaceOrder $place, private readonly RateLimiter $limiter, private readonly ShopPages $pages) {}
+    public function __construct(private readonly PlaceOrder $place, private readonly RateLimiter $limiter, private readonly ShopPages $pages, private readonly OrderPayments $payments) {}
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -102,7 +104,10 @@ class OrderController
             rescue(fn () => $this->limiter->hit(self::EVERYONE, 60));
         }
 
-        return $this->thanks($order->token);
+        // to pay, else to the thank-you page, which leads there too
+        $pay = $order->payment_moment === PaymentMoment::AtCheckout->value ? $this->payments->start($order) : null;
+
+        return $pay === null ? $this->thanks($order->token) : response()->json(['ok' => true, 'url' => $pay], 201);
     }
 
     /**

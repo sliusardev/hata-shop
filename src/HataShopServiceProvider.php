@@ -5,6 +5,7 @@ namespace HataShop;
 use Hata\Contracts\HataUser;
 use Hata\Features\Feature;
 use Hata\Hata;
+use Hata\Models\PaymentGateway;
 use Hata\Support\Localization\ContentLocales;
 use Hata\Support\Settings\SiteSettings;
 use HataShop\Characteristics\CharacteristicIndex;
@@ -18,6 +19,7 @@ use HataShop\Listeners\SendOrderMessages;
 use HataShop\Messages\OrderForCustomer;
 use HataShop\Messages\OrderForTeam;
 use HataShop\Models\Order;
+use HataShop\Payment\Gateways;
 use HataShop\Payment\PaymentMethods;
 use HataShop\Search\DatabaseSearch;
 use HataShop\Search\GoodsSearch;
@@ -61,6 +63,8 @@ class HataShopServiceProvider extends ServiceProvider
         Event::listen([OrderPlaced::class, OrderCorrected::class], SendOrderMessages::class);
         Relation::morphMap(['shop_order' => Order::class]);
         Hata::outbox()->add(OrderForTeam::class)->add(OrderForCustomer::class);
+        PaymentGateway::saved(Gateways::forget(...));
+        PaymentGateway::deleted(Gateways::forget(...));
 
         $this->app->make(SiteSettings::class)
             ->define('shop_delivery', 'hata-shop.delivery', 'array')

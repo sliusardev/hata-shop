@@ -5,11 +5,16 @@ namespace HataShop\Models;
 use Hata\Channels\HasDeliveries;
 use Hata\Contracts\HataUser;
 use Hata\Hata;
+use Hata\Payments\Currency;
+use Hata\Payments\HasPayments;
+use Hata\Payments\Payable;
+use Hata\Payments\PaymentLine;
 use Hata\Resources\Concerns\Searchable;
 use HataShop\Delivery\DeliveryMethod;
 use HataShop\Enums\OrderStatus;
 use HataShop\Shop;
 use HataShop\Support\Money;
+use HataShop\Support\ShopPages;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +42,7 @@ use Illuminate\Support\Str;
  * @property string|null $delivery_method
  * @property array<string, string>|null $delivery
  * @property string|null $payment_method
+ * @property string|null $payment_moment `PaymentMoment` of an order paid online
  * @property string|null $comment
  * @property string $currency
  * @property string $total
@@ -47,9 +53,10 @@ use Illuminate\Support\Str;
  * @property-read Collection<int, OrderItem> $items
  * @property-read Collection<int, OrderEvent> $events
  */
-class Order extends Model
+class Order extends Model implements Payable
 {
     use HasDeliveries;
+    use HasPayments;
     use Searchable { scopeSearch as scopeSearchText; }
 
     protected $table = 'shop_orders';
@@ -177,6 +184,60 @@ class Order extends Model
     public function total(): Money
     {
         return Money::fromDecimal($this->total, $this->currency);
+    }
+
+    public function paymentAmount(): int
+    {
+        return $this->minor($this->total);
+    }
+
+    public function paymentCurrency(): string
+    {
+        return strtoupper($this->currency);
+    }
+
+    public function paymentDescription(string $locale): string
+    {
+        return (string) __('hata-shop::shop.payment.online.description', ['number' => $this->number], $locale);
+    }
+
+    public function paymentLines(string $locale): array
+    {
+        return array_values($this->items->map(fn (OrderItem $item): PaymentLine => new PaymentLine(
+            trim("{$item->title} {$item->variant_name}"),
+            $item->quantity,
+            $this->minor($item->unit_price),
+            $this->minor($item->total),
+            $item->sku,
+        ))->all());
+    }
+
+    public function paymentLocale(): string
+    {
+        return $this->locale;
+    }
+
+    public function paymentEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function paymentPhone(): ?string
+    {
+        return $this->phone === '' ? null : $this->phone;
+    }
+
+    public function paymentReturnUrl(): ?string
+    {
+        return app(ShopPages::class)->thanksUrl($this->token, $this->locale);
+    }
+
+    /**
+     * A stored amount in the minor units of its currency, which are not always hundredths.
+     */
+    private function minor(string $amount): int
+    {
+        return (int) Currency::toMinor((float) $amount, $this->currency);
     }
 
     /**

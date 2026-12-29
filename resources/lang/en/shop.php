@@ -46,6 +46,12 @@ return [
         'on_delivery' => ['label' => 'Pay on delivery', 'instructions' => 'Pay for the order when you receive it.'],
         'card' => ['label' => 'Transfer to a card', 'instructions' => 'The manager sends the card number after confirming the order.'],
         'bank' => ['label' => 'Bank transfer', 'instructions' => 'The manager sends an invoice with the bank details after confirming the order.'],
+        'online' => [
+            'label' => 'Pay online (:service)',
+            'gone' => 'Online payment',
+            'later' => 'We will confirm the order and send you a link to pay.',
+            'description' => 'Order :number',
+        ],
     ],
     'cart' => [
         'title' => 'Cart',
