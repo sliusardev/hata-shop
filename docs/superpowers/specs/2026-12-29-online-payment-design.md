@@ -164,3 +164,30 @@ changing them is part of the work.
 ## Left to the builder
 
 Class names, how the gateway methods' settings are stored, the wording, the badges' colours, the letter's layout.
+
+## Release 2: holds
+
+2026-12-29, approved by the owner. No change in Hata: its core captures, releases and warns a day before a hold ends.
+
+**The third moment.** A method's "when to pay" gains **hold at checkout**, offered only where the service holds, with
+the days it keeps a hold beside it (PayPal 3, Stripe and LiqPay 7, monobank 9, WayForPay 20; Paddle does not hold). The
+buyer goes to the service as with "at checkout"; the sum is reserved, not taken.
+
+**The order.** A new state **held**: nothing is left to pay, so there is no "Pay" and no link. The buyer reads that the
+sum is reserved and charged on confirmation; the list filters by it. Goods changed upward leave the difference to pay
+(*my call*: shown as "partly paid"). A buyer's repeat cannot change the payment method once money is held or taken
+(*my call*).
+
+**Confirm and cancel.** Leaving `new` for a working status captures the smaller of the held sum and what the order
+still owes; moving to `cancelled` releases. The service is asked before the status changes. A clear refusal leaves the
+status and shows why. No answer changes the status and says the capture is being checked. An open hold payment nobody
+paid is cancelled when the order leaves `new`, so money is not reserved after the confirmation.
+
+**A hold that ended** (or was released by hand) before the confirmation: the order awaits payment again, and confirming
+it sends the buyer the ordinary payment link.
+
+**The team.** A new message `shop.order-held` ("Money is held, confirm by :date"), on, with the bell. A hold that
+arrives for an order already confirmed rings the bell to be captured by hand: nothing moves money by itself. The
+history records money held, taken and released.
+
+**Not tried for real:** capture with real keys on monobank and LiqPay; Hata's test provider stands for them.
