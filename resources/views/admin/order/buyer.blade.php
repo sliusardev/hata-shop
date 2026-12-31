@@ -40,5 +40,8 @@
                 </div>
             @endforeach
         </dl>
+        @if ($record->terms_accepted_at !== null)
+            <flux:text size="sm" data-test="order-terms">{{ __('hata-shop::orders.terms_accepted') }}: {{ $record->terms_accepted_at->tz(config('hata.panel.timezone'))->isoFormat('lll') }}</flux:text>
+        @endif
     </div>
 @endif

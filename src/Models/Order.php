@@ -2,6 +2,7 @@
 
 namespace HataShop\Models;
 
+use Carbon\CarbonInterface;
 use Hata\Channels\HasDeliveries;
 use Hata\Contracts\HataUser;
 use Hata\Hata;
@@ -28,6 +29,8 @@ use Illuminate\Support\Str;
  * An order as the buyer left it, with a snapshot of its goods. Made by `PlaceOrder` alone.
  *
  * @property int $id
+ * @property array{terms: ?string, privacy: ?string, tick: bool}|null $terms
+ * @property CarbonInterface|null $terms_accepted_at
  * @property int $number
  * @property string $token the thank-you page's address
  * @property string $idempotency_key
@@ -71,6 +74,8 @@ class Order extends Model implements Payable
             'status' => OrderStatus::class,
             'delivery' => 'array',
             'total' => 'decimal:2',
+            'terms' => 'array',
+            'terms_accepted_at' => 'datetime',
         ];
     }
 

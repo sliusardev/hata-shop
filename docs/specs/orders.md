@@ -3,7 +3,8 @@
 ## The record
 
 `shop_orders`: number, token (the thank-you address), idempotency key, status, source (`cart`, `quick`), language, name,
-phone, email (in lower case), the buyer's account (`user_id`), delivery method and its fields, payment method and, when paid online, when it was to be paid (`payment_moment`; its money is in Hata's `payments`), comment, currency, total, manager's note, page, masked IP.
+phone, email (in lower case), the buyer's account (`user_id`), delivery method and its fields, payment method and, when paid online, when it was to be paid (`payment_moment`; its money is in Hata's `payments`), comment, currency, total, manager's note, page, masked IP, and what the buyer agreed to (`terms`, `terms_accepted_at`,
+[cart-checkout](cart-checkout.md#what-the-buyer-agrees-to)).
 Lines in `shop_order_items`, history in `shop_order_events`.
 
 **Numbers** go up by one from a locked row (`shop_sequences`): two orders at once get two numbers, a refused one leaves no

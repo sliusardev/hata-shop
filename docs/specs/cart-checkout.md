@@ -56,6 +56,15 @@ dashes, slashes and invisible marks of a pasted number are taken. A phone that i
 
 In a language without a cart address, or with the cart and "Buy now" both off, nothing can be ordered: the product page shows the shop's phones and no buttons.
 
+## What the buyer agrees to
+
+The shop's settings, "Orders", name a page of the terms and one of the privacy policy per content language (a path or a
+full address; a language without one takes the default's; the privacy page of Analytics where the shop names none).
+`Support\Terms::links()`. With either set, `site.partials.terms` under the order button says that ordering accepts them;
+a theme's own forms include it. With "Require a tick" it is a required box (`accept`, 422 without it; a repeat of a placed
+order is not asked). The order keeps `terms` (the addresses shown, `tick`) and `terms_accepted_at`, shown on the order's
+page. Neither page: nothing shown, asked or kept.
+
 ## The check for robots
 
 With the switch of the shop's settings on and Hata's `BotCheck` set up (`Shop::asksBotCheck()`), an order is taken only from

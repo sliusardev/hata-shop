@@ -77,5 +77,6 @@
 
     <p class="shop-status" data-shop-status role="alert"></p>
     <button type="submit" class="shop-button">{{ __('hata-shop::shop.checkout.submit') }}</button>
+    @include('hata-shop::site.partials.terms')
     @include('hata-shop::site.partials.phones', ['label' => __('hata-shop::shop.checkout.call')])
 </form>

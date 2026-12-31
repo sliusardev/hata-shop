@@ -150,7 +150,9 @@ return [
         'full' => 'The cart holds up to 50 different goods.',
     ],
     'by_phone' => 'Order by phone:',
+    'terms' => ['line' => 'By placing the order you accept :documents.', 'tick' => 'I accept :documents.', 'terms' => 'the terms', 'privacy' => 'the privacy policy', 'and' => ' and '],
     'errors' => [
+        'accept' => 'Tick the box to place the order',
         'name' => 'Enter your name',
         'phone' => 'Enter a phone number so that we can call you',
         'phone_wrong' => 'Check the phone: it looks wrong',

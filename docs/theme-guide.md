@@ -212,6 +212,7 @@ A form of your own:
 | trap for bots | `<div hidden><input name="_gotcha" tabindex="-1" autocomplete="off"></div>`: hidden with `hidden`, never moved off screen |
 | robot check | `{{ HataShop\Shop::botCheck() }}` and `<p data-shop-error="_bot_check"></p>` |
 | errors | for each field an element `id="x-error" data-shop-error="<field>"` (`delivery.<field>` for a delivery's), the field with `aria-describedby="x-error"` |
+| terms | `@include('hata-shop::site.partials.terms', ['source' => 'cart'])` under the button; `'quick'` in the dialog |
 | sending | a `type="submit"` button, and a `data-shop-status` |
 
 **Do not leave out the robot check**: once it is switched on in the shop's settings, a form without it gets no order through.
@@ -280,6 +281,7 @@ At 390 and 1280 px, in every language of the site:
 - [ ] "Buy now": open twice, order; the cart is untouched
 - [ ] thank-you page: no buyer's data; "Pay" for an online payment
 - [ ] the robot check switched on: both forms still take an order
+- [ ] terms and privacy pages set, then "Require a tick": both forms show them and take an order
 - [ ] search: words that find nothing
 - [ ] account: no orders; an order; a wrong password on the details page
 - [ ] features "Cart" and "Buy now" switched off: no buttons left over, the phones instead

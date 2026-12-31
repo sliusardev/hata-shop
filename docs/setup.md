@@ -223,6 +223,10 @@ without a cart, or with both features off, it prints nothing. What it looks for 
 | `data-shop-dialog`, `data-shop-close` | the `<dialog>` of "Buy now" and its close button |
 | `data-shop-form="cart"`, `"quick"` | the order form; `data-shop-error="<field>"` takes the error of a field |
 
+**The terms** under the button: a theme's own order forms include `hata-shop::site.partials.terms` with `source`
+(`cart`, `quick`); it prints nothing until the shop's settings name a page. A form without it gets no order through while
+a tick is required.
+
 **A theme's own order forms** (`shop/checkout`, `shop/quick-order`) print `{{ HataShop\Shop::botCheck() }}` inside the
 `<form>`, with `<p data-shop-error="_bot_check"></p>` near it. It draws nothing until the check for robots is switched on in
 the shop's settings; a form without it then gets no order through.

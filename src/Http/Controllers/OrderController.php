@@ -23,6 +23,7 @@ use HataShop\Shop;
 use HataShop\Support\Money;
 use HataShop\Support\Phone;
 use HataShop\Support\ShopPages;
+use HataShop\Support\Terms;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -174,7 +175,10 @@ class OrderController
             'email' => ['nullable', 'string', 'max:160', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Contacts::isEmail($value) ? null : $fail(__("{$lines}email"))],
             'comment' => ['nullable', 'string', 'max:2000'],
             'delivery' => ['nullable', 'array'],
+            // a repeat of a placed order was asked then
+            'accept' => $placed === null && Terms::needsTick(app()->getLocale()) ? ['accepted'] : ['nullable'],
         ];
+        $links = Terms::links(app()->getLocale());
 
         foreach ($method?->rules() ?? [] as $field => $of) {
             $rules["delivery.{$field}"] = $of;
@@ -183,6 +187,7 @@ class OrderController
         /** @var array{key: string, total: string, name: string, phone: string, email?: string|null, comment?: string|null} $valid */
         $valid = Validator::make($data, $rules, [
             'name.required' => __("{$lines}name"),
+            'accept.accepted' => __("{$lines}accept"),
             'phone.required' => __("{$lines}phone"),
             'required' => __("{$lines}required"),
             'max' => __("{$lines}long"),
@@ -210,6 +215,7 @@ class OrderController
             // a browser's autofill may fill it in too, so the order is kept and marked, never dropped
             suspect: filled($data['_gotcha'] ?? null),
             userId: KnowsBuyer::user($request)?->getKey(),
+            terms: array_filter($links) === [] ? null : [...$links, 'tick' => Terms::needsTick(app()->getLocale())],
         );
     }
 

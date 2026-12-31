@@ -22,6 +22,7 @@ What is saved is written over the config, only for what was changed:
 | `shop_delivery_<key>_<name>`, `shop_payment_<key>_<name>` | `hata-shop.delivery_options.…`, `payment_options.…` |
 | `shop_phones` | `hata-shop.phones` |
 | `shop_bot_check` | `hata-shop.bot_check` |
+| `shop_terms_link`, `shop_privacy_link`, `shop_terms_tick` | `hata-shop.terms.…`, the links per language ([cart-checkout](cart-checkout.md#what-the-buyer-agrees-to)) |
 | `shop_filters`, `shop_filter_counts`, `shop_sorts`, `shop_sort`, `shop_per_page`, `shop_unsold` | `hata-shop.catalogue.…` |
 
 ## Only in the config or the site's code
