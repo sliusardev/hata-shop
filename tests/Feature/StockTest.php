@@ -57,3 +57,13 @@ it('says so of a product with nothing in stock, on its card and page', function 
     expect($product->priceLine())->toBe('Out of stock')->and($product->defaultVariant()?->id)->toBe($this->out->id);
     $this->get($product->category->publicUrl())->assertOk()->assertSee('Out of stock');
 });
+
+it('sorts by the price of what is in stock, with nothing in stock last', function () {
+    $category = $this->product->category;
+    $this->in->update(['price' => '900']);
+    product('Rice', $category, ['position' => 1], [['price' => '100']]);
+    product('Gone', $category, ['position' => 2], [['price' => '1', 'in_stock' => false]]);
+
+    expect(shownTitles($this->get($category->publicUrl().'?sort=cheap')->assertOk()))->toBe(['Rice', 'Flakes', 'Gone'])
+        ->and(shownTitles($this->get($category->publicUrl().'?sort=dear')->assertOk()))->toBe(['Flakes', 'Rice', 'Gone']);
+});

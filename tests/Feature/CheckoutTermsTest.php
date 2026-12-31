@@ -34,17 +34,26 @@ it('names the pages under the button and keeps what the buyer agreed to', functi
         ->assertSee('href="https://example.com/privacy"', false)
         ->assertDontSee('name="accept"', false);
 
-    ask('orders', orderForm($this->variant))->assertCreated();
+    ask('orders', orderForm($this->variant, 1, ['terms_shown' => true]))->assertCreated();
     $order = Order::query()->sole();
 
     expect($order->terms)->toEqual(['terms' => url('/terms'), 'privacy' => 'https://example.com/privacy', 'tick' => false])
         ->and($order->terms_accepted_at)->not->toBeNull();
 });
 
+it('keeps no agreement of a form that did not show the pages', function () {
+    terms(['shop_terms_link' => ['en' => '/terms']]);
+    $this->get(Shop::checkoutUrl())->assertSee('name="terms_shown"', false);
+
+    ask('orders', orderForm($this->variant))->assertCreated();
+
+    expect(Order::query()->sole()->only('terms', 'terms_accepted_at'))->toBe(['terms' => null, 'terms_accepted_at' => null]);
+});
+
 it('takes the default language\'s page where a language has none, and the privacy page of analytics where the shop has none', function () {
     terms(['shop_terms_link' => ['en' => '/terms'], 'analytics_privacy_link' => ['en' => '/privacy']]);
 
-    ask('orders', orderForm($this->variant), 'uk')->assertCreated();
+    ask('orders', orderForm($this->variant, 1, ['terms_shown' => true]), 'uk')->assertCreated();
 
     expect(Order::query()->sole()->terms)->toEqual(['terms' => url('/terms'), 'privacy' => url('/privacy'), 'tick' => false]);
 });

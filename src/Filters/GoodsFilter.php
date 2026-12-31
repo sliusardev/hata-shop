@@ -580,7 +580,7 @@ final class GoodsFilter
             // the prices are read once for all the goods and joined, not looked up for each
             $prices = Variant::query();
             $this->narrowVariants($prices, $this->values);
-            $prices->toBase()->select('product_group as priced_group')->selectRaw('min(price) as lowest_price')->groupBy('product_group');
+            $prices->toBase()->select('product_group as priced_group')->selectRaw('min(case when in_stock then price end) as lowest_price')->groupBy('product_group');
 
             if ($goods->getQuery()->columns === null) {
                 $goods->select($goods->qualifyColumn('*'));

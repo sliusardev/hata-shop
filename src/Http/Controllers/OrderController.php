@@ -216,7 +216,7 @@ class OrderController
             // a browser's autofill may fill it in too, so the order is kept and marked, never dropped
             suspect: filled($data['_gotcha'] ?? null),
             userId: KnowsBuyer::user($request)?->getKey(),
-            terms: array_filter($links) === [] ? null : [...$links, 'tick' => Terms::needsTick(app()->getLocale())],
+            terms: array_filter($links) === [] || ! (($data['terms_shown'] ?? false) || ($data['accept'] ?? false)) ? null : [...$links, 'tick' => Terms::needsTick(app()->getLocale())],
         );
     }
 

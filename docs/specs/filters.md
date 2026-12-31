@@ -21,6 +21,9 @@ Orders (`sort`): `default` (the shop's own), `cheap`, `dear`, `name`, `new`. By 
 a card shows it: in these two orders the card has the cheapest variant that fits, not the first. What is not sold comes
 last both ways. An order a buyer chose replaces the one a site gives its goods in `getPublicEloquentQuery()`.
 
+**Stock:** an order by price goes by the cheapest variant in stock; goods with nothing in stock stand last. The price
+filter still counts a variant out of stock, whose card says so.
+
 ## Rules
 
 - Values of one filter are "or", filters among themselves are "and".

@@ -63,7 +63,8 @@ full address; a language without one takes the default's; the privacy page of An
 `Support\Terms::links()`. With either set, `site.partials.terms` under the order button says that ordering accepts them;
 a theme's own forms include it. With "Require a tick" it is a required box (`accept`, 422 without it; a repeat of a placed
 order is not asked). The order keeps `terms` (the addresses shown, `tick`) and `terms_accepted_at`, shown on the order's
-page. Neither page: nothing shown, asked or kept.
+page. Neither page: nothing shown, asked or kept. The partial sends `terms_shown`: a form that does not include it keeps no
+agreement.
 
 ## What the trackers are told
 

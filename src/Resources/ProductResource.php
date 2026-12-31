@@ -103,7 +103,9 @@ class ProductResource extends Resource
                     Gallery::make('gallery')->shared(),
                 ]),
                 Tab::make($this->translationKey('tabs.related'))->id('related')->schema([
-                    CheckboxList::make('related')->shared()->columns(2)->options($this->goodsByGroup(...))->helperText($this->translationKey('hints.related')),
+                    CheckboxList::make('related')->shared()->columns(2)->options($this->goodsByGroup(...))->helperText($this->translationKey('hints.related'))
+                        // a picked product that is gone has no box to untick, and would refuse every save
+                        ->formatStateUsing(fn (mixed $state): array => array_values(array_intersect((array) $state, array_keys($this->goodsByGroup())))),
                 ]),
                 Tab::make($this->translationKey('tabs.search'))->id('search')->schema(SearchTexts::fields('summary')),
             ]),

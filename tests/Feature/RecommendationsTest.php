@@ -5,6 +5,7 @@ use HataShop\Models\Product;
 use HataShop\Shop;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 
 beforeEach(function () {
     useLanguages('en', 'uk');
@@ -104,4 +105,32 @@ it('saves the picked goods for every language', function () {
     $saved = saveShopRecord('shop-products', ['title' => 'Oats', 'category_id' => $oats->category_id, 'related' => [$juice->translation_group]], $oats, children: ['variants' => [variantRow(['id' => $oats->variants()->value('id')])]]);
 
     expect($saved->fresh()->related)->toBe([$juice->translation_group]);
+});
+
+it('still saves a product whose picked one is gone', function () {
+    shopUser();
+    $juice = ($this->goods)('Juice', $this->drink);
+    $oats = ($this->goods)('Oats', attributes: ['related' => [$juice->translation_group]]);
+    $juice->delete();
+
+    Livewire::test('hata::admin.resources.edit', ['resource' => 'shop-products', 'record' => $oats->id])
+        ->set('data.title', 'Rolled oats')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($oats->fresh()->title)->toBe('Rolled oats')->and($oats->fresh()->related)->toBe([]);
+});
+
+it('loads no more best sellers than it shows', function () {
+    foreach (['A', 'B', 'C', 'D', 'E', 'F'] as $title) {
+        $product = ($this->goods)($title);
+        placedOrder(['items' => [['id' => $product->variants()->value('id'), 'qty' => 1]], 'seenTotal' => $product->variants()->first()->price()]);
+    }
+    Cache::flush();
+    $loaded = 0;
+    Product::retrieved(function () use (&$loaded) {
+        $loaded++;
+    });
+
+    expect(Shop::popular(2))->toHaveCount(2)->and($loaded)->toBe(2);
 });

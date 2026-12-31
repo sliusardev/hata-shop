@@ -491,6 +491,7 @@
             _gotcha: value('_gotcha'),
             _bot_check: value('_bot_check'),
             accept: form.elements.namedItem('accept')?.checked ?? false,
+            terms_shown: Boolean(form.elements.namedItem('terms_shown')),
             delivery_method: method,
             payment_method: value('payment_method') || null,
             delivery: Object.fromEntries([...(group?.querySelectorAll('input[name], select[name], textarea[name]') ?? [])].map((field) => [field.name, field.value])),

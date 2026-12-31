@@ -69,7 +69,13 @@ final class Recommendations
         $ordered = $found->count() < $limit ? array_values(array_diff($this->ordered(), $found->pluck('translation_group')->all())) : [];
 
         if ($ordered !== []) {
-            $found = $found->concat($this->inOrder($this->goods(fn (Builder $goods) => $goods->whereIn('translation_group', $ordered)), $ordered, $limit - $found->count()));
+            // which of them can be shown is asked first, so only those shown are read
+            $shown = $this->query()?->whereIn('translation_group', $ordered)->pluck('translation_group')->all() ?? [];
+            $chosen = array_slice(array_values(array_intersect($ordered, $shown)), 0, $limit - $found->count());
+
+            if ($chosen !== []) {
+                $found = $found->concat($this->inOrder($this->goods(fn (Builder $goods) => $goods->whereIn('translation_group', $chosen)), $chosen, count($chosen)));
+            }
         }
 
         return $this->pictured($found);
@@ -102,21 +108,29 @@ final class Recommendations
      */
     private function goods(Closure $narrow): Collection
     {
-        $resource = $this->resources->byClass(Shop::resource('products'));
+        $query = $this->query()?->with('variants');
 
-        if ($resource === null) {
+        if ($query === null) {
             return new Collection;
         }
 
-        $query = $resource->getPublicEloquentQuery()
-            ->where('locale', app(ContentLocales::class)->current()->code)
-            ->whereNotNull('path')
-            ->whereHas('variants', fn (Builder $variants) => $variants->where('is_active', true)->where('in_stock', true))
-            ->with('variants');
         $narrow($query);
 
         /** @var Collection<int, Product> */
         return $query->get();
+    }
+
+    /**
+     * What may be shown: public, of the page's language, with something in stock.
+     *
+     * @return Builder<Model>|null
+     */
+    private function query(): ?Builder
+    {
+        return $this->resources->byClass(Shop::resource('products'))?->getPublicEloquentQuery()
+            ->where('locale', app(ContentLocales::class)->current()->code)
+            ->whereNotNull('path')
+            ->whereHas('variants', fn (Builder $variants) => $variants->where('is_active', true)->where('in_stock', true));
     }
 
     /**
