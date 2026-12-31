@@ -329,3 +329,28 @@ function reserved(?int $heard = null): Order
 
     return hears($order, AttemptState::Held, $heard);
 }
+
+/**
+ * @param  array<string, mixed>  $money  of the order's payment; empty leaves it unpaid
+ * @param  array<string, mixed>  $changes
+ */
+function orderWith(array $money = [], array $changes = []): Order
+{
+    $order = placedOrder(['paymentMethod' => 'online-'.PaymentGateway::query()->value('id'), 'email' => 'ann@example.com', ...$changes]);
+
+    if ($money !== []) {
+        $order->payments()->update($money);
+    }
+
+    return $order;
+}
+
+function adminCard(Order $order)
+{
+    return Livewire::test('hata::admin.resources.edit', ['resource' => 'shop-orders', 'record' => $order->id]);
+}
+
+function adminList()
+{
+    return Livewire::test('hata::admin.resources.index', ['resource' => 'shop-orders']);
+}

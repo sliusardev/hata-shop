@@ -37,6 +37,8 @@ final class OrderPaymentFilter
                 ->whereNotExists(fn (QueryBuilder $payments) => self::payments($payments)->where('refunded_amount', '>', 0))
                 ->whereRaw("{$kept} + {$held} < {$total}", $minor),
             'held' => $query->whereNotExists($flagged)
+                ->whereNotExists(fn (QueryBuilder $payments) => self::payments($payments)->where('refunded_amount', '>', 0))
+                ->whereRaw("{$kept} < {$total}", $minor)
                 ->whereRaw("{$held} > 0")
                 ->whereRaw("{$kept} + {$held} >= {$total}", $minor),
             'paid' => $query->whereNotExists($flagged)->whereRaw("{$kept} >= {$total}", $minor)->whereRaw("{$kept} > 0"),

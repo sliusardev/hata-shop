@@ -9,7 +9,6 @@ use HataShop\Models\Order;
 use HataShop\Models\OrderEvent;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 
 beforeEach(function () {
@@ -19,31 +18,6 @@ beforeEach(function () {
     $this->key = 'online-'.PaymentGateway::factory()->create()->id;
     app(SiteSettings::class)->put(['shop_payment' => [$this->key, 'card']]);
 });
-
-/**
- * @param  array<string, mixed>  $money  of the order's payment; empty leaves it unpaid
- * @param  array<string, mixed>  $changes
- */
-function orderWith(array $money = [], array $changes = []): Order
-{
-    $order = placedOrder(['paymentMethod' => 'online-'.PaymentGateway::query()->value('id'), 'email' => 'ann@example.com', ...$changes]);
-
-    if ($money !== []) {
-        $order->payments()->update($money);
-    }
-
-    return $order;
-}
-
-function adminCard(Order $order)
-{
-    return Livewire::test('hata::admin.resources.edit', ['resource' => 'shop-orders', 'record' => $order->id]);
-}
-
-function adminList()
-{
-    return Livewire::test('hata::admin.resources.index', ['resource' => 'shop-orders']);
-}
 
 it('shows where the money stands on the card, with the link to copy', function () {
     shopUser(['view']);

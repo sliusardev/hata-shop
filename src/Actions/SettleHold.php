@@ -36,8 +36,8 @@ final class SettleHold
     public function handle(Order $order, OrderStatus $to, ?HataUser $user): ?string
     {
         $order->load('payments.attempts');
-        // oldest first
-        $reserved = $order->payments->sortBy('id')->filter(fn (Payment $payment): bool => $this->attempt($payment) !== null);
+        // sound ones first, so a doubtful one is taken only for what they do not cover; then oldest first
+        $reserved = $order->payments->sortBy([fn (Payment $a, Payment $b): int => [$a->flag !== null, $a->id] <=> [$b->flag !== null, $b->id]])->filter(fn (Payment $payment): bool => $this->attempt($payment) !== null);
 
         $warnings = match (true) {
             $to === OrderStatus::Cancelled => $reserved->map(fn (Payment $payment): ?string => $this->release($payment, $user))->all(),

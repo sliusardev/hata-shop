@@ -90,7 +90,7 @@ Money is read from Hata's payments of the order (`delivery-payment.md`); the sho
   Without an email, with the letter switched off, or when no payment can be made, the status changes all the same and the
   manager is told.
 - **Reserved money** (`Actions\SettleHold`, before the status changes). Leaving `new` for a working status captures, per
-  payment, the smaller of what it holds and what the order still owes; `cancelled` releases every hold. A clear refusal
+  payment, the smaller of what it holds and what the order still owes, payments without a flag first; `cancelled` releases every hold, and money that lands while it does is told to the manager. A clear refusal
   keeps the status and shows the service's reason. No answer, or the same operation already asked for, changes the
   status and says it is being checked. A hold with a wrong sum, or one the order no longer needs, is left and told. Where the gateway cannot be used
   (its service is gone, its keys or settings are refused) or the hold's time is over, the status changes and the manager
