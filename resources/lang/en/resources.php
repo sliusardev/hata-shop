@@ -4,12 +4,15 @@ return [
     'shop-categories' => [
         'label' => 'Category',
         'plural' => 'Categories',
+        'search' => 'Search and social',
         'fields' => [
             'title' => 'Title',
             // the relation: the form's select and the list's column
             'parent' => 'Parent category',
             'description' => 'Description',
             'image_id' => 'Picture',
+            'seo_title' => 'Title for search',
+            'seo_description' => 'Description for search',
         ],
     ],
     'shop-products' => [
@@ -21,6 +24,7 @@ return [
             'characteristics' => 'Characteristics',
             'sections' => 'Sections',
             'photos' => 'Photos',
+            'search' => 'Search and social',
         ],
         'fields' => [
             'title' => 'Title',
@@ -40,6 +44,8 @@ return [
             'image_id' => 'Main picture',
             'is_featured' => 'Featured',
             'weight_g' => 'Weight of a pack, g',
+            'seo_title' => 'Title for search',
+            'seo_description' => 'Description for search',
         ],
         'rows' => [
             'variants' => [

@@ -4,12 +4,15 @@ return [
     'shop-categories' => [
         'label' => 'Категорія',
         'plural' => 'Категорії',
+        'search' => 'Пошук і соцмережі',
         'fields' => [
             'title' => 'Назва',
             // the relation: the form's select and the list's column
             'parent' => 'Батьківська категорія',
             'description' => 'Опис',
             'image_id' => 'Зображення',
+            'seo_title' => 'Заголовок для пошуку',
+            'seo_description' => 'Опис для пошуку',
         ],
     ],
     'shop-products' => [
@@ -21,6 +24,7 @@ return [
             'characteristics' => 'Характеристики',
             'sections' => 'Розділи',
             'photos' => 'Фото',
+            'search' => 'Пошук і соцмережі',
         ],
         'fields' => [
             'title' => 'Назва',
@@ -40,6 +44,8 @@ return [
             'image_id' => 'Головне зображення',
             'is_featured' => 'Рекомендований',
             'weight_g' => 'Вага упаковки, г',
+            'seo_title' => 'Заголовок для пошуку',
+            'seo_description' => 'Опис для пошуку',
         ],
         'rows' => [
             'variants' => [

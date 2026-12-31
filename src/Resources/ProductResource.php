@@ -32,6 +32,7 @@ use HataShop\Filters\SaleFilter;
 use HataShop\Filters\UnitsFilter;
 use HataShop\Forms\AddCharacteristicValue;
 use HataShop\Forms\CharacteristicsField;
+use HataShop\Forms\SearchTexts;
 use HataShop\Models\Category;
 use HataShop\Models\Product;
 use HataShop\Models\Variant;
@@ -99,6 +100,7 @@ class ProductResource extends Resource
                 Tab::make($this->translationKey('tabs.photos'))->id('photos')->schema([
                     Gallery::make('gallery')->shared(),
                 ]),
+                Tab::make($this->translationKey('tabs.search'))->id('search')->schema(SearchTexts::fields('summary')),
             ]),
             MediaFile::make('image_id')->accept('image')->shared()->aside(),
             Toggle::make('is_featured')->shared()->aside(),
@@ -266,6 +268,8 @@ class ProductResource extends Resource
         if (! $record instanceof Product) {
             return;
         }
+
+        SearchTexts::apply($record, $meta);
 
         $url = $record->publicUrl();
         $image = $record->getRelation(ResourceImages::RELATION);
