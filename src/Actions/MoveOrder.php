@@ -6,6 +6,7 @@ use Hata\Contracts\HataUser;
 use Hata\Payments\PaymentFailed;
 use HataShop\Enums\OrderStatus;
 use HataShop\Models\Order;
+use HataShop\Payment\OrderPayments;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 
@@ -19,7 +20,7 @@ final class MoveOrder
 
     private const int WAIT_SECONDS = 10;
 
-    public function __construct(private readonly SettleHold $settle, private readonly ChangeOrderStatus $change, private readonly FollowOrderStatus $follow) {}
+    public function __construct(private readonly SettleHold $settle, private readonly ChangeOrderStatus $change, private readonly FollowOrderStatus $follow, private readonly OrderPayments $payments) {}
 
     /**
      * False when nothing is done: the order already has the status, or it is not in `$expected` any more.
@@ -46,10 +47,26 @@ final class MoveOrder
                     return [false, $settled];
                 }
 
-                return [true, implode(' ', array_filter([$settled, $this->follow->handle($order, $from, $id)])) ?: null];
+                $followed = $this->follow->handle($order, $from, $id);
+
+                return [true, implode(' ', array_filter([$settled, $followed, $settled === null ? $this->leftHeld($order) : null])) ?: null];
             });
         } catch (LockTimeoutException) {
             return [false, null];
         }
+    }
+
+    /**
+     * Money that landed on a cancelled order while it was being cancelled: nothing else would say so.
+     */
+    private function leftHeld(Order $order): ?string
+    {
+        if ($order->status !== OrderStatus::Cancelled) {
+            return null;
+        }
+
+        $order->load('payments.attempts');
+
+        return $this->payments->held($order) > 0 ? (string) __('hata-shop::orders.money.hold_left') : null;
     }
 }
