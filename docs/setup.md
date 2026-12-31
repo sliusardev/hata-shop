@@ -2,11 +2,10 @@
 
 ## Install
 
-1. The package is not on Packagist yet, so take it from GitHub (a site on Hata 0.54.2 or newer):
+1. Require the package (a site on Hata 0.54.2 or newer):
 
    ```bash
-   composer config repositories.hata-shop vcs https://github.com/sliusardev/hata-shop
-   composer require sliusardev/hata-shop:dev-main
+   composer require sliusardev/hata-shop
    ```
 2. List the plugin in the site's panel, a class named in `config('hata.panels')`:
 
