@@ -20,5 +20,5 @@ it('costs a fixed number of queries', function () {
     $many = filledCategory('Many', 20, 6);
 
     expect(queriesOf($many->publicUrl()))->toBe(queriesOf($few->publicUrl()))->toBeLessThanOrEqual(10)
-        ->and(queriesOf($many->publicUrl().'/many-1'))->toBe(queriesOf($few->publicUrl().'/few-1'))->toBeLessThanOrEqual(6);
+        ->and(queriesOf($many->publicUrl().'/many-1'))->toBe(queriesOf($few->publicUrl().'/few-1'))->toBeLessThanOrEqual(9); // the related goods take three
 });

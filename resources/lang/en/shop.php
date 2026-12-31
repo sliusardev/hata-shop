@@ -5,6 +5,8 @@ return [
     'box' => 'Box of :count pack|Box of :count packs',
     'price_from' => 'from :price',
     'unavailable' => 'Not available',
+    'related' => 'Related goods',
+    'popular' => 'Best sellers',
     'out_of_stock' => 'Out of stock',
     'choose' => 'Choose a variant',
     'old_price' => 'Old price',

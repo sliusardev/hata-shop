@@ -3,6 +3,7 @@
 namespace HataShop\Resources;
 
 use Hata\Actions\ReplicateAction;
+use Hata\Forms\Components\CheckboxList;
 use Hata\Forms\Components\Gallery;
 use Hata\Forms\Components\MediaFile;
 use Hata\Forms\Components\Relationships\HasManyRepeater;
@@ -17,6 +18,7 @@ use Hata\Forms\Components\Toggle;
 use Hata\Models\Media;
 use Hata\Resources\PublicAddress;
 use Hata\Resources\Resource;
+use Hata\Support\Localization\ContentLocales;
 use Hata\Support\Resources\ResourceImages;
 use Hata\Support\Seo\PageMeta;
 use Hata\Tables\Columns\ImageColumn;
@@ -100,6 +102,9 @@ class ProductResource extends Resource
                 Tab::make($this->translationKey('tabs.photos'))->id('photos')->schema([
                     Gallery::make('gallery')->shared(),
                 ]),
+                Tab::make($this->translationKey('tabs.related'))->id('related')->schema([
+                    CheckboxList::make('related')->shared()->columns(2)->options($this->goodsByGroup(...))->helperText($this->translationKey('hints.related')),
+                ]),
                 Tab::make($this->translationKey('tabs.search'))->id('search')->schema(SearchTexts::fields('summary')),
             ]),
             MediaFile::make('image_id')->accept('image')->shared()->aside(),
@@ -127,6 +132,24 @@ class ProductResource extends Resource
                 CharacteristicsField::make('characteristics')->ofVariant(),
             ])
             ->hintAction(AddCharacteristicValue::make()->ofVariant());
+    }
+
+    /**
+     * Every product once, whatever its languages, by its group.
+     *
+     * @return array<string, string>
+     */
+    protected function goodsByGroup(): array
+    {
+        $locale = app(ContentLocales::class)->defaultCode();
+
+        return Product::query()->get(['id', 'translation_group', 'locale', 'title'])
+            // the default language's title, where there is one
+            ->sortBy(fn (Product $product): int => $product->locale === $locale ? 0 : 1)
+            ->unique('translation_group')
+            ->sortBy('title', SORT_NATURAL | SORT_FLAG_CASE)
+            ->pluck('title', 'translation_group')
+            ->all();
     }
 
     private function sectionText(): RichEditor
@@ -257,6 +280,7 @@ class ProductResource extends Resource
             'variant' => $variant,
             'characteristics' => app(Characteristics::class)->facts($record, $variant),
             'sections' => app(ProductSections::class)->of($record, $this->sectionText()->allowedButtons()),
+            'related' => Shop::related($record),
         ];
     }
 

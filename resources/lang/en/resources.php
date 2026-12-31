@@ -24,6 +24,7 @@ return [
             'characteristics' => 'Characteristics',
             'sections' => 'Sections',
             'photos' => 'Photos',
+            'related' => 'Related',
             'search' => 'Search and social',
         ],
         'fields' => [
@@ -42,7 +43,8 @@ return [
             ],
             'gallery' => 'Photos',
             'image_id' => 'Main picture',
-            'is_featured' => 'Featured',
+            'is_featured' => 'Best seller',
+            'related' => 'Related goods',
             'weight_g' => 'Weight of a pack, g',
             'seo_title' => 'Title for search',
             'seo_description' => 'Description for search',
@@ -63,6 +65,7 @@ return [
             'price' => 'Price',
         ],
         'hints' => [
+            'related' => 'Shown under this product. With none ticked, the goods of its category are shown.',
             'variants' => 'The first variant on sale is the one the page opens with. The old price is shown crossed out.',
         ],
     ],

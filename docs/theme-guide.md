@@ -162,6 +162,9 @@ May: old price (`oldPrice()`), price of one pack (`unitPrice()`), weight, a gall
 **Analytics:** include `hata-shop::site.partials.view-item` on the product page (it takes `$record` and `$variant`), so
 `view_item` is sent; the other three events come from the script by themselves.
 
+**More goods:** `$related` on the product page (draw them as your cards); `HataShop\Shop::popular()` wherever the best
+sellers belong, the home page too.
+
 ### Cart and its lines
 
 `shop/cart` gets nothing: the cart lives in the browser and the script fills it.

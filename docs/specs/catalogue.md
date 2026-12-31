@@ -7,7 +7,7 @@ A record per content language, linked in a group. The parent is of the same lang
 order are one for the group. The parent list in the form leaves out the category and everything below it.
 
 **Product** (`Models\Product`, admin `shop-products`): `title`, `category_id`, `summary`, `body`, `sections` (rows of
-title and rich text), picture, gallery, `weight_g`, `is_featured`, order, `seo_title`, `seo_description`. A record per language. Texts and category are
+title and rich text), picture, gallery, `weight_g`, `is_featured` ("Best seller"), `related`, order, `seo_title`, `seo_description`. A record per language. Texts and category are
 each language's own; variants, pictures, gallery, weight, "featured" and order are shared.
 
 **Variant** (`Models\Variant`, rows inside the product's form): `units` (a box of N packs), `label`, `sku` (unique),
@@ -25,6 +25,18 @@ each language's own; variants, pictures, gallery, weight, "featured" and order a
 - A product is copied with Replicate; the copy goes last.
 - Categories and products have a trash. Deleting a category for good leaves its products and subcategories without a
   category. The variants go with the last product of their group.
+
+## Related goods and best sellers
+
+`Shop::related($product, 4)` and `Shop::popular(4)` (`Support\Recommendations`): public goods of the page's language with
+something in stock.
+
+- **Related:** those ticked in the product's "Related" tab (translation groups, shared by the languages), in the order of
+  the list's ticks; with none of them to show, those of its category and below, in the shop's order. Never itself.
+- **Best sellers:** those marked `is_featured`, then the most ordered of the last 90 days (orders not cancelled, not
+  suspect). The count of orders is cached for an hour.
+- The package's product page shows the related goods, the catalogue's first page the best sellers. A theme's product page
+  gets `$related`.
 
 ## Public pages
 

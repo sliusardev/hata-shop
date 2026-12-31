@@ -1,7 +1,7 @@
 {{--
     A product. A variant is chosen by a plain link (?variant=<id>), so the page works without JavaScript.
     Receives Hata's variables of a record's page, $variants (those sold), $variant (the chosen one, null when nothing is
-    sold) $characteristics (code, name, value, colors) and $sections (title, html). Makes no query. A theme's own: resources/shop-products/show.
+    sold) $characteristics (code, name, value, colors) $sections (title, html) and $related (products). Makes no query. A theme's own: resources/shop-products/show.
 --}}
 @extends('hata::layouts.site')
 
@@ -106,6 +106,17 @@
                 <div class="rich-text-content">{{ $section['html'] }}</div>
             </section>
         @endforeach
+
+        @if ($related->isNotEmpty())
+            <section class="shop-more">
+                <h2>{{ __('hata-shop::shop.related') }}</h2>
+                <ul class="shop-grid">
+                    @foreach ($related as $product)
+                        @include('hata-shop::site.partials.product-card', ['filter' => null])
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     </article>
 
     @if ($variant?->in_stock && hata_feature('quick-order') && HataShop\Shop::sells())

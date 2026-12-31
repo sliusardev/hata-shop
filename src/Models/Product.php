@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property list<int>|null $gallery
  * @property int|null $weight_g
  * @property bool $is_featured
+ * @property list<string>|null $related translation groups
  * @property array<int, mixed>|null $characteristics
  * @property int $position
  * @property string $locale
@@ -83,6 +84,7 @@ class Product extends Model
             'gallery' => 'array',
             'weight_g' => 'integer',
             'is_featured' => 'boolean',
+            'related' => 'array',
         ];
     }
 

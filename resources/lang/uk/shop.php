@@ -5,6 +5,8 @@ return [
     'box' => 'Ящик, :count упаковка|Ящик, :count упаковки|Ящик, :count упаковок',
     'price_from' => 'від :price',
     'unavailable' => 'Немає в наявності',
+    'related' => 'Схожі товари',
+    'popular' => 'Топ продажів',
     'out_of_stock' => 'Немає в наявності',
     'choose' => 'Оберіть варіант',
     'old_price' => 'Стара ціна',
