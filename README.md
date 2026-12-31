@@ -76,12 +76,10 @@ The project is **in development** and has no tagged release yet.
 
 ## Installing
 
-You need a Laravel site with [Hata](https://github.com/sliusardev/hata) already installed. Until the package is on
-Packagist, take it from GitHub:
+You need a Laravel site with [Hata](https://github.com/sliusardev/hata) already installed.
 
 ```bash
-composer config repositories.hata-shop vcs https://github.com/sliusardev/hata-shop
-composer require sliusardev/hata-shop:dev-main
+composer require sliusardev/hata-shop
 ```
 
 Then add the plugin to your panel:
