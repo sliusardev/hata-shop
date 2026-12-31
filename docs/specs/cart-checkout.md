@@ -21,7 +21,7 @@ Under `/_shop/<language>/`, without session or cookies (two of them read who is 
 |---|---|---|
 | `POST quote` | current lines, total, ids no longer sold, the lines' HTML (`shop.lines`) | none |
 | `POST orders` | 201 `{url}`; 409 changed, with a new quote; 422 field errors; 429 | 5 orders in 10 minutes per visitor; 30 new ones a minute for the whole site (`max_orders_per_minute`, 0 is no ceiling) |
-| `GET buyer` | name, phone, email and usual delivery of a signed-in buyer, else `{}` | none |
+| `GET buyer` | name, phone, email and usual delivery of whom the form is filled in for (below), else `{}` | none |
 | `GET delivery/<method>/<field>` | suggestions while typing | 60 a minute |
 
 A quote prices in the page's language, else in the first language that has the product, in three queries for any number
@@ -40,7 +40,11 @@ ended, a password changed elsewhere, or a session store that fails means a guest
 `shop_customers`: phone, delivery method and its fields of a user. The first order placed while signed in fills what is empty (`Actions\RememberBuyer`), no
 later one changes it. The script asks `buyer` once a page, when an order form is there (the checkout with goods, or "Buy now" opened), and
 fills in only empty fields. A delivery is filled in whole or not at all: not when a method was chosen or a field of it typed, nor when the
-shop has stopped offering the method. Only a signed-in buyer's page has the address in the script's config.
+shop has stopped offering the method. Only their page has the address in the script's config.
+
+**Whom it is filled in for** (`KnowsBuyer::filledIn()`): a signed-in buyer, and also who may `shop-orders.view`, once they
+saved details in their own account (a `shop_customers` row): a manager's own order is filled in, while one who never saved
+any gets an empty form for the buyer on the phone. A manager's order stays tied to nobody ([orders](orders.md)).
 
 ## The form
 

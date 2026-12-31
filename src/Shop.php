@@ -191,7 +191,7 @@ final class Shop
             'orders' => route('hata-shop.orders', ['locale' => $locale]),
             'delivery' => url("/_shop/{$locale}/delivery"),
             // what fills in the order form; a guest's page does not ask
-            ...KnowsBuyer::signedIn() === null ? [] : ['buyer' => route('hata-shop.buyer', ['locale' => $locale])],
+            ...KnowsBuyer::filledIn() === null ? [] : ['buyer' => route('hata-shop.buyer', ['locale' => $locale])],
             'text' => [
                 'added' => __('hata-shop::shop.add.added'),
                 'full' => __('hata-shop::shop.add.full'),
