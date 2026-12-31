@@ -74,3 +74,20 @@ it('names the address only to a signed-in buyer', function () {
     app('auth')->forgetGuards();
     expect((string) Shop::scripts())->not->toContain('buyer');
 });
+
+it('fills in the form for a manager only once they saved details of their own', function () {
+    $manager = shopUser(['view']);
+    Hata::features()->switch(['customer-accounts' => true]);
+    signIn($manager);
+
+    expect(askBuyer()->getContent())->toBe('{}')
+        ->and((string) Shop::scripts())->not->toContain('buyer');
+
+    Customer::of($manager)->fill(['phone' => '+380671234567', 'delivery_method' => 'nova-poshta', 'delivery' => ['city' => 'Kyiv']])->save();
+    signIn($manager);
+
+    askBuyer()->assertJsonPath('phone', '+380671234567')->assertJsonPath('delivery.city', 'Kyiv');
+
+    $this->actingAs($manager);
+    expect((string) Shop::scripts())->toContain('buyer');
+});
