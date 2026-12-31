@@ -65,6 +65,16 @@ a theme's own forms include it. With "Require a tick" it is a required box (`acc
 order is not asked). The order keeps `terms` (the addresses shown, `tick`) and `terms_accepted_at`, shown on the order's
 page. Neither page: nothing shown, asked or kept.
 
+## What the trackers are told
+
+Hata's `window.hataTrack()` (only while a tracker is on, and only what the visitor agreed to): `view_item` (a product's
+page, `site.partials.view-item`, which a theme's own page includes), `add_to_cart`, `begin_checkout` (once a checkout page,
+and each opening of "Buy now") and `purchase`. The data is `Support\ShopEvents`': goods with SKU (else variant id) and
+prices, never the buyer. The answer to `POST orders` carries `purchase`; the script keeps it in `localStorage`
+(`hata-shop-purchase`, a day) and sends it on the next page of the shop, once per order number, so leaving for a payment
+service loses nothing. With online payment it is counted when the order is taken, paid or not. `add_to_cart` asks one
+quote more, only while a tracker is on.
+
 ## The check for robots
 
 With the switch of the shop's settings on and Hata's `BotCheck` set up (`Shop::asksBotCheck()`), an order is taken only from

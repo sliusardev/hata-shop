@@ -187,6 +187,7 @@ final class Shop
         }
 
         $config = [
+            'currency' => self::currency(),
             'quote' => route('hata-shop.quote', ['locale' => $locale]),
             'orders' => route('hata-shop.orders', ['locale' => $locale]),
             'delivery' => url("/_shop/{$locale}/delivery"),

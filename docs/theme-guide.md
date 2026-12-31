@@ -159,6 +159,9 @@ Must:
 May: old price (`oldPrice()`), price of one pack (`unitPrice()`), weight, a gallery, the shop's phones
 (`HataShop\Shop::phones()`). Do not add your own schema.org `Product`: the package prints it.
 
+**Analytics:** include `hata-shop::site.partials.view-item` on the product page (it takes `$record` and `$variant`), so
+`view_item` is sent; the other three events come from the script by themselves.
+
 ### Cart and its lines
 
 `shop/cart` gets nothing: the cart lives in the browser and the script fills it.

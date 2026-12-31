@@ -15,6 +15,7 @@
 
 @section('page')
     <article class="shop">
+        @include('hata-shop::site.partials.view-item')
         @include('hata-shop::site.partials.cart-link')
         @include('hata::partials.site.breadcrumbs')
 

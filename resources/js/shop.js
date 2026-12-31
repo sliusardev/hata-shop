@@ -54,6 +54,44 @@
         return [...lines].map(([id, qty]) => ({ id, qty }));
     }
 
+    /*
+     * What the site's trackers are told (Hata's `window.hataTrack`, there only while one is on): goods, never the buyer.
+     */
+    const track = (name, data) => window.hataTrack?.(name, data);
+    const goods = (lines) => ({
+        currency: config.currency,
+        value: Math.round(lines.reduce((sum, line) => sum + Number(line.price) * line.qty, 0) * 100) / 100,
+        items: lines.map((line) => ({ item_id: line.sku || String(line.id), item_name: line.title, item_variant: line.variant, price: Number(line.price), quantity: line.qty })),
+    });
+
+    /* Once per basket: of the checkout's page, and of each opening of "Buy now". */
+    function checkingOut(basket, quote) {
+        const form = [...document.querySelectorAll(`[data-shop-form="${basket.source}"]`)][0];
+        if (!form || basket.told || !quote.items.length || (basket === quick && !dialog()?.open)) return;
+        basket.told = true;
+        track('begin_checkout', goods(quote.items));
+    }
+
+    async function added(id, qty) {
+        if (!window.hataTrack) return;
+        const answer = await send(config.quote, { items: [{ id, qty }] }).catch(() => null);
+        if (answer?.status === 200 && answer.body.items.length) track('add_to_cart', goods(answer.body.items));
+    }
+
+    /*
+     * The purchase is kept until a page of the shop sends it: the buyer may leave for a payment service at once. Sent once
+     * per order number, and forgotten after a day.
+     */
+    function purchased() {
+        let kept = null;
+        try { kept = JSON.parse(local.get(`${KEY}-purchase`)); } catch { /* nothing to send */ }
+        if (!kept || !window.hataTrack) return;
+        local.remove(`${KEY}-purchase`);
+        if (Date.now() - kept.at > 24 * 60 * 60 * 1000 || kept.data.transaction_id === local.get(`${KEY}-purchased`)) return;
+        local.set(`${KEY}-purchased`, kept.data.transaction_id);
+        track('purchase', kept.data);
+    }
+
     /* Two baskets with one look: the cart, and the one variant of "Buy now", which never touches the cart. */
 
     const cart = {
@@ -156,6 +194,7 @@
         parts(basket, '[data-shop-filled]').forEach((place) => { place.hidden = !quote.items.length; });
         parts(basket, '[data-shop-empty]').forEach((place) => { place.hidden = quote.items.length > 0; });
         if (quote.gone.length) say(text.gone, basket);
+        checkingOut(basket, quote);
     }
 
     /* Where the focus is among the lines, so it stays there when they are drawn again. */
@@ -191,7 +230,9 @@
             return;
         }
         // the last added is the last in the cart, also when it was there already
-        cart.write([...items.filter((item) => item !== line), { id, qty: amount((line?.qty ?? 0) + chosen(button)) }]);
+        const qty = amount((line?.qty ?? 0) + chosen(button));
+        cart.write([...items.filter((item) => item !== line), { id, qty }]);
+        if (qty > (line?.qty ?? 0)) added(id, qty - (line?.qty ?? 0));
         say(text.added);
         cart.quote = null;
         if (panel()) peek(PEEK_AFTER_ADDING);
@@ -225,6 +266,7 @@
         if (!id || !dialog()) return;
         quick.write([{ id, qty: chosen(button) }]);
         say('', quick);
+        quick.told = false;
         dialog().showModal();
         fillIn(dialog().querySelector('[data-shop-form]'));
         refresh(quick);
@@ -459,6 +501,7 @@
 
         if (answer?.status === 201) {
             session.remove(`${KEY}-${basket.source}`);
+            if (answer.body.purchase) local.set(`${KEY}-purchase`, JSON.stringify({ at: Date.now(), data: answer.body.purchase }));
             // what was added while the order was on its way stays
             const ordered = new Map(items.map((item) => [item.id, item.qty]));
             basket.write(basket.read().map((item) => ({ id: item.id, qty: item.qty - (ordered.get(item.id) ?? 0) })).filter((item) => item.qty > 0));
@@ -596,6 +639,8 @@
         document.querySelectorAll('[data-shop-suggest]').forEach(combobox);
         document.querySelectorAll('[data-shop-peek]').forEach(watch);
         count();
+        purchased();
+        document.querySelectorAll('[data-shop-view]').forEach((element) => track('view_item', JSON.parse(element.textContent)));
         refresh(cart);
         if (cart.read().length) fillIn(document.querySelector('[data-shop-form]:not([data-shop-form="quick"])'));
     }

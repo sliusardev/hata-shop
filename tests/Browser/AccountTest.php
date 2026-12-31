@@ -22,7 +22,7 @@ it('puts an order into the cart again, beside what is there, without what is gon
     $page->assertNoAccessibilityIssues();
     $this->withCart($page, [$small->id => 1], '/account');
     $page->click('[data-shop-again]');
-    $this->waitUntil($page, 'location.pathname === "/cart" && document.querySelector("[data-shop-status]")?.textContent.includes("no longer sold")');
+    $this->waitUntil($page, 'location.pathname === "/cart" && document.querySelector("[data-shop-status]")?.textContent.includes("no longer available")');
 
     expect($page->script('JSON.parse(localStorage.getItem("hata-shop")).items'))->toBe([['id' => $small->id, 'qty' => 3]]);
 });
