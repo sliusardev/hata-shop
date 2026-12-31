@@ -159,6 +159,12 @@ Must:
 May: old price (`oldPrice()`), price of one pack (`unitPrice()`), weight, a gallery, the shop's phones
 (`HataShop\Shop::phones()`). Do not add your own schema.org `Product`: the package prints it.
 
+**Analytics:** include `hata-shop::site.partials.view-item` on the product page (it takes `$record` and `$variant`), so
+`view_item` is sent; the other three events come from the script by themselves.
+
+**More goods:** `$related` on the product page (draw them as your cards); `HataShop\Shop::popular()` wherever the best
+sellers belong, the home page too.
+
 ### Cart and its lines
 
 `shop/cart` gets nothing: the cart lives in the browser and the script fills it.
@@ -212,6 +218,7 @@ A form of your own:
 | trap for bots | `<div hidden><input name="_gotcha" tabindex="-1" autocomplete="off"></div>`: hidden with `hidden`, never moved off screen |
 | robot check | `{{ HataShop\Shop::botCheck() }}` and `<p data-shop-error="_bot_check"></p>` |
 | errors | for each field an element `id="x-error" data-shop-error="<field>"` (`delivery.<field>` for a delivery's), the field with `aria-describedby="x-error"` |
+| terms | `@include('hata-shop::site.partials.terms', ['source' => 'cart'])` under the button; `'quick'` in the dialog |
 | sending | a `type="submit"` button, and a `data-shop-status` |
 
 **Do not leave out the robot check**: once it is switched on in the shop's settings, a form without it gets no order through.
@@ -274,12 +281,13 @@ At 390 and 1280 px, in every language of the site:
 
 - [ ] header: the count changes on adding, the cart at a glance opens
 - [ ] a category: filters and sorting work with JavaScript off; nothing found
-- [ ] a product: another variant; one with nothing sold
+- [ ] a product: another variant; one with nothing sold; a variant out of stock (`$variant->in_stock`): no buy buttons
 - [ ] cart: empty; change a quantity; remove the last line
 - [ ] checkout: send empty (every error shows at its field); order with each delivery and payment
 - [ ] "Buy now": open twice, order; the cart is untouched
 - [ ] thank-you page: no buyer's data; "Pay" for an online payment
 - [ ] the robot check switched on: both forms still take an order
+- [ ] terms and privacy pages set, then "Require a tick": both forms show them and take an order
 - [ ] search: words that find nothing
 - [ ] account: no orders; an order; a wrong password on the details page
 - [ ] features "Cart" and "Buy now" switched off: no buttons left over, the phones instead

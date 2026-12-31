@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property list<int>|null $gallery
  * @property int|null $weight_g
  * @property bool $is_featured
+ * @property list<string>|null $related translation groups
  * @property array<int, mixed>|null $characteristics
  * @property int $position
  * @property string $locale
@@ -83,6 +84,7 @@ class Product extends Model
             'gallery' => 'array',
             'weight_g' => 'integer',
             'is_featured' => 'boolean',
+            'related' => 'array',
         ];
     }
 
@@ -125,20 +127,32 @@ class Product extends Model
     }
 
     /**
-     * The variant a page opens with: the first active one, null when nothing is sold.
+     * @return Collection<int, Variant>
      */
-    public function defaultVariant(): ?Variant
+    public function inStockVariants(): Collection
     {
-        return $this->activeVariants()->first();
+        return $this->activeVariants()->where('in_stock', true)->values();
     }
 
     /**
-     * The price as a list shows it: the lowest of the active variants, with "from" when they differ, or that the
+     * The variant a page opens with: the first in stock, else the first active one; null when nothing is sold.
+     */
+    public function defaultVariant(): ?Variant
+    {
+        return $this->inStockVariants()->first() ?? $this->activeVariants()->first();
+    }
+
+    /**
+     * The price as a list shows it: the lowest of those in stock, with "from" when they differ, or that the
      * product is not available.
      */
     public function priceLine(?string $locale = null): string
     {
-        $prices = $this->activeVariants()->map(fn (Variant $variant): int => $variant->price()->minor);
+        if ($this->activeVariants()->isNotEmpty() && $this->inStockVariants()->isEmpty()) {
+            return (string) __('hata-shop::shop.out_of_stock', [], $locale);
+        }
+
+        $prices = $this->inStockVariants()->map(fn (Variant $variant): int => $variant->price()->minor);
 
         if ($prices->isEmpty()) {
             return (string) __('hata-shop::shop.unavailable', [], $locale);

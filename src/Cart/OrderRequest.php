@@ -21,6 +21,7 @@ final readonly class OrderRequest
      * @param  string  $phone  as `Phone::normalize()` writes it
      * @param  array<string, string|null>  $delivery  the method's fields
      * @param  bool  $suspect  the hidden field no person sees was filled in
+     * @param  array{terms: ?string, privacy: ?string, tick: bool}|null  $terms  what the buyer was shown under the button
      * @param  int|null  $userId  the signed-in buyer, from the session and never from what the browser sends
      */
     public function __construct(
@@ -40,5 +41,6 @@ final readonly class OrderRequest
         public ?string $paymentMethod = null,
         public bool $suspect = false,
         public ?int $userId = null,
+        public ?array $terms = null,
     ) {}
 }

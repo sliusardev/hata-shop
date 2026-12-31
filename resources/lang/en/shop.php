@@ -5,6 +5,9 @@ return [
     'box' => 'Box of :count pack|Box of :count packs',
     'price_from' => 'from :price',
     'unavailable' => 'Not available',
+    'related' => 'Related goods',
+    'popular' => 'Best sellers',
+    'out_of_stock' => 'Out of stock',
     'choose' => 'Choose a variant',
     'old_price' => 'Old price',
     'weight' => 'Weight of a pack: :grams g',
@@ -150,7 +153,9 @@ return [
         'full' => 'The cart holds up to 50 different goods.',
     ],
     'by_phone' => 'Order by phone:',
+    'terms' => ['line' => 'By placing the order you accept :documents.', 'tick' => 'I accept :documents.', 'terms' => 'the terms', 'privacy' => 'the privacy policy', 'and' => ' and '],
     'errors' => [
+        'accept' => 'Tick the box to place the order',
         'name' => 'Enter your name',
         'phone' => 'Enter a phone number so that we can call you',
         'phone_wrong' => 'Check the phone: it looks wrong',
@@ -167,7 +172,7 @@ return [
         'bot_check' => 'We could not tell that you are not a robot. Wait for the check above the button and try again; if there is none, reload the page or call us.',
         'failed' => 'The order was not sent. Check the connection and try again, or call us.',
         'quote' => 'The cart could not be counted. Check the connection and reload the page.',
-        'gone' => 'Some goods are no longer sold and were taken out of the cart.',
+        'gone' => 'Some goods are no longer available and were taken out of the cart.',
     ],
     'messages' => [
         'corrected' => 'Corrected:',

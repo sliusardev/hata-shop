@@ -25,7 +25,7 @@ Under `/_shop/<language>/`, without session or cookies (two of them read who is 
 | `GET delivery/<method>/<field>` | suggestions while typing | 60 a minute |
 
 A quote prices in the page's language, else in the first language that has the product, in three queries for any number
-of lines. A variant is gone when it is switched off, unknown or its product has no public page.
+of lines. A variant is gone when it is switched off, out of stock, unknown or its product has no public page.
 
 The ceiling of the whole site keeps a script with many addresses from flooding the list and the channels. The price: while
 it is reached real buyers are turned away too, with a message of their own, and the log gets a line once a minute. A
@@ -55,6 +55,26 @@ as `+` and digits (`Support\Phone`): Ukrainian numbers in any usual form, others
 dashes, slashes and invisible marks of a pasted number are taken. A phone that is typed but wrong has a message of its own.
 
 In a language without a cart address, or with the cart and "Buy now" both off, nothing can be ordered: the product page shows the shop's phones and no buttons.
+
+## What the buyer agrees to
+
+The shop's settings, "Orders", name a page of the terms and one of the privacy policy per content language (a path or a
+full address; a language without one takes the default's; the privacy page of Analytics where the shop names none).
+`Support\Terms::links()`. With either set, `site.partials.terms` under the order button says that ordering accepts them;
+a theme's own forms include it. With "Require a tick" it is a required box (`accept`, 422 without it; a repeat of a placed
+order is not asked). The order keeps `terms` (the addresses shown, `tick`) and `terms_accepted_at`, shown on the order's
+page. Neither page: nothing shown, asked or kept. The partial sends `terms_shown`: a form that does not include it keeps no
+agreement.
+
+## What the trackers are told
+
+Hata's `window.hataTrack()` (only while a tracker is on, and only what the visitor agreed to): `view_item` (a product's
+page, `site.partials.view-item`, which a theme's own page includes), `add_to_cart`, `begin_checkout` (once a checkout page,
+and each opening of "Buy now") and `purchase`. The data is `Support\ShopEvents`': goods with SKU (else variant id) and
+prices, never the buyer. The answer to `POST orders` carries `purchase`; the script keeps it in `localStorage`
+(`hata-shop-purchase`, a day) and sends it on the next page of the shop, once per order number, so leaving for a payment
+service loses nothing. With online payment it is counted when the order is taken, paid or not. `add_to_cart` asks one
+quote more, only while a tracker is on.
 
 ## The check for robots
 

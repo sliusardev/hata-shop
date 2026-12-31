@@ -145,6 +145,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | What a buyer agrees to
+    |--------------------------------------------------------------------------
+    |
+    | The pages of the terms and of the privacy policy, per content language, named
+    | under the order button; `tick` asks for a ticked box too. Set in the shop's
+    | settings, "Orders".
+    |
+    */
+
+    'terms' => ['terms' => null, 'privacy' => null, 'tick' => false],
+
+    /*
+    |--------------------------------------------------------------------------
     | Delivery
     |--------------------------------------------------------------------------
     |

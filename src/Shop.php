@@ -8,6 +8,7 @@ use Hata\Hata;
 use Hata\Resources\Resource;
 use HataShop\Delivery\DeliveryMethods;
 use HataShop\Http\Middleware\KnowsBuyer;
+use HataShop\Models\Product;
 use HataShop\Payment\PaymentMethods;
 use HataShop\Resources\CategoryResource;
 use HataShop\Resources\CharacteristicResource;
@@ -15,9 +16,11 @@ use HataShop\Resources\OrderResource;
 use HataShop\Resources\ProductResource;
 use HataShop\Support\AccountPages;
 use HataShop\Support\Catalogue;
+use HataShop\Support\Recommendations;
 use HataShop\Support\SearchPages;
 use HataShop\Support\ShopPages;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
@@ -37,6 +40,26 @@ final class Shop
         'characteristics' => CharacteristicResource::class,
         'orders' => OrderResource::class,
     ];
+
+    /**
+     * The goods shown under a product: those picked in it, else those of its category.
+     *
+     * @return Collection<int, Product>
+     */
+    public static function related(Product $product, int $limit = 4): Collection
+    {
+        return app(Recommendations::class)->related($product, $limit);
+    }
+
+    /**
+     * The best sellers: the marked goods, then the most ordered of late.
+     *
+     * @return Collection<int, Product>
+     */
+    public static function popular(int $limit = 4): Collection
+    {
+        return app(Recommendations::class)->popular($limit);
+    }
 
     /**
      * The class of a resource: the site's from `hata-shop.resources`, else the package's.
@@ -187,6 +210,7 @@ final class Shop
         }
 
         $config = [
+            'currency' => self::currency(),
             'quote' => route('hata-shop.quote', ['locale' => $locale]),
             'orders' => route('hata-shop.orders', ['locale' => $locale]),
             'delivery' => url("/_shop/{$locale}/delivery"),

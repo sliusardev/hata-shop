@@ -30,6 +30,7 @@ return [
     'total' => 'Total',
     'call' => 'Call',
     'write' => 'Write',
+    'terms_accepted' => 'Agreed to the terms',
     'has_account' => 'Has an account',
     'payment' => 'Payment',
     'comment' => 'Comment',

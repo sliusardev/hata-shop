@@ -61,7 +61,7 @@ it('drops what is no longer sold and says so', function () {
     $page = visit('/cart')->assertNoJavaScriptErrors();
     $this->large->update(['is_active' => false]);
     $this->withCart($page, [$this->small->id => 1, $this->large->id => 3], '/cart');
-    $this->waitUntil($page, 'document.querySelector("[data-shop-status]").textContent.includes("no longer sold")');
+    $this->waitUntil($page, 'document.querySelector("[data-shop-status]").textContent.includes("no longer available")');
 
     expect($page->script(CART_ITEMS))->toBe("{$this->small->id}x1")
         ->and($page->script('document.querySelectorAll("[data-shop-line]").length'))->toBe(1);

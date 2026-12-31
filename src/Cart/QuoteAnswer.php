@@ -22,6 +22,7 @@ final class QuoteAnswer
                 'qty' => $line->quantity,
                 'title' => $line->title(),
                 'variant' => $line->variantName(),
+                'sku' => $line->variant->sku,
                 'url' => $line->url(),
                 'price' => $line->price()->toDecimal(),
                 'total' => $line->total()->toDecimal(),

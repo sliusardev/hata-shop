@@ -22,7 +22,9 @@ use HataShop\Payment\PaymentMoment;
 use HataShop\Shop;
 use HataShop\Support\Money;
 use HataShop\Support\Phone;
+use HataShop\Support\ShopEvents;
 use HataShop\Support\ShopPages;
+use HataShop\Support\Terms;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,7 +70,7 @@ class OrderController
         $placed = is_string($key) && Str::isUuid($key) ? $this->place->placed($key) : null;
 
         if ($placed !== null && $placed->status !== OrderStatus::New) {
-            return $this->thanks($placed->token);
+            return $this->thanks($placed);
         }
 
         $source = ($data['source'] ?? null) === OrderRequest::QUICK ? OrderRequest::QUICK : OrderRequest::CART;
@@ -90,7 +92,7 @@ class OrderController
             $wanted = $this->read($data, $source, $request, $placed);
 
             if ($limited) {
-                return $this->place->corrections($placed, $wanted) === [] ? $this->thanks($placed->token) : $this->limited();
+                return $this->place->corrections($placed, $wanted) === [] ? $this->thanks($placed) : $this->limited();
             }
 
             // after the fields, since an answer is good for one question; a repeat of a placed order was asked then, unless it
@@ -121,7 +123,7 @@ class OrderController
         // to pay, else to the thank-you page, which leads there too
         $pay = PaymentMoment::tryFrom((string) $order->payment_moment)?->isAtCheckout() ? $this->payments->start($order) : null;
 
-        return $pay === null ? $this->thanks($order->token) : response()->json(['ok' => true, 'url' => $pay], 201);
+        return $pay === null ? $this->thanks($order) : $this->taken($order, $pay);
     }
 
     /**
@@ -174,7 +176,10 @@ class OrderController
             'email' => ['nullable', 'string', 'max:160', fn (string $attribute, mixed $value, callable $fail) => is_string($value) && Contacts::isEmail($value) ? null : $fail(__("{$lines}email"))],
             'comment' => ['nullable', 'string', 'max:2000'],
             'delivery' => ['nullable', 'array'],
+            // a repeat of a placed order was asked then
+            'accept' => $placed === null && Terms::needsTick(app()->getLocale()) ? ['accepted'] : ['nullable'],
         ];
+        $links = Terms::links(app()->getLocale());
 
         foreach ($method?->rules() ?? [] as $field => $of) {
             $rules["delivery.{$field}"] = $of;
@@ -183,6 +188,7 @@ class OrderController
         /** @var array{key: string, total: string, name: string, phone: string, email?: string|null, comment?: string|null} $valid */
         $valid = Validator::make($data, $rules, [
             'name.required' => __("{$lines}name"),
+            'accept.accepted' => __("{$lines}accept"),
             'phone.required' => __("{$lines}phone"),
             'required' => __("{$lines}required"),
             'max' => __("{$lines}long"),
@@ -210,6 +216,7 @@ class OrderController
             // a browser's autofill may fill it in too, so the order is kept and marked, never dropped
             suspect: filled($data['_gotcha'] ?? null),
             userId: KnowsBuyer::user($request)?->getKey(),
+            terms: array_filter($links) === [] || ! (($data['terms_shown'] ?? false) || ($data['accept'] ?? false)) ? null : [...$links, 'tick' => Terms::needsTick(app()->getLocale())],
         );
     }
 
@@ -246,9 +253,17 @@ class OrderController
         return response()->json(['error' => 'limit', 'message' => __("hata-shop::shop.errors.{$why}")], 429);
     }
 
-    private function thanks(string $token): JsonResponse
+    private function thanks(Order $order): JsonResponse
     {
-        return response()->json(['ok' => true, 'url' => $this->pages->thanksUrl($token, app()->getLocale())], 201);
+        return $this->taken($order, $this->pages->thanksUrl($order->token, app()->getLocale()));
+    }
+
+    /**
+     * Where the browser goes, and what was bought for the trackers to be told of.
+     */
+    private function taken(Order $order, string $url): JsonResponse
+    {
+        return response()->json(['ok' => true, 'url' => $url, 'purchase' => ShopEvents::purchase($order)], 201);
     }
 
     /**

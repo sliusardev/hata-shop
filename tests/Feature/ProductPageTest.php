@@ -8,21 +8,8 @@ use HataShop\Shop;
 use HataShop\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Testing\TestResponse;
 
 beforeEach(fn () => useLanguages('en', 'uk'));
-
-/**
- * The page's `Product` block of structured data.
- *
- * @return array<string, mixed>
- */
-function productSchema(TestResponse $response): array
-{
-    preg_match('~<script type="application/ld\+json"[^>]*>(.*?)</script>~s', (string) $response->getContent(), $found);
-
-    return collect(json_decode($found[1] ?? '{}', true)['@graph'] ?? [])->firstWhere('@type', 'Product') ?? [];
-}
 
 function flakes(): Product
 {

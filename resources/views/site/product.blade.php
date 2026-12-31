@@ -1,7 +1,7 @@
 {{--
     A product. A variant is chosen by a plain link (?variant=<id>), so the page works without JavaScript.
     Receives Hata's variables of a record's page, $variants (those sold), $variant (the chosen one, null when nothing is
-    sold) $characteristics (code, name, value, colors) and $sections (title, html). Makes no query. A theme's own: resources/shop-products/show.
+    sold) $characteristics (code, name, value, colors) $sections (title, html) and $related (products). Makes no query. A theme's own: resources/shop-products/show.
 --}}
 @extends('hata::layouts.site')
 
@@ -15,6 +15,7 @@
 
 @section('page')
     <article class="shop">
+        @include('hata-shop::site.partials.view-item')
         @include('hata-shop::site.partials.cart-link')
         @include('hata::partials.site.breadcrumbs')
 
@@ -65,7 +66,7 @@
                             @foreach ($variants as $choice)
                                 <a href="{{ $record->publicUrl() }}?variant={{ $choice->id }}" @if ($choice->is($variant)) aria-current="true" @endif>
                                     <span>{{ $choice->name() }}</span>
-                                    <span class="shop-muted">{{ $choice->price()->format() }}</span>
+                                    <span class="shop-muted">{{ $choice->in_stock ? $choice->price()->format() : __('hata-shop::shop.out_of_stock') }}</span>
                                 </a>
                             @endforeach
                         </nav>
@@ -105,9 +106,20 @@
                 <div class="rich-text-content">{{ $section['html'] }}</div>
             </section>
         @endforeach
+
+        @if ($related->isNotEmpty())
+            <section class="shop-more">
+                <h2>{{ __('hata-shop::shop.related') }}</h2>
+                <ul class="shop-grid">
+                    @foreach ($related as $product)
+                        @include('hata-shop::site.partials.product-card', ['filter' => null])
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     </article>
 
-    @if ($variant !== null && hata_feature('quick-order') && HataShop\Shop::sells())
+    @if ($variant?->in_stock && hata_feature('quick-order') && HataShop\Shop::sells())
         @include(app(Hata\Themes\ThemeViews::class)->page('shop.quick-order', 'hata-shop::site.quick-order'))
     @endif
 @endsection

@@ -16,8 +16,11 @@
                 <span class="shop-muted">{{ $found->name() }}</span>
             @endif
             <span class="shop-card-price">{{ $found->price()->format() }} @if ($found->oldPrice() !== null)<del class="shop-muted"><span class="shop-hidden">{{ __('hata-shop::shop.old_price') }}</span> {{ $found->oldPrice()->format() }}</del>@endif</span>
+            @unless ($found->in_stock)
+                <span class="shop-muted">{{ __('hata-shop::shop.out_of_stock') }}</span>
+            @endunless
         @else
-            <span @class(['shop-card-price', 'shop-muted' => $product->defaultVariant() === null])>{{ $product->priceLine() }}</span>
+            <span @class(['shop-card-price', 'shop-muted' => ! $product->defaultVariant()?->in_stock])>{{ $product->priceLine() }}</span>
         @endif
     </a>
 </li>

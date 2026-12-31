@@ -342,9 +342,13 @@ final class GoodsFilter
      */
     private function shown(Collection $variants): ?Variant
     {
-        return in_array($this->sort, ['cheap', 'dear'], true)
-            ? $variants->sortBy(fn (Variant $variant): int => $variant->price()->minor)->first()
-            : $variants->first();
+        // what can be bought is shown before what cannot
+        $variants = $variants->sortBy(fn (Variant $variant): array => [
+            $variant->in_stock ? 0 : 1,
+            in_array($this->sort, ['cheap', 'dear'], true) ? $variant->price()->minor : 0,
+        ]);
+
+        return $variants->first();
     }
 
     // What a filter counts its values with.
@@ -576,7 +580,7 @@ final class GoodsFilter
             // the prices are read once for all the goods and joined, not looked up for each
             $prices = Variant::query();
             $this->narrowVariants($prices, $this->values);
-            $prices->toBase()->select('product_group as priced_group')->selectRaw('min(price) as lowest_price')->groupBy('product_group');
+            $prices->toBase()->select('product_group as priced_group')->selectRaw('min(case when in_stock then price end) as lowest_price')->groupBy('product_group');
 
             if ($goods->getQuery()->columns === null) {
                 $goods->select($goods->qualifyColumn('*'));

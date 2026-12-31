@@ -7,11 +7,11 @@ A record per content language, linked in a group. The parent is of the same lang
 order are one for the group. The parent list in the form leaves out the category and everything below it.
 
 **Product** (`Models\Product`, admin `shop-products`): `title`, `category_id`, `summary`, `body`, `sections` (rows of
-title and rich text), picture, gallery, `weight_g`, `is_featured`, order, `seo_title`, `seo_description`. A record per language. Texts and category are
+title and rich text), picture, gallery, `weight_g`, `is_featured` ("Best seller"), `related`, order, `seo_title`, `seo_description`. A record per language. Texts and category are
 each language's own; variants, pictures, gallery, weight, "featured" and order are shared.
 
 **Variant** (`Models\Variant`, rows inside the product's form): `units` (a box of N packs), `label`, `sku` (unique),
-`price`, `old_price`, `is_active`, order. It belongs to the product's **translation group**, so a price is entered once.
+`price`, `old_price`, `is_active`, `in_stock`, order. It belongs to the product's **translation group**, so a price is entered once.
 
 ## Rules
 
@@ -25,6 +25,18 @@ each language's own; variants, pictures, gallery, weight, "featured" and order a
 - A product is copied with Replicate; the copy goes last.
 - Categories and products have a trash. Deleting a category for good leaves its products and subcategories without a
   category. The variants go with the last product of their group.
+
+## Related goods and best sellers
+
+`Shop::related($product, 4)` and `Shop::popular(4)` (`Support\Recommendations`): public goods of the page's language with
+something in stock.
+
+- **Related:** those ticked in the product's "Related" tab (translation groups, shared by the languages), in the order of
+  the list's ticks; with none of them to show, those of its category and below, in the shop's order. Never itself.
+- **Best sellers:** those marked `is_featured`, then the most ordered of the last 90 days (orders not cancelled, not
+  suspect). The count of orders is cached for an hour.
+- The package's product page shows the related goods, the catalogue's first page the best sellers. A theme's product page
+  gets `$related`.
 
 ## Public pages
 
@@ -40,7 +52,9 @@ category's parents are in the trail, not in the address. `?variant=<id>` presele
   ([filters](filters.md)).
 - A category that is not public takes its products off the lists; their own pages still open.
 - A product with no active variant says it is not available.
-- A product page prints schema.org `Product` with an `Offer` per active variant, always "in stock".
+- A variant out of stock (`in_stock` off, shared by the languages; no quantities are kept) is shown marked, with no way to
+  buy it. The page and a card open on the first in stock; a product with none says "Out of stock".
+- A product page prints schema.org `Product` with an `Offer` per active variant, `InStock` or `OutOfStock`.
 - Sections are cleaned again before printing (`Support\ProductSections`), since a row may be written past the form.
 
 `HataShop\Shop::catalogue()` gives a theme the category tree with counts in three queries a request. The trees are read by

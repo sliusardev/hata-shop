@@ -133,7 +133,7 @@ function product(string $title, Category $category, array $attributes = [], arra
  */
 function variantRow(array $values = []): array
 {
-    return ['id' => null, 'units' => '', 'label' => '', 'sku' => '', 'price' => '100', 'old_price' => '', 'is_active' => true, ...$values];
+    return ['id' => null, 'units' => '', 'label' => '', 'sku' => '', 'price' => '100', 'old_price' => '', 'is_active' => true, 'in_stock' => true, ...$values];
 }
 
 /**
@@ -237,6 +237,18 @@ function signIn(User $user): void
     $session->save();
     app('auth')->forgetGuards();
     test()->withCredentials()->withCookie($session->getName(), $session->getId());
+}
+
+/**
+ * The page's `Product` block of structured data.
+ *
+ * @return array<string, mixed>
+ */
+function productSchema(TestResponse $response): array
+{
+    preg_match('~<script type="application/ld\+json"[^>]*>(.*?)</script>~s', (string) $response->getContent(), $found);
+
+    return collect(json_decode($found[1] ?? '{}', true)['@graph'] ?? [])->firstWhere('@type', 'Product') ?? [];
 }
 
 /**

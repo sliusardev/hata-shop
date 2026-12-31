@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Hata\Analytics\Tracker;
 use Hata\Contracts\BotCheck;
 use Hata\Hata;
 use HataShop\Models\Customer;
@@ -138,7 +139,7 @@ it('says what is wrong when there is nothing to show', function () {
     $page = checkout();
     $this->small->update(['is_active' => false]);
     $page->navigate('/cart/checkout');
-    $this->waitUntil($page, $outside.'.includes("no longer sold")');
+    $this->waitUntil($page, $outside.'.includes("no longer available")');
 
     $this->withCart($page, [$this->large->id => 1], '/cart/checkout');
     $this->withInitScript($page, 'const send = window.fetch; window.fetch = (url, options) => String(url).includes("/quote") ? Promise.reject(new TypeError("down")) : send(url, options);');
@@ -231,4 +232,43 @@ it('asks for a new answer after a refused attempt, so a second press goes throug
 
     $page->click(SUBMIT);
     $this->waitUntil($page, 'document.body?.textContent.includes("Order No. 1 is placed")');
+});
+
+const EVENTS = 'JSON.parse(localStorage.getItem("events") || "[]").map(([name, data]) => name + ":" + data.items.map((item) => item.quantity + "x" + item.item_id).join("+")).join(" ")';
+
+it('tells the trackers what was seen, added, checked out and bought, the purchase once', function () {
+    config(['hata.analytics.consent' => false]);
+    Hata::trackers()->add(Tracker::make('record')->start('void 0')
+        ->event('function(name,data){const all=JSON.parse(localStorage.getItem("events")||"[]");all.push([name,data]);localStorage.setItem("events",JSON.stringify(all));}'));
+    $id = $this->small->id;
+
+    $page = visit($this->path)->assertNoJavaScriptErrors();
+    $this->waitUntil($page, EVENTS." === 'view_item:1x{$id}'");
+
+    $page->click('.shop-buy [data-shop-step="1"]')->click('[data-shop-add]');
+    $this->waitUntil($page, EVENTS." === 'view_item:1x{$id} add_to_cart:2x{$id}'");
+
+    $page->script('localStorage.removeItem("events")');
+    $page->navigate('/cart/checkout');
+    $this->waitUntil($page, EVENTS." === 'begin_checkout:2x{$id}'");
+
+    $page->fill('#shop-cart-name', 'Ann Buyer')->fill('#shop-cart-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, 'document.body?.textContent.includes("is placed") && '.EVENTS." === 'begin_checkout:2x{$id} purchase:2x{$id}'");
+
+    $page->script('window.gone = true; location.reload()');
+    $this->waitUntil($page, '!window.gone && document.readyState === "complete"');
+    expect($page->script(EVENTS))->toBe("begin_checkout:2x{$id} purchase:2x{$id}");
+});
+
+it('tells of "Buy now" as a checkout and a purchase of its one variant', function () {
+    config(['hata.analytics.consent' => false]);
+    Hata::trackers()->add(Tracker::make('record')->start('void 0')
+        ->event('function(name,data){const all=JSON.parse(localStorage.getItem("events")||"[]");all.push([name,data]);localStorage.setItem("events",JSON.stringify(all));}'));
+    $id = $this->small->id;
+
+    $page = visit($this->path)->assertNoJavaScriptErrors();
+    $page->click('[data-shop-buy]');
+    $this->waitUntil($page, EVENTS." === 'view_item:1x{$id} begin_checkout:1x{$id}'");
+    $page->fill('#shop-quick-name', 'Ann Buyer')->fill('#shop-quick-phone', '0671234567')->click(SUBMIT);
+    $this->waitUntil($page, 'document.body?.textContent.includes("is placed") && '.EVENTS." === 'view_item:1x{$id} begin_checkout:1x{$id} purchase:1x{$id}'");
 });

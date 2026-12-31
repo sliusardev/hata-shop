@@ -29,13 +29,14 @@ final readonly class Quote
 
     /**
      * @param  list<array{id: int, qty: int}>  $items  a variant named twice is one line with the sum
+     * @param  bool  $anyStock  what is out of stock too: a manager writes an order, not a buyer
      *
      * @throws InvalidCart
      */
-    public static function of(array $items, string $locale): self
+    public static function of(array $items, string $locale, bool $anyStock = false): self
     {
         $quantities = self::quantities($items);
-        $variants = $quantities === [] ? new Collection : Variant::query()->whereKey(array_keys($quantities))->where('is_active', true)->get()->keyBy('id');
+        $variants = $quantities === [] ? new Collection : Variant::query()->whereKey(array_keys($quantities))->where('is_active', true)->when(! $anyStock, fn ($variants) => $variants->where('in_stock', true))->get()->keyBy('id');
         $products = self::sold(array_values(array_unique($variants->pluck('product_group')->all())), $locale);
         $lines = new Collection;
         $gone = [];

@@ -188,6 +188,8 @@ final class PlaceOrder
             'is_suspect' => $request->suspect,
             'locale' => $request->locale,
             ...self::contacts($request, $method, $payment),
+            'terms' => $request->terms,
+            'terms_accepted_at' => $request->terms === null ? null : now(),
             'payment_moment' => $this->moment($payment),
             'currency' => Shop::currency(),
             'total' => $quote->total()->toDecimal(),
