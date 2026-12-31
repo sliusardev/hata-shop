@@ -34,7 +34,7 @@ variants    ─┘       quote ◄────┘             snapshot of goods 
 - One currency (`hata-shop.currency`, default `UAH`); an order keeps the one it was placed in. Money is counted in whole minor units (`Support\Money`) and stored
   as decimal text.
 - The browser never decides a price. It sends ids, quantities and the total it showed; the server compares.
-- Nothing is paid on the site. There is no stock: an active variant of a public product can be ordered.
+- Money paid online goes through Hata's payments; the shop keeps none of it. There is no stock: an active variant of a public product can be ordered.
 
 ## Where the code is
 
