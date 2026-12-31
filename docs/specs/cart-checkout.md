@@ -25,7 +25,7 @@ Under `/_shop/<language>/`, without session or cookies (two of them read who is 
 | `GET delivery/<method>/<field>` | suggestions while typing | 60 a minute |
 
 A quote prices in the page's language, else in the first language that has the product, in three queries for any number
-of lines. A variant is gone when it is switched off, unknown or its product has no public page.
+of lines. A variant is gone when it is switched off, out of stock, unknown or its product has no public page.
 
 The ceiling of the whole site keeps a script with many addresses from flooding the list and the channels. The price: while
 it is reached real buyers are turned away too, with a message of their own, and the log gets a line once a minute. A

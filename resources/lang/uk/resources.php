@@ -55,6 +55,7 @@ return [
                 'price' => 'Ціна',
                 'old_price' => 'Стара ціна',
                 'is_active' => 'У продажу',
+                'in_stock' => 'Є в наявності',
                 'characteristics' => 'Характеристики',
             ],
         ],

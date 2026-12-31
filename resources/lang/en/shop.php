@@ -5,6 +5,7 @@ return [
     'box' => 'Box of :count pack|Box of :count packs',
     'price_from' => 'from :price',
     'unavailable' => 'Not available',
+    'out_of_stock' => 'Out of stock',
     'choose' => 'Choose a variant',
     'old_price' => 'Old price',
     'weight' => 'Weight of a pack: :grams g',
@@ -169,7 +170,7 @@ return [
         'bot_check' => 'We could not tell that you are not a robot. Wait for the check above the button and try again; if there is none, reload the page or call us.',
         'failed' => 'The order was not sent. Check the connection and try again, or call us.',
         'quote' => 'The cart could not be counted. Check the connection and reload the page.',
-        'gone' => 'Some goods are no longer sold and were taken out of the cart.',
+        'gone' => 'Some goods are no longer available and were taken out of the cart.',
     ],
     'messages' => [
         'corrected' => 'Corrected:',

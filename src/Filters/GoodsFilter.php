@@ -342,9 +342,13 @@ final class GoodsFilter
      */
     private function shown(Collection $variants): ?Variant
     {
-        return in_array($this->sort, ['cheap', 'dear'], true)
-            ? $variants->sortBy(fn (Variant $variant): int => $variant->price()->minor)->first()
-            : $variants->first();
+        // what can be bought is shown before what cannot
+        $variants = $variants->sortBy(fn (Variant $variant): array => [
+            $variant->in_stock ? 0 : 1,
+            in_array($this->sort, ['cheap', 'dear'], true) ? $variant->price()->minor : 0,
+        ]);
+
+        return $variants->first();
     }
 
     // What a filter counts its values with.

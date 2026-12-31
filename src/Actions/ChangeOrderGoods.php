@@ -163,7 +163,7 @@ final class ChangeOrderGoods
             $items[] = ['id' => ctype_digit((string) $key) ? (int) $key : 0, 'qty' => $quantity];
         }
 
-        $quote = Quote::of($items, $locale);
+        $quote = Quote::of($items, $locale, anyStock: true);
 
         return $quote->gone === [] ? $quote->lines : throw self::refused('gone');
     }

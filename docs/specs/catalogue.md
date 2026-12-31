@@ -11,7 +11,7 @@ title and rich text), picture, gallery, `weight_g`, `is_featured`, order, `seo_t
 each language's own; variants, pictures, gallery, weight, "featured" and order are shared.
 
 **Variant** (`Models\Variant`, rows inside the product's form): `units` (a box of N packs), `label`, `sku` (unique),
-`price`, `old_price`, `is_active`, order. It belongs to the product's **translation group**, so a price is entered once.
+`price`, `old_price`, `is_active`, `in_stock`, order. It belongs to the product's **translation group**, so a price is entered once.
 
 ## Rules
 
@@ -40,7 +40,9 @@ category's parents are in the trail, not in the address. `?variant=<id>` presele
   ([filters](filters.md)).
 - A category that is not public takes its products off the lists; their own pages still open.
 - A product with no active variant says it is not available.
-- A product page prints schema.org `Product` with an `Offer` per active variant, always "in stock".
+- A variant out of stock (`in_stock` off, shared by the languages; no quantities are kept) is shown marked, with no way to
+  buy it. The page and a card open on the first in stock; a product with none says "Out of stock".
+- A product page prints schema.org `Product` with an `Offer` per active variant, `InStock` or `OutOfStock`.
 - Sections are cleaned again before printing (`Support\ProductSections`), since a row may be written past the form.
 
 `HataShop\Shop::catalogue()` gives a theme the category tree with counts in three queries a request. The trees are read by

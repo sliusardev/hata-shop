@@ -275,7 +275,7 @@ At 390 and 1280 px, in every language of the site:
 
 - [ ] header: the count changes on adding, the cart at a glance opens
 - [ ] a category: filters and sorting work with JavaScript off; nothing found
-- [ ] a product: another variant; one with nothing sold
+- [ ] a product: another variant; one with nothing sold; a variant out of stock (`$variant->in_stock`): no buy buttons
 - [ ] cart: empty; change a quantity; remove the last line
 - [ ] checkout: send empty (every error shows at its field); order with each delivery and payment
 - [ ] "Buy now": open twice, order; the cart is untouched

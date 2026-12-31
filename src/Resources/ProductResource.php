@@ -123,6 +123,7 @@ class ProductResource extends Resource
                 TextInput::make('price')->numeric()->required()->rules(['decimal:0,2', 'min:0', 'max:9999999999.99']),
                 TextInput::make('old_price')->numeric()->rules(['decimal:0,2', 'max:9999999999.99', 'gt:children.variants.*.price']),
                 Toggle::make('is_active')->default(true),
+                Toggle::make('in_stock')->default(true),
                 CharacteristicsField::make('characteristics')->ofVariant(),
             ])
             ->hintAction(AddCharacteristicValue::make()->ofVariant());
@@ -249,7 +250,7 @@ class ProductResource extends Resource
 
         $variants = $record->activeVariants();
         $asked = request()->query('variant');
-        $variant = $variants->first(fn (Variant $variant): bool => (string) $variant->id === $asked) ?? $variants->first();
+        $variant = $variants->first(fn (Variant $variant): bool => (string) $variant->id === $asked) ?? $record->defaultVariant();
 
         return [
             'variants' => $variants,
@@ -290,7 +291,7 @@ class ProductResource extends Resource
                 'sku' => $variant->sku,
                 'price' => $variant->price()->toDecimal(),
                 'priceCurrency' => Shop::currency(),
-                'availability' => 'https://schema.org/InStock',
+                'availability' => 'https://schema.org/'.($variant->in_stock ? 'InStock' : 'OutOfStock'),
                 'url' => $url.'?variant='.$variant->id,
             ])->all(),
         ]);

@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $price
  * @property string|null $old_price
  * @property bool $is_active
+ * @property bool $in_stock
  * @property array<int, mixed>|null $characteristics
  * @property int $position
  */
@@ -31,6 +32,8 @@ class Variant extends Model
 
     protected $guarded = ['id'];
 
+    protected $attributes = ['in_stock' => true];
+
     protected function casts(): array
     {
         return [
@@ -38,6 +41,7 @@ class Variant extends Model
             'price' => 'decimal:2',
             'old_price' => 'decimal:2',
             'is_active' => 'boolean',
+            'in_stock' => 'boolean',
         ];
     }
 

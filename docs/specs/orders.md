@@ -66,6 +66,8 @@ note saved over one someone else has changed meanwhile is refused, and the dialo
 
 ## Changing the goods
 
+A manager may add a variant that is out of stock.
+
 "Change goods" (the header's menu, `new` and `confirmed`) opens a dialog with a row a line: what is sold and how many
 (`Actions\ChangeOrderGoods`).
 

@@ -55,6 +55,7 @@ return [
                 'price' => 'Price',
                 'old_price' => 'Old price',
                 'is_active' => 'On sale',
+                'in_stock' => 'In stock',
                 'characteristics' => 'Characteristics',
             ],
         ],

@@ -1,5 +1,7 @@
-{{-- How many, "Add to cart" and "Buy now"; the phones without JavaScript. Receives $variant, null when nothing is sold. --}}
-@if ($variant !== null && HataShop\Shop::sells())
+{{-- How many, "Add to cart" and "Buy now"; the phones without JavaScript. Receives $variant, null when nothing is sold; one out of stock says so. --}}
+@if ($variant !== null && ! $variant->in_stock)
+    <p class="shop-muted">{{ __('hata-shop::shop.out_of_stock') }}</p>
+@elseif ($variant !== null && HataShop\Shop::sells())
     <div class="shop-buy">
         <span class="shop-quantity">
             <button type="button" data-shop-step="-1" aria-label="{{ __('hata-shop::shop.cart.fewer') }}">−</button>
