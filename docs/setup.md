@@ -32,6 +32,8 @@ A published copy does not change by itself: after an update of the package publi
 Composer scripts already do. An old script may not send what the server now asks for, such as the answer of the check for
 robots.
 
+After an update of the package run `php artisan migrate`: 0.2.0 adds the titles and descriptions for search engines.
+
 ## Addresses
 
 `catalog_bases` holds the first part of every address, per content language; a language left out has no catalogue.

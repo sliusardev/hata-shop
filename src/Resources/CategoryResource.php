@@ -3,6 +3,7 @@
 namespace HataShop\Resources;
 
 use Hata\Forms\Components\MediaFile;
+use Hata\Forms\Components\Section;
 use Hata\Forms\Components\Select;
 use Hata\Forms\Components\Textarea;
 use Hata\Forms\Components\TextInput;
@@ -13,6 +14,7 @@ use Hata\Support\Seo\PageMeta;
 use Hata\Tables\Columns\ImageColumn;
 use Hata\Tables\Columns\TextColumn;
 use HataShop\Filters\GoodsFilter;
+use HataShop\Forms\SearchTexts;
 use HataShop\Models\Category;
 use HataShop\Models\Product;
 use HataShop\Shop;
@@ -63,6 +65,7 @@ class CategoryResource extends Resource
                     ? $query->whereNotIn($query->qualifyColumn('id'), app(CategoryTree::class)->branchIds($record))
                     : $query),
             Textarea::make('description'),
+            Section::make($this->translationKey('search'))->schema(SearchTexts::fields('description')),
             MediaFile::make('image_id')->accept('image')->shared()->aside(),
         ];
     }
@@ -152,6 +155,8 @@ class CategoryResource extends Resource
      */
     public function publicMeta(Model $record, PageMeta $meta): void
     {
+        SearchTexts::apply($record, $meta);
+
         if ($this->filter()?->isNarrowed()) {
             $meta->setNoindex()->setCanonical(null);
         }

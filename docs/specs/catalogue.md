@@ -2,12 +2,12 @@
 
 ## Records
 
-**Category** (`Models\Category`, admin `shop-categories`): `title`, `parent_id`, `description`, picture, order.
+**Category** (`Models\Category`, admin `shop-categories`): `title`, `parent_id`, `description`, `seo_title`, `seo_description`, picture, order.
 A record per content language, linked in a group. The parent is of the same language. The picture and the place in the
 order are one for the group. The parent list in the form leaves out the category and everything below it.
 
 **Product** (`Models\Product`, admin `shop-products`): `title`, `category_id`, `summary`, `body`, `sections` (rows of
-title and rich text), picture, gallery, `weight_g`, `is_featured`, order. A record per language. Texts and category are
+title and rich text), picture, gallery, `weight_g`, `is_featured`, order, `seo_title`, `seo_description`. A record per language. Texts and category are
 each language's own; variants, pictures, gallery, weight, "featured" and order are shared.
 
 **Variant** (`Models\Variant`, rows inside the product's form): `units` (a box of N packs), `label`, `sku` (unique),
@@ -31,6 +31,10 @@ each language's own; variants, pictures, gallery, weight, "featured" and order a
 Addresses start at `catalog_bases`, per language: `/catalog`, `/catalog/<category>`, `/catalog/<category>/<product>`. A
 category's parents are in the trail, not in the address. `?variant=<id>` preselects a variant and is not canonical.
 
+- **Search texts** (`Forms\SearchTexts`): `seo_title` (up to 255, printed with " - " and the site's name, and alone as
+  `og:title`) and `seo_description` (up to 500) replace the record's own title and summary or description in the head.
+  Each is the language's own; an empty one changes nothing. A product has them on a tab of its own, a category in a
+  section, both with Hata's search preview.
 - The catalogue's first page lists the top categories.
 - A category lists its subcategories and the products of **itself and everything public below it**, 24 a page, narrowed and ordered by the address
   ([filters](filters.md)).
